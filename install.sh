@@ -60,7 +60,9 @@ if [[ $CLEAN -eq 1 ]]; then
         .config/plasmashellrc .config/kglobalshortcutsrc .config/konsolerc .config/plasmanotifyrc .config/kcminputrc \
         .config/gamemode.ini .local/share/konsole 2>/dev/null ) || true
     # on garde l'adresse de la toute première sauvegarde : c'est ton bureau d'origine
-    [[ -f "$HOME/.local/share/kde-ambiances-sauvegardes/originale" ]] || echo "$BK" > "$HOME/.local/share/kde-ambiances-sauvegardes/originale"
+    BKR="$HOME/.local/share/kde-ambiances-sauvegardes"
+    [[ ! -f "$BKR/originale" && -f "$BKR/derniere" ]] && mv "$BKR/derniere" "$BKR/originale"
+    [[ -f "$BKR/originale" ]] || echo "$BK" > "$BKR/originale"
     ok "Réglages KDE sauvegardés dans $BK"
     # icônes du Bureau : mises de côté (rien n'est supprimé)
     DESK="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"

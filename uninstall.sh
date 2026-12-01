@@ -45,6 +45,7 @@ systemctl --user daemon-reload
 [[ -f "$HOME/.config/gamemode.ini" ]] && sed -i '/ambiance-mode/d' "$HOME/.config/gamemode.ini"
 
 BKROOT="$HOME/.local/share/kde-ambiances-sauvegardes"
+[[ ! -f "$BKROOT/originale" && -f "$BKROOT/derniere" ]] && mv "$BKROOT/derniere" "$BKROOT/originale"
 if [[ "${1:-}" == "--restaurer" && -f "$BKROOT/originale" ]]; then
     BK="$(cat "$BKROOT/originale")"
     say "Retour à tes réglages d'avant ($BK)"
