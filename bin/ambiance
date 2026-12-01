@@ -19,10 +19,27 @@ ORDER = [a["id"] for a in DATA["ambiances"]]
 LNF_LOCK = os.path.join(HOME, ".local/share/plasma/look-and-feel/com.framana.ambiances/contents/lockscreen")
 
 
-def run(*cmd, quiet=True):
+LOG = os.path.join(HOME, ".cache/kde-ambiances/ambiance.log")
+
+
+def log(line):
     try:
-        return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL if quiet else None, text=True, timeout=20).stdout
-    except (FileNotFoundError, subprocess.TimeoutExpired):
+        os.makedirs(os.path.dirname(LOG), exist_ok=True)
+        with open(LOG, "a", encoding="utf-8") as f:
+            f.write(line.rstrip() + "\n")
+    except OSError:
+        pass
+
+
+def run(*cmd, quiet=True):
+    """Lance une commande ; sa sortie va dans ~/.cache/kde-ambiances/ambiance.log (lu par ambiance-doctor)."""
+    try:
+        p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=20)
+        if cmd[0] not in ("gdbus",) or p.returncode:
+            log(f"[{p.returncode}] {' '.join(cmd[:3])} : {p.stdout.strip()[:300]}")
+        return p.stdout
+    except (FileNotFoundError, subprocess.TimeoutExpired) as e:
+        log(f"[!] {' '.join(cmd[:3])} : {e}")
         return ""
 
 
@@ -54,11 +71,21 @@ def apply(aid, quiet=False):
         sys.exit(f"Ambiance inconnue : {aid}. Disponibles : {', '.join(ORDER)}")
     a = AMB[aid]
     cap = aid.capitalize()
+    log(f"--- ambiance {aid}")
     os.makedirs(CONF, exist_ok=True)
     open(os.path.join(CONF, "current"), "w").write(aid)
     run("plasma-apply-colorscheme", f"Ambiance{cap}")
     run("plasma-apply-desktoptheme", f"ambiance-{aid}")
     run("plasma-apply-cursortheme", f"Ambiance-{cap}")
+    # au cas où l'outil refuse : on écrit le réglage nous-mêmes (KWin le relit tout de suite)
+    kwrite("kcminputrc", "Mouse", "cursorTheme", f"Ambiance-{cap}")
+    # polices de l'ambiance pour tout le système (fenêtres, menus, barres de titre)
+    body = a["fontBody"]
+    for key, size in [("font", 10), ("menuFont", 10), ("toolBarFont", 10), ("smallestReadableFont", 8)]:
+        kwrite("kdeglobals", "General", key, f"{body},{size},-1,5,400,0,0,0,0,0,0,0,0,0,0,1")
+    kwrite("kdeglobals", "WM", "activeFont", f"{a['fontDisplay']},10,-1,5,700,0,0,0,0,0,0,0,0,0,0,1")
+    run("gdbus", "emit", "--session", "--object-path", "/KGlobalSettings", "--signal", "org.kde.KGlobalSettings.notifyChange", "1", "0")
+    run("gdbus", "emit", "--session", "--object-path", "/KGlobalSettings", "--signal", "org.kde.KGlobalSettings.notifyChange", "5", "0")
     # Konsole : le profil "Ambiance" suit l'ambiance
     kprof = os.path.join(HOME, ".local/share/konsole/Ambiance.profile")
     os.makedirs(os.path.dirname(kprof), exist_ok=True)

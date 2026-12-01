@@ -72,9 +72,9 @@ Rectangle {
                     title: st.cc.tr("Photo de profil", "Profile picture")
                     hint: st.cc.tr("Centre de contrôle, écran de verrouillage et session KDE", "Control centre, lock screen and KDE session")
                     Rectangle {
-                        width: 40; height: 40; radius: 20; color: st.cc.t.acc; clip: true
-                        Image { id: face; anchors.fill: parent; source: "file://" + st.home + "/.face.icon?" + st.avatarRev; fillMode: Image.PreserveAspectCrop; cache: false; visible: status === Image.Ready }
-                        Label { anchors.centerIn: parent; visible: face.status !== Image.Ready; cc: st.cc; display: true; bold: true; px: 17; color: st.cc.t.af; text: ((st.cc.hw.user || {}).firstName || "?").charAt(0) }
+                        width: 40; height: 40; radius: 20; color: st.cc.t.acc
+                        RoundArt { id: face; anchors.fill: parent; source: "file://" + st.home + "/.face.icon?" + st.avatarRev }
+                        Label { anchors.centerIn: parent; visible: !face.ready; cc: st.cc; display: true; bold: true; px: 17; color: st.cc.t.af; text: ((st.cc.hw.user || {}).firstName || "?").charAt(0) }
                     }
                     Chip { cc: st.cc; h: 32; active: true; icon: "image"; text: st.cc.tr("Choisir une image", "Choose an image"); onClicked: avatarDlg.open() }
                 }
