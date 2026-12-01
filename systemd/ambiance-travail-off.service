@@ -1,0 +1,6 @@
+[Unit]
+Description=kde-ambiances : mode Travail en semaine (fin)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/ambiance-mode auto travail off

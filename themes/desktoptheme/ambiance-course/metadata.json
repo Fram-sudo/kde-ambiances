@@ -1,0 +1,16 @@
+{
+  "KPlugin": {
+    "Id": "ambiance-course",
+    "Name": "Ambiance Course de rue",
+    "Description": "Style Plasma de l'ambiance Course de rue",
+    "Authors": [
+      {
+        "Name": "Framana"
+      }
+    ],
+    "License": "MIT",
+    "Version": "1.0",
+    "Website": "https://github.com/Fram-sudo/kde-ambiances"
+  },
+  "X-Plasma-API": "5.0"
+}

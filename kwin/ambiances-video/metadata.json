@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Framana" }],
+        "Description": "Passe en mode Vidéo quand une vidéo est en plein écran (kde-ambiances)",
+        "Id": "ambiances-video",
+        "License": "MIT",
+        "Name": "Ambiances : mode Vidéo automatique",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "KWin/Script",
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

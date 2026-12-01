@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""ambiance : change l'ambiance de tout le bureau d'un coup.
+
+  ambiance list              liste les ambiances
+  ambiance current           affiche l'ambiance active
+  ambiance set <id>          applique une ambiance (couleurs, style Plasma, curseurs,
+                             Konsole, fond d'écran animé, écran de verrouillage)
+  ambiance next              passe à l'ambiance suivante
+  ambiance default [<id>]    lit ou règle l'ambiance par défaut (appliquée à l'installation)
+"""
+import json, os, subprocess, sys, shutil
+
+HOME = os.path.expanduser("~")
+SHARE = os.path.join(HOME, ".local/share/kde-ambiances")
+CONF = os.path.join(HOME, ".config/kde-ambiances")
+DATA = json.load(open(os.path.join(SHARE, "ambiances/ambiances.json"), encoding="utf-8"))
+AMB = {a["id"]: a for a in DATA["ambiances"]}
+ORDER = [a["id"] for a in DATA["ambiances"]]
+LNF_LOCK = os.path.join(HOME, ".local/share/plasma/look-and-feel/com.framana.ambiances/contents/lockscreen")
+
+
+def run(*cmd, quiet=True):
+    try:
+        return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL if quiet else None, text=True, timeout=20).stdout
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return ""
+
+
+def kwrite(file, group, key, value):
+    exe = shutil.which("kwriteconfig6") or "kwriteconfig5"
+    cmd = [exe, "--file", file]
+    for g in group if isinstance(group, list) else [group]:
+        cmd += ["--group", g]
+    cmd += ["--key", key, str(value)]
+    if exe.endswith("6"):
+        cmd.insert(1, "--notify")
+    run(*cmd)
+
+
+def plasma_script(js):
+    return run("gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
+               "--method", "org.kde.PlasmaShell.evaluateScript", js)
+
+
+def current():
+    try:
+        return open(os.path.join(CONF, "current")).read().strip() or DATA["default"]
+    except FileNotFoundError:
+        return DATA["default"]
+
+
+def apply(aid, quiet=False):
+    if aid not in AMB:
+        sys.exit(f"Ambiance inconnue : {aid}. Disponibles : {', '.join(ORDER)}")
+    a = AMB[aid]
+    cap = aid.capitalize()
+    os.makedirs(CONF, exist_ok=True)
+    open(os.path.join(CONF, "current"), "w").write(aid)
+    run("plasma-apply-colorscheme", f"Ambiance{cap}")
+    run("plasma-apply-desktoptheme", f"ambiance-{aid}")
+    run("plasma-apply-cursortheme", f"Ambiance-{cap}")
+    # Konsole : le profil "Ambiance" suit l'ambiance
+    kprof = os.path.join(HOME, ".local/share/konsole/Ambiance.profile")
+    os.makedirs(os.path.dirname(kprof), exist_ok=True)
+    open(kprof, "w").write(f"[Appearance]\nColorScheme=Ambiance{cap}\n\n[General]\nName=Ambiance\nParent=FALLBACK/\n")
+    # Effet KWin "Animation du clic" : couleur de l'accent
+    acc = a["acc"].lstrip("#")
+    r, g, b = int(acc[0:2], 16), int(acc[2:4], 16), int(acc[4:6], 16)
+    kwrite("kwinrc", "Effect-mouseclick", "Color1", f"{r},{g},{b}")
+    kwrite("kwinrc", "Effect-mouseclick", "Color2", f"{r},{g},{b}")
+    kwrite("kwinrc", "Effect-mouseclick", "Color3", f"{r},{g},{b}")
+    run("gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/KWin", "--method", "org.kde.KWin.reconfigure")
+    # Écran de verrouillage : lit ce fichier à chaque verrouillage
+    if os.path.isdir(LNF_LOCK):
+        open(os.path.join(LNF_LOCK, "current.js"), "w").write(f'.pragma library\nvar id = "{aid}";\n')
+    # Fond d'écran animé sur tous les bureaux
+    plasma_script(
+        "for (const d of desktops()) {"
+        " d.wallpaperPlugin = 'com.framana.ambiances.wallpaper';"
+        " d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General'];"
+        f" d.writeConfig('Ambiance', '{aid}'); }}")
+    if not quiet:
+        print(f"Ambiance {a['name']} appliquée.")
+
+
+def main():
+    args = sys.argv[1:]
+    if not args or args[0] in ("-h", "--help", "help"):
+        print(__doc__)
+        return
+    cmd = args[0]
+    if cmd == "list":
+        cur = current()
+        for i in ORDER:
+            print(("* " if i == cur else "  ") + f"{i:9} {AMB[i]['name']}")
+    elif cmd == "current":
+        print(current())
+    elif cmd == "set" and len(args) > 1:
+        apply(args[1])
+    elif cmd == "next":
+        apply(ORDER[(ORDER.index(current()) + 1) % len(ORDER)])
+    elif cmd == "default":
+        f = os.path.join(CONF, "default")
+        if len(args) > 1:
+            if args[1] not in AMB:
+                sys.exit("Ambiance inconnue.")
+            os.makedirs(CONF, exist_ok=True)
+            open(f, "w").write(args[1])
+        print(open(f).read().strip() if os.path.exists(f) else DATA["default"])
+    else:
+        print(__doc__)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
