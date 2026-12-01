@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Framana", "Email": "" }],
+        "Category": "System Information",
+        "Description": "Pastille de droite des Ambiances : musique, réseau, son, langue, recherche, notifications",
+        "Icon": "preferences-system-notifications",
+        "Id": "com.framana.status",
+        "License": "MIT",
+        "Name": "Barre d’état Ambiances",
+        "Version": "2.1.0",
+        "Website": "https://github.com/Fram-sudo/kde-ambiances"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

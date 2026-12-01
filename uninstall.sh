@@ -20,6 +20,8 @@ say "Paquets Plasma et effets KWin"
 kpackagetool6 -t Plasma/Wallpaper -r com.framana.ambiances.wallpaper >/dev/null 2>&1
 kpackagetool6 -t Plasma/Applet -r com.framana.controlcentre >/dev/null 2>&1
 kpackagetool6 -t Plasma/Applet -r com.framana.dock >/dev/null 2>&1
+kpackagetool6 -t Plasma/Applet -r com.framana.desktops >/dev/null 2>&1
+kpackagetool6 -t Plasma/Applet -r com.framana.status >/dev/null 2>&1
 kpackagetool6 -t Plasma/LookAndFeel -r com.framana.ambiances >/dev/null 2>&1
 kpackagetool6 -t KWin/Script -r ambiances-video >/dev/null 2>&1
 kpackagetool6 -t KWin/Effect -r ambiances-entree >/dev/null 2>&1

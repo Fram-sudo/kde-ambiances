@@ -6,7 +6,7 @@ bad() { printf '  \033[31m!!\033[0m  %s\n' "$*"; }
 echo "== Système"
 echo "  Plasma $(plasmashell --version 2>/dev/null | awk '{print $2}'), session ${XDG_SESSION_TYPE:-?}, $(uname -r)"
 echo "== Paquets Plasma"
-for p in "Plasma/Applet com.framana.controlcentre" "Plasma/Applet com.framana.dock" "Plasma/Wallpaper com.framana.ambiances.wallpaper" "Plasma/LookAndFeel com.framana.ambiances"; do
+for p in "Plasma/Applet com.framana.controlcentre" "Plasma/Applet com.framana.dock" "Plasma/Applet com.framana.desktops" "Plasma/Applet com.framana.status" "Plasma/Wallpaper com.framana.ambiances.wallpaper" "Plasma/LookAndFeel com.framana.ambiances"; do
     set -- $p
     kpackagetool6 -t "$1" -s "$2" >/dev/null 2>&1 && ok "$2" || bad "$2 manquant"
 done

@@ -21,7 +21,10 @@ PlasmoidItem {
     Backend {
         id: backendObj
         config: Plasmoid.configuration
-        saveConfig: function (key, value) { Plasmoid.configuration[key] = value }
+        saveConfig: function (key, value) {
+            Plasmoid.configuration[key] = value
+            if (key === "lang") backendObj.spawn('"$HOME/.local/bin/ambiance-helper" lang-set ' + value)
+        }
     }
     property string mode: "normal"
     property var pageRequest: ({ page: "home", n: 0 })
@@ -32,24 +35,28 @@ PlasmoidItem {
                 const o = JSON.parse(out)
                 if (o.ambiance) root.ambianceId = o.ambiance
                 root.mode = o.mode || "normal"
+                if (o.lang && o.lang !== Plasmoid.configuration.lang) Plasmoid.configuration.lang = o.lang
             } catch (e) {}
         })
     }
     readonly property var modeNames: miniCC.fr ? { game: "Jeu", video: "Vidéo", work: "Travail", jeu: "Jeu", travail: "Travail", custom: "Custom" }
                                                : { game: "Game", video: "Video", work: "Work", jeu: "Game", travail: "Work", custom: "Custom" }
 
-    compactRepresentation: TopBar {
+    // une autre pastille (son, notifications...) a demandé une page précise
+    onExpandedChanged: if (expanded) backendObj.run('cat "$HOME/.config/kde-ambiances/cc-page" 2>/dev/null && rm -f "$HOME/.config/kde-ambiances/cc-page"', out => {
+        const p = String(out).trim()
+        if (p) root.pageRequest = { page: p, n: root.pageRequest.n + 1 }
+    })
+
+    compactRepresentation: ClockButton {
         cc: root.miniCC
         open: root.expanded
-        mode: root.mode
-        modeLabel: root.modeNames[root.mode] || root.mode
+        modeLabel: root.mode !== "normal" ? (root.modeNames[root.mode] || root.mode) : ""
         onToggle: root.expanded = !root.expanded
-        onOpenPage: (p) => { root.pageRequest = { page: p, n: root.pageRequest.n + 1 }; root.expanded = true }
-        onRun: (cmd) => backendObj.spawn(cmd)
-        onFlipLang: Plasmoid.configuration.lang = miniCC.fr ? "en" : "fr"
-        Layout.fillWidth: true
-        Layout.minimumWidth: 600
-        Layout.fillHeight: true
+        height: Math.min(42, parent ? parent.height : 42)
+        Layout.minimumWidth: implicitWidth
+        Layout.preferredWidth: implicitWidth
+        Layout.maximumWidth: implicitWidth
     }
 
     fullRepresentation: ControlCentre {

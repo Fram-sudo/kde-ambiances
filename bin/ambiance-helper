@@ -431,7 +431,8 @@ def state():
         except Exception:
             return d
     out({"ambiance": read(os.path.join(CONF, "current"), "sakura"), "mode": read(os.path.join(CONF, "mode"), "normal"),
-         "modes": j("modes.json", {}), "hardware": j("hardware.json", {}), "agendaConfigured": bool(read(os.path.join(CONF, "agenda.url")))})
+         "modes": j("modes.json", {}), "hardware": j("hardware.json", {}), "agendaConfigured": bool(read(os.path.join(CONF, "agenda.url"))),
+         "lang": read(os.path.join(CONF, "lang"), "").strip()})
 
 
 def agenda_url(url):
@@ -559,12 +560,35 @@ def app_notif_get(app):
     out({"on": run(exe, "--file", "plasmanotifyrc", "--group", "Applications", "--group", app, "--key", "ShowPopups", "--default", "true") != "false"})
 
 
+
+def cc_open(page="home"):
+    """Ouvre le centre de contrôle sur une page, depuis une autre pastille de la barre.
+    On dépose la page voulue, puis on déclenche le raccourci du widget (Meta+C)."""
+    os.makedirs(CONF, exist_ok=True)
+    open(os.path.join(CONF, "cc-page"), "w").write(page)
+    action = ""
+    try:
+        sec = False
+        for l in open(os.path.expanduser("~/.config/kglobalshortcutsrc"), encoding="utf-8"):
+            l = l.strip()
+            if l.startswith("["):
+                sec = l == "[plasmashell]"
+            elif sec and l.startswith("activate widget") and "Meta+C" in l.split("=", 1)[1].split(",")[0]:
+                action = l.split("=", 1)[0]
+    except FileNotFoundError:
+        pass
+    if action:
+        run("gdbus", "call", "--session", "--dest", "org.kde.kglobalaccel", "--object-path", "/component/plasmashell",
+            "--method", "org.kde.kglobalaccel.Component.invokeShortcut", action)
+    out({"ok": bool(action)})
+
+
 CMDS = {
     "sensors": sensors, "procs": procs, "kill": kill, "renice": renice, "updates": updates, "upgrade": upgrade, "sys": sysinfo, "ping": ping,
     "devices": devices, "battery": battery, "wifi": wifi, "bt": bt, "night": night, "night-set": night_set, "profile": profile,
     "ddc-get": ddc_get, "ddc-set": ddc_set, "backlight-set": backlight_set, "steam": steam, "obs": obs,
     "gamemode": gamemode, "gamemode-set": gamemode_set, "mangohud": mangohud, "mangohud-set": mangohud_set,
-    "phone": phone, "phone-ring": phone_ring, "clipboard": clipboard, "pick": pick, "ics": ics, "state": state,
+    "phone": phone, "phone-ring": phone_ring, "clipboard": clipboard, "pick": pick, "ics": ics, "state": state, "cc-open": cc_open, "lang-set": lambda l: (os.makedirs(CONF, exist_ok=True), open(os.path.join(CONF, "lang"), "w").write(l), out({"ok": True})),
     "wifi-set": lambda on: (run("nmcli", "radio", "wifi", on), out({"ok": True})),
     "wifi-connect": lambda ssid: out({"ok": "successfully" in run("nmcli", "dev", "wifi", "connect", ssid, timeout=30)}),
     "wifi-disconnect": lambda: (run("nmcli", "dev", "disconnect", next((l.split(":")[0] for l in run("nmcli", "-t", "-f", "DEVICE,TYPE", "dev").splitlines() if l.endswith(":wifi")), "")), out({"ok": True})),

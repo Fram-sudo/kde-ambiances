@@ -339,9 +339,19 @@ def main():
     for dst, files in [("wallpaper/com.framana.ambiances.wallpaper/contents/ui", ["Ambiances.js", "Backdrop.qml", "Motif.qml", "SoftBlob.qml", "AudioLevels.qml", "AudioSocket.qml"]),
                        ("lockscreen/com.framana.ambiances/contents/lockscreen", ["Ambiances.js", "Backdrop.qml", "Motif.qml", "SoftBlob.qml"]),
                        ("plasmoid/com.framana.controlcentre/contents/ui", ["Ambiances.js", "AudioLevels.qml", "AudioSocket.qml"]),
-                       ("plasmoid/com.framana.dock/contents/ui", ["Ambiances.js"])]:
+                       ("plasmoid/com.framana.dock/contents/ui", ["Ambiances.js"]),
+                       ("plasmoid/com.framana.desktops/contents/ui", ["Ambiances.js", "AmbianceWatch.qml"]),
+                       ("plasmoid/com.framana.status/contents/ui", ["Ambiances.js", "AmbianceWatch.qml", "AudioLevels.qml", "AudioSocket.qml"])]:
         for f in files:
             shutil.copy(os.path.join(ROOT, "shared", f), os.path.join(ROOT, dst, f))
+    # les pastilles de la barre réutilisent des fichiers du centre de contrôle
+    CC = os.path.join(ROOT, "plasmoid/com.framana.controlcentre/contents/ui")
+    for dst, files in [("plasmoid/com.framana.desktops/contents/ui", ["DesktopsPill.qml", "DesktopsProbe.qml", "Icons.js", "components/Icon.qml"]),
+                       ("plasmoid/com.framana.status/contents/ui", ["StatusPill.qml", "NotifProbe.qml", "MprisMini.qml", "Icons.js", "components/Icon.qml"])]:
+        for f in files:
+            d = os.path.join(ROOT, dst, f)
+            os.makedirs(os.path.dirname(d), exist_ok=True)
+            shutil.copy(os.path.join(CC, f), d)
 
 
 if __name__ == "__main__":

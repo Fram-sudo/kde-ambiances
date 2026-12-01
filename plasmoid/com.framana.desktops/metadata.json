@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Framana", "Email": "" }],
+        "Category": "Windows and Tasks",
+        "Description": "Pastille des bureaux virtuels des Ambiances",
+        "Icon": "virtual-desktops",
+        "Id": "com.framana.desktops",
+        "License": "MIT",
+        "Name": "Bureaux Ambiances",
+        "Version": "2.1.0",
+        "Website": "https://github.com/Fram-sudo/kde-ambiances"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

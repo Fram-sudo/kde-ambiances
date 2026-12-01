@@ -76,7 +76,7 @@ def set_dnd(on):
 
 def set_dock_hidden(on):
     # Le dock = le panneau du bas. Masqué automatiquement ou toujours visible.
-    plasma_script("for (const p of panels()) { if (p.location === 'bottom') p.hiding = '%s'; }" % ("autohide" if on else "none"))
+    plasma_script("for (const p of panels()) { if (p.location === 'bottom') p.hiding = '%s'; }" % ("autohide" if on else "dodgewindows"))
 
 
 def set_halo(show):
