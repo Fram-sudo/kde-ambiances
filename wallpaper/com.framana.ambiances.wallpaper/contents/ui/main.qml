@@ -19,6 +19,7 @@ WallpaperItem {
         y: parent.height * 0.133
         visible: wp.configuration.ShowClock
         t: wp.t
+        k: wp.height / 900
         use12h: wp.configuration.Use12h
     }
 
@@ -26,5 +27,6 @@ WallpaperItem {
         anchors.fill: parent
         visible: wp.configuration.ShowHalo
         t: wp.t
+        k: wp.height / 900
     }
 }

@@ -1,28 +1,40 @@
+// Grande horloge du bureau, comme sur la maquette : les deux-points dans la couleur de l'ambiance,
+// la date en dessous. Tailles proportionnelles à l'écran (maquette : 140 px sur un écran de 900 px).
 import QtQuick
 
 Column {
     id: c
     property var t
     property bool use12h: false
+    property real k: 1
     property date now: new Date()
-    spacing: 2
+    spacing: 6 * k
     Timer { interval: 1000; running: true; repeat: true; onTriggered: c.now = new Date() }
-    Text {
+    Row {
         anchors.horizontalCenter: parent.horizontalCenter
-        text: Qt.formatTime(c.now, c.use12h ? "h:mm" : "HH:mm")
-        font.family: c.t.fontDisplay; font.pixelSize: 96; font.weight: Font.Bold
-        color: c.t.tx
+        spacing: 14 * c.k
         Text {
-            anchors.left: parent.right; anchors.leftMargin: 8; anchors.baseline: parent.baseline
+            id: big
+            textFormat: Text.StyledText
+            text: {
+                const h = Qt.formatTime(c.now, c.use12h ? "h" : "HH"), m = Qt.formatTime(c.now, "mm")
+                return h + '<font color="' + c.t.acc + '">:</font>' + m
+            }
+            font.family: c.t.fontDisplay; font.pixelSize: 140 * c.k; font.weight: Font.Bold
+            font.letterSpacing: -4 * c.k
+            color: c.t.tx
+        }
+        Text {
             visible: c.use12h
+            anchors.baseline: big.baseline
             text: Qt.formatTime(c.now, "AP")
-            font.family: c.t.fontDisplay; font.pixelSize: 28; font.weight: Font.Bold; color: c.t.acc
+            font.family: c.t.fontDisplay; font.pixelSize: 38 * c.k; font.weight: Font.Bold; color: c.t.acc
         }
     }
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
-        text: { const s = c.now.toLocaleDateString(Qt.locale(), "dddd d MMMM"); return s.charAt(0).toUpperCase() + s.slice(1); }
-        font.family: c.t.fontBody; font.pixelSize: 20; font.weight: Font.DemiBold
+        text: c.now.toLocaleDateString(Qt.locale(), "dddd d MMMM yyyy").replace(/(^|\s)(\S)/g, (a, s, l) => s + l.toUpperCase())
+        font.family: c.t.fontBody; font.pixelSize: 21 * c.k
         color: c.t.mu
     }
 }
