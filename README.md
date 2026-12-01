@@ -12,7 +12,7 @@ Développé par **Framana**.
 |---|---|
 | 9 ambiances | Sakura, Forêt, Néon, Encre, Lo-fi, Golden hour, Course de rue, Abysses, Aurore. Chacune change les couleurs de KDE, le style Plasma, les curseurs, Konsole, le fond d'écran animé et l'écran de verrouillage. |
 | Fond d'écran animé | Le motif de l'ambiance (pétales, lucioles, pluie, bulles, aurore...), l'heure, la date et un halo dont les barres suivent le son en direct. |
-| Barre du haut | Trois pastilles qui flottent, chacune dans son propre panneau : bureaux virtuels, heure (ouvre le centre de contrôle), musique, Wi-Fi, son, langue, recherche et notifications. Elles restent toujours affichées, les fenêtres passent dessous et gardent tout l'écran, et la souris passe entre elles. |
+| Barre du haut | Trois pastilles qui flottent, chacune dans son propre panneau : bureaux virtuels, heure (ouvre le centre de contrôle), musique, Wi-Fi, son, langue, recherche et notifications. Elles restent toujours affichées, les fenêtres agrandies commencent juste en dessous, et la souris passe entre elles. |
 | Dock | Les vraies icônes des applis dans des carrés aux couleurs de l'ambiance, qui grossissent au survol comme sur macOS. Il se cache quand une fenêtre le recouvre. |
 | Centre de contrôle | Un widget dans la barre : l'heure, et au clic une grille de tuiles sur 5 pages (Accueil, Agenda, Audio, Système, Applis). Tuiles déplaçables et redimensionnables, catalogue de 50 tuiles, dispositions liées aux modes, clic droit partout. |
 | Écran de verrouillage | Anneaux animés, cadenas qui s'ouvre, « Bonjour » lettre par lettre. Trois essais ratés, 30 s d'attente. |
@@ -191,7 +191,6 @@ python3 tools/build.py   # il faut python-pillow et librsvg pour les curseurs
 - Les événements récurrents de l'agenda ne sont pas encore développés : seule la première occurrence apparaît.
 - Les icônes de fond des applis (Discord, Steam...) s'affichent à droite de la pastille, sans fond. Une petite flèche donne accès à l'historique des notifications de KDE.
 - On ne peut pas encore réordonner le dock en glissant les icônes.
-- Une fenêtre agrandie passe sous les pastilles du haut, ses boutons fermer/agrandir/réduire aussi. Pour la fermer : Alt+F4, ou fais-la glisser vers le bas par sa barre de titre entre deux pastilles.
 - La détection du mode Vidéo voit aussi un navigateur passé en plein écran avec F11.
 
 ## Désinstaller et revenir en arrière

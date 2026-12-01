@@ -1,5 +1,5 @@
-// Disposition de la maquette. En haut, trois panneaux séparés (une pastille chacun) : les espaces
-// entre eux laissent passer la souris, et les fenêtres passent dessous (elles gardent tout l'écran).
+// Disposition de la maquette. En haut, trois panneaux séparés (une pastille chacun), toujours affichés :
+// les fenêtres agrandies commencent juste en dessous, et la souris passe entre les pastilles.
 // En bas, le dock, qui se cache quand une fenêtre le recouvre.
 // Lancé par install.sh (ta disposition d'avant est sauvegardée).
 const LAUNCHERS = __LAUNCHERS__;
@@ -13,7 +13,7 @@ function topPanel(align) {
     p.floating = true;
     p.lengthMode = "fit";
     p.alignment = align;
-    p.hiding = "windowsbelow";
+    p.hiding = "none";   // toujours affichées, les fenêtres agrandies commencent juste en dessous
     return p;
 }
 
