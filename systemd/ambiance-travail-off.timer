@@ -1,0 +1,9 @@
+[Unit]
+Description=kde-ambiances : fin du mode Travail à 18 h en semaine
+
+[Timer]
+OnCalendar=Mon..Fri 18:00
+Persistent=false
+
+[Install]
+WantedBy=timers.target

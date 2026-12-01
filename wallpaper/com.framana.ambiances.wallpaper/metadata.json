@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Framana", "Email": "" }],
+        "Category": "",
+        "Description": "Fond d'écran animé des Ambiances : motif de l'ambiance, heure et halo qui suit la musique",
+        "Icon": "preferences-desktop-wallpaper",
+        "Id": "com.framana.ambiances.wallpaper",
+        "License": "MIT",
+        "Name": "Ambiances (animé)",
+        "Version": "1.0.0",
+        "Website": "https://github.com/Fram-sudo/kde-ambiances"
+    },
+    "KPackageStructure": "Plasma/Wallpaper",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

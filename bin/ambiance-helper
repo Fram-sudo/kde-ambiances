@@ -1,0 +1,589 @@
+#!/usr/bin/env python3
+"""ambiance-helper : petites commandes utilisées par le centre de contrôle.
+
+Chaque commande affiche du JSON sur une ligne. Tu peux les lancer à la main pour déboguer :
+  ambiance-helper sensors        températures, ventilateurs, disques
+  ambiance-helper procs          processus les plus gourmands
+  ambiance-helper kill <pid> [term|kill]
+  ambiance-helper renice <pid> low|normal|high
+  ambiance-helper updates        nombre de mises à jour (dépôts + AUR)
+  ambiance-helper upgrade        ouvre Konsole et lance la mise à jour
+  ambiance-helper devices        batteries des périphériques (UPower)
+  ambiance-helper battery        batterie du portable
+  ambiance-helper wifi | wifi-set on|off | wifi-connect <ssid> | wifi-disconnect
+  ambiance-helper bt | bt-set on|off | bt-connect <mac> | bt-disconnect <mac>
+  ambiance-helper night | night-set on|off
+  ambiance-helper profile | profile-set power-saver|balanced|performance
+  ambiance-helper ddc-get | ddc-set <luminosité> [contraste] | ddc-input <code>
+  ambiance-helper backlight-set <pourcent>
+  ambiance-helper steam          jeux récents
+  ambiance-helper obs <status|record|stream|replay|scene NOM>
+  ambiance-helper gamemode | gamemode-set on|off
+  ambiance-helper mangohud | mangohud-set on|off
+  ambiance-helper phone | phone-ring
+  ambiance-helper clipboard      historique de Klipper
+  ambiance-helper pick           pipette de couleur (copie le code)
+  ambiance-helper ics            événements de l'agenda (adresse iCal dans ~/.config/kde-ambiances/agenda.url)
+  ambiance-helper sys            noyau, uptime, Plasma
+  ambiance-helper ping
+  ambiance-helper state          ambiance, mode, réglages et matériel en une fois
+  ambiance-helper volume | pa sinks|sources|sink-inputs
+  ambiance-helper dnd | dnd-set on|off [minutes] | vpn | vpn-set <nom> on|off | nosleep [on|off]
+  ambiance-helper avatar <image> | agenda-url <adresse iCal> | modes-save <json>
+"""
+import datetime, glob, json, os, re, shutil, signal, subprocess, sys, urllib.request
+
+HOME = os.path.expanduser("~")
+CONF = os.path.join(HOME, ".config/kde-ambiances")
+
+
+def run(*cmd, timeout=10):
+    try:
+        return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=timeout).stdout.strip()
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return ""
+
+
+def spawn(*cmd):
+    try:
+        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except FileNotFoundError:
+        pass
+
+
+def read(p, d=""):
+    try:
+        return open(p).read().strip()
+    except OSError:
+        return d
+
+
+def out(obj):
+    print(json.dumps(obj, ensure_ascii=False))
+
+
+def gdbus(dest, path, method, *args, system=False):
+    return run("gdbus", "call", "--system" if system else "--session", "--dest", dest, "--object-path", path, "--method", method, *args)
+
+
+# ------------------------------------------------------------------ système
+def sensors():
+    temps, fans = [], []
+    LABELS = {"Tctl": "CPU", "Tdie": "CPU", "Package id 0": "CPU", "edge": "GPU", "junction": "GPU point chaud", "mem": "VRAM", "Composite": "NVMe"}
+    for h in sorted(glob.glob("/sys/class/hwmon/hwmon*")):
+        chip = read(os.path.join(h, "name"))
+        for f in sorted(glob.glob(os.path.join(h, "temp*_input"))):
+            v = read(f)
+            if not v.lstrip("-").isdigit():
+                continue
+            lab = read(f.replace("_input", "_label"), "")
+            name = LABELS.get(lab, lab or chip)
+            if chip == "nvme":
+                name = "NVMe " + os.path.basename(os.path.realpath(os.path.join(h, "device")))[:12]
+            if chip == "drivetemp":
+                name = "Disque SATA"
+            temps.append({"chip": chip, "label": name, "c": round(int(v) / 1000)})
+        for f in sorted(glob.glob(os.path.join(h, "fan*_input"))):
+            v = read(f)
+            if v.isdigit():
+                fans.append({"chip": chip, "label": read(f.replace("_input", "_label"), os.path.basename(f).split("_")[0]), "rpm": int(v)})
+    disks = []
+    for line in run("df", "-B1", "--output=source,target,size,used", "-x", "tmpfs", "-x", "devtmpfs", "-x", "efivarfs", "-x", "overlay").splitlines()[1:]:
+        p = line.split()
+        if len(p) == 4 and p[0].startswith("/dev/") and not p[1].startswith(("/boot", "/efi", "/var", "/home/.snapshots", "/.snapshots")) and p[1] not in ("/root", "/srv", "/tmp"):
+            if any(d["dev"] == p[0] for d in disks):
+                continue
+            disks.append({"dev": p[0], "mount": p[1], "size": int(p[2]), "used": int(p[3])})
+    out({"temps": temps, "fans": fans, "disks": disks})
+
+
+def procs():
+    """Processus les plus gourmands en ce moment (deuxième mesure de top, sur 0,5 s)."""
+    rows, me = [], os.getpid()
+    txt = run("top", "-b", "-n", "2", "-d", "0.5", "-e", "m", "-o", "%CPU", "-w", "512", timeout=6)
+    block = txt.split("PID USER")[-1].splitlines()[1:] if "PID USER" in txt else []
+    ncpu = os.cpu_count() or 1
+    def mb(v):
+        v = v.replace(",", ".")
+        k = {"g": 1024, "t": 1048576, "m": 1}.get(v[-1:].lower(), None)
+        return float(v[:-1]) * k if k else float(v) / 1024
+    for line in block:
+        p = line.split(None, 11)
+        if len(p) < 12 or not p[0].isdigit() or int(p[0]) == me or p[11] in ("top", "ambiance-helper", "python3"):
+            continue
+        if mb(p[5]) < 1:
+            continue  # threads du noyau
+        try:
+            rows.append({"pid": int(p[0]), "name": p[11].strip(), "cpu": round(float(p[8].replace(",", ".")) / ncpu, 1), "rssMb": int(mb(p[5])), "nice": int(p[3]) if p[3].lstrip("-").isdigit() else 0})
+        except ValueError:
+            continue
+        if len(rows) >= 12:
+            break
+    out(rows)
+
+
+def kill(pid, how="term"):
+    try:
+        os.kill(int(pid), signal.SIGKILL if how == "kill" else signal.SIGTERM)
+        out({"ok": True})
+    except Exception as e:
+        out({"ok": False, "error": str(e)})
+
+
+def renice(pid, level):
+    n = {"low": "10", "normal": "0", "high": "-5"}.get(level, "0")
+    if n.startswith("-"):
+        ok = subprocess.run(["pkexec", "renice", "-n", n, "-p", str(pid)]).returncode == 0
+    else:
+        ok = subprocess.run(["renice", "-n", n, "-p", str(pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    out({"ok": ok})
+
+
+def updates():
+    repo = len(run("checkupdates", timeout=60).splitlines()) if shutil.which("checkupdates") else -1
+    helper = next((h for h in ("paru", "yay") if shutil.which(h)), "")
+    aur = len(run(helper, "-Qua", timeout=60).splitlines()) if helper else 0
+    out({"repo": repo, "aur": aur, "helper": helper})
+
+
+def upgrade():
+    helper = next((h for h in ("paru", "yay") if shutil.which(h)), "")
+    cmd = f"{helper} -Syu" if helper else "sudo pacman -Syu"
+    spawn("konsole", "--hold", "-e", "bash", "-lc", cmd)
+    out({"ok": True})
+
+
+def sysinfo():
+    up = float(read("/proc/uptime", "0 0").split()[0])
+    plasma = run("plasmashell", "--version").replace("plasmashell", "").strip()
+    out({"kernel": os.uname().release, "uptime": int(up), "plasma": plasma, "session": os.environ.get("XDG_SESSION_TYPE", "")})
+
+
+def ping():
+    o = run("ping", "-c", "1", "-W", "1", "1.1.1.1", timeout=3)
+    m = re.search(r"time=([\d.]+)", o)
+    out({"ms": round(float(m.group(1))) if m else None})
+
+
+# ------------------------------------------------------------------ appareils
+def upower_list():
+    res = []
+    for path in run("upower", "-e").split():
+        info = run("upower", "-i", path)
+        kind = next((l.strip() for l in info.splitlines() if l.strip() in ("battery", "mouse", "keyboard", "headset", "headphones", "gaming-input", "phone", "tablet", "touchpad", "pen", "ups")), "")
+        model = re.search(r"model:\s+(.*)", info)
+        pct = re.search(r"percentage:\s+([\d.]+)%", info)
+        state = re.search(r"state:\s+([\w-]+)", info)
+        ps = re.search(r"power supply:\s+(\w+)", info)
+        tte = re.search(r"time to empty:\s+(.*)", info)
+        res.append({"kind": kind, "model": model.group(1).strip() if model else kind, "pct": round(float(pct.group(1))) if pct else None,
+                    "state": state.group(1) if state else "", "system": bool(ps and ps.group(1) == "yes"), "timeToEmpty": tte.group(1).strip() if tte else ""})
+    return res
+
+
+def devices():
+    out([d for d in upower_list() if not d["system"] and d["kind"] and d["pct"] is not None])
+
+
+def battery():
+    b = next((d for d in upower_list() if d["system"] and d["kind"] == "battery"), None)
+    out(b or {})
+
+
+def wifi():
+    on = run("nmcli", "radio", "wifi") == "enabled"
+    nets = []
+    if on:
+        for line in run("nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list", "--rescan", "no").splitlines():
+            p = line.split(":")
+            if len(p) >= 4 and p[1] and not any(n["ssid"] == p[1] for n in nets):
+                nets.append({"active": p[0] == "*", "ssid": p[1], "signal": int(p[2] or 0), "secure": bool(p[3])})
+    wired = any(l.split(":")[1] == "ethernet" and l.split(":")[2] == "connected" for l in run("nmcli", "-t", "-f", "DEVICE,TYPE,STATE", "dev").splitlines() if l.count(":") >= 2)
+    out({"on": on, "wired": wired, "networks": sorted(nets, key=lambda n: (-n["active"], -n["signal"]))[:6]})
+
+
+def bt():
+    show = run("bluetoothctl", "show")
+    on = "Powered: yes" in show
+    devs = []
+    if on:
+        for line in run("bluetoothctl", "devices", "Paired").splitlines():
+            p = line.split(" ", 2)
+            if len(p) == 3:
+                info = run("bluetoothctl", "info", p[1])
+                devs.append({"mac": p[1], "name": p[2], "connected": "Connected: yes" in info, "icon": (re.search(r"Icon:\s+(\S+)", info) or [None, ""])[1]})
+    out({"available": bool(show), "on": on, "devices": devs})
+
+
+def night():
+    o = gdbus("org.kde.KWin", "/org/kde/KWin/NightLight", "org.freedesktop.DBus.Properties.Get", "org.kde.KWin.NightLight", "running")
+    out({"on": "true" in o})
+
+
+def night_set(on):
+    exe = shutil.which("kwriteconfig6") or "kwriteconfig5"
+    run(exe, "--notify", "--file", "kwinrc", "--group", "NightColor", "--key", "Active", "true" if on == "on" else "false")
+    if on == "on":
+        run(exe, "--notify", "--file", "kwinrc", "--group", "NightColor", "--key", "Mode", "Constant")
+    gdbus("org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure")
+    out({"ok": True})
+
+
+def profile():
+    out({"profile": run("powerprofilesctl", "get"), "available": bool(shutil.which("powerprofilesctl"))})
+
+
+def ddc_get():
+    def vcp(code):
+        m = re.search(r"current value =\s*(\d+), max value =\s*(\d+)", run("ddcutil", "getvcp", code, timeout=8))
+        return round(int(m.group(1)) * 100 / max(1, int(m.group(2)))) if m else None
+    out({"brightness": vcp("10"), "contrast": vcp("12")})
+
+
+def ddc_set(b, c=None):
+    run("ddcutil", "setvcp", "10", str(int(float(b))), "--noverify", timeout=8)
+    if c is not None:
+        run("ddcutil", "setvcp", "12", str(int(float(c))), "--noverify", timeout=8)
+    out({"ok": True})
+
+
+def backlight_set(p):
+    if shutil.which("brightnessctl"):
+        run("brightnessctl", "set", f"{int(float(p))}%")
+    out({"ok": True})
+
+
+# ------------------------------------------------------------------ applis
+def steam():
+    roots = [os.path.join(HOME, ".local/share/Steam"), os.path.join(HOME, ".steam/steam"), os.path.join(HOME, ".var/app/com.valvesoftware.Steam/.local/share/Steam")]
+    root = next((r for r in roots if os.path.isdir(r)), None)
+    if not root:
+        out([])
+        return
+    names = {}
+    for lib in [os.path.join(root, "steamapps")] + re.findall(r'"path"\s+"([^"]+)"', read(os.path.join(root, "steamapps/libraryfolders.vdf"))):
+        lib = lib if lib.endswith("steamapps") else os.path.join(lib, "steamapps")
+        for mf in glob.glob(os.path.join(lib, "appmanifest_*.acf")):
+            t = read(mf)
+            i = re.search(r'"appid"\s+"(\d+)"', t)
+            n = re.search(r'"name"\s+"([^"]+)"', t)
+            if i and n and not re.search(r"Proton|Steam Linux Runtime|Steamworks", n.group(1)):
+                names[i.group(1)] = n.group(1)
+    played = {}
+    for lc in glob.glob(os.path.join(root, "userdata/*/config/localconfig.vdf")):
+        t = read(lc)
+        for m in re.finditer(r'"(\d+)"\s*\{[^{}]*?"LastPlayed"\s+"(\d+)"', t):
+            played[m.group(1)] = max(played.get(m.group(1), 0), int(m.group(2)))
+    games = sorted(names.items(), key=lambda kv: -played.get(kv[0], 0))[:6]
+    res = []
+    for appid, name in games:
+        cover = next((p for p in glob.glob(os.path.join(root, f"appcache/librarycache/{appid}/*library_600x900*.jpg")) + glob.glob(os.path.join(root, f"appcache/librarycache/{appid}_library_600x900*.jpg"))), "")
+        res.append({"id": appid, "name": name, "cover": cover, "lastPlayed": played.get(appid, 0)})
+    out(res)
+
+
+def obs(action, arg=""):
+    if not shutil.which("obs-cmd"):
+        out({"available": False})
+        return
+    running = bool(run("pgrep", "-x", "obs"))
+    if action == "status":
+        rec = run("obs-cmd", "recording", "status")
+        st = run("obs-cmd", "streaming", "status")
+        sc = run("obs-cmd", "scene", "current")
+        scenes = [s.strip() for s in run("obs-cmd", "scene", "list").splitlines() if s.strip()]
+        out({"available": True, "running": running, "recording": "true" in rec.lower() or "active" in rec.lower(),
+             "streaming": "true" in st.lower() or "active" in st.lower(), "scene": sc, "scenes": scenes[:6]})
+    elif action == "record":
+        out({"ok": bool(run("obs-cmd", "recording", "toggle"))})
+    elif action == "stream":
+        out({"ok": bool(run("obs-cmd", "streaming", "toggle"))})
+    elif action == "replay":
+        out({"ok": bool(run("obs-cmd", "replay", "save"))})
+    elif action == "scene":
+        out({"ok": bool(run("obs-cmd", "scene", "switch", arg))})
+
+
+GM_PID = os.path.join(CONF, "gamemode-hold.pid")
+
+
+def gamemode():
+    s = run("gamemoded", "-s")
+    out({"available": bool(shutil.which("gamemoded")), "active": "is active" in s, "held": os.path.exists(GM_PID)})
+
+
+def gamemode_set(on):
+    if os.path.exists(GM_PID):
+        try:
+            os.kill(int(read(GM_PID)), signal.SIGTERM)
+        except (ValueError, ProcessLookupError):
+            pass
+        os.remove(GM_PID)
+    if on == "on":
+        p = subprocess.Popen(["gamemoderun", "sleep", "infinity"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        os.makedirs(CONF, exist_ok=True)
+        open(GM_PID, "w").write(str(p.pid))
+    out({"ok": True})
+
+
+MH = os.path.join(HOME, ".config/MangoHud/MangoHud.conf")
+
+
+def mangohud():
+    t = read(MH)
+    out({"available": bool(shutil.which("mangohud")), "visible": not re.search(r"^\s*no_display\s*$", t, re.M)})
+
+
+def mangohud_set(on):
+    os.makedirs(os.path.dirname(MH), exist_ok=True)
+    lines = [l for l in read(MH).splitlines() if not re.match(r"^\s*no_display\s*$", l)]
+    if on != "on":
+        lines.append("no_display")
+    open(MH, "w").write("\n".join(lines) + "\n")
+    out({"ok": True})
+
+
+def phone():
+    ids = run("kdeconnect-cli", "-a", "--id-name-only").splitlines()
+    if not ids:
+        out({"connected": False})
+        return
+    did, name = ids[0].split(" ", 1) if " " in ids[0] else (ids[0], ids[0])
+    o = gdbus("org.kde.kdeconnect", f"/modules/kdeconnect/devices/{did}/battery", "org.freedesktop.DBus.Properties.Get", "org.kde.kdeconnect.device.battery", "charge")
+    m = re.search(r"<(\d+)>", o)
+    out({"connected": True, "id": did, "name": name, "battery": int(m.group(1)) if m else None})
+
+
+def phone_ring():
+    ids = run("kdeconnect-cli", "-a", "--id-only").splitlines()
+    if ids:
+        run("kdeconnect-cli", "-d", ids[0], "--ring")
+    out({"ok": bool(ids)})
+
+
+def clipboard():
+    items = []
+    for i in range(5):
+        o = gdbus("org.kde.klipper", "/klipper", "org.kde.klipper.klipper.getClipboardHistoryItem", str(i))
+        m = re.match(r"^\('(.*)',\)$", o, re.S)
+        if m and m.group(1):
+            items.append(m.group(1).encode().decode("unicode_escape", "ignore")[:120])
+    out(items)
+
+
+def pick():
+    o = gdbus("org.kde.KWin", "/ColorPicker", "org.kde.kwin.ColorPicker.pick")
+    m = re.search(r"\(uint32 (\d+),\)", o)
+    if not m:
+        out({"ok": False})
+        return
+    v = int(m.group(1))
+    hx = "#%06x" % (v & 0xFFFFFF)
+    if shutil.which("wl-copy"):
+        subprocess.run(["wl-copy", hx])
+    out({"ok": True, "color": hx})
+
+
+def ics():
+    url = read(os.path.join(CONF, "agenda.url"))
+    if not url:
+        out({"configured": False, "events": []})
+        return
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "kde-ambiances"})
+        data = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", "ignore")
+    except Exception as e:
+        out({"configured": True, "error": str(e), "events": []})
+        return
+    data = re.sub(r"\r?\n[ \t]", "", data)
+    today = datetime.date.today()
+    start_win, end_win = today - datetime.timedelta(days=40), today + datetime.timedelta(days=70)
+    events = []
+    for block in re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", data, re.S):
+        def field(k):
+            m = re.search(rf"^{k}(?:;[^:\n]*)?:(.*)$", block, re.M)
+            return m.group(1).strip() if m else ""
+
+        def parse(v):
+            v = v.replace("Z", "")
+            try:
+                if "T" in v:
+                    dt = datetime.datetime.strptime(v[:15], "%Y%m%dT%H%M%S")
+                    if field("DTSTART").endswith("Z"):
+                        dt = dt.replace(tzinfo=datetime.timezone.utc).astimezone().replace(tzinfo=None)
+                    return dt, False
+                return datetime.datetime.strptime(v[:8], "%Y%m%d"), True
+            except ValueError:
+                return None, False
+        s, allday = parse(field("DTSTART"))
+        e, _ = parse(field("DTEND") or field("DTSTART"))
+        if not s or not (start_win <= s.date() <= end_win):
+            continue  # les événements récurrents ne sont pas développés (v1)
+        events.append({"title": field("SUMMARY").replace("\\,", ",").replace("\\n", " "), "start": s.isoformat(), "end": (e or s).isoformat(), "allDay": allday})
+    events.sort(key=lambda x: x["start"])
+    out({"configured": True, "events": events[:300]})
+
+
+def state():
+    def j(p, d):
+        try:
+            return json.load(open(os.path.join(CONF, p)))
+        except Exception:
+            return d
+    out({"ambiance": read(os.path.join(CONF, "current"), "sakura"), "mode": read(os.path.join(CONF, "mode"), "normal"),
+         "modes": j("modes.json", {}), "hardware": j("hardware.json", {}), "agendaConfigured": bool(read(os.path.join(CONF, "agenda.url")))})
+
+
+def agenda_url(url):
+    os.makedirs(CONF, exist_ok=True)
+    f = os.path.join(CONF, "agenda.url")
+    open(f, "w").write(url.strip() + "\n")
+    os.chmod(f, 0o600)
+    out({"ok": True})
+
+
+def modes_save(js):
+    cfg = json.loads(js)
+    os.makedirs(CONF, exist_ok=True)
+    json.dump(cfg, open(os.path.join(CONF, "modes.json"), "w"), indent=2)
+    out({"ok": True})
+
+
+def avatar(path):
+    """Photo de profil : ~/.face.icon + AccountsService (écran de verrouillage, SDDM, réglages KDE)."""
+    import shutil as sh
+    dst = os.path.join(HOME, ".face.icon")
+    sh.copyfile(path, dst)
+    uid = os.getuid()
+    gdbus("org.freedesktop.Accounts", f"/org/freedesktop/Accounts/User{uid}", "org.freedesktop.Accounts.User.SetIconFile", dst, system=True)
+    out({"ok": True})
+
+
+def volume():
+    def wp(target):
+        o = run("wpctl", "get-volume", target)
+        m = re.search(r"Volume:\s+([\d.]+)", o)
+        return {"vol": round(float(m.group(1)) * 100) if m else None, "muted": "MUTED" in o}
+    out({"sink": wp("@DEFAULT_AUDIO_SINK@"), "source": wp("@DEFAULT_AUDIO_SOURCE@")})
+
+
+def pa(kind):
+    """Liste PulseAudio/PipeWire en JSON : sinks, sources, sink-inputs."""
+    try:
+        data = json.loads(run("pactl", "-f", "json", "list", kind) or "[]")
+    except ValueError:
+        data = []
+    default = run("pactl", "get-default-sink" if kind == "sinks" else "get-default-source") if kind in ("sinks", "sources") else ""
+    res = []
+    for d in data:
+        props = d.get("properties", {})
+        vol = d.get("volume", {})
+        pct = None
+        for ch in vol.values():
+            try:
+                pct = int(str(ch.get("value_percent", "0")).rstrip("%"))
+                break
+            except (ValueError, AttributeError):
+                pass
+        if kind == "sources" and (d.get("monitor_of_sink") not in (None, "n/a") or props.get("device.class") == "monitor"):
+            continue
+        if kind == "sink-inputs":
+            name = props.get("application.name") or props.get("media.name") or "?"
+            if props.get("media.role") == "event" or name.lower() in ("speech-dispatcher",):
+                continue
+            res.append({"id": d.get("index"), "name": name, "media": props.get("media.name", ""), "bin": props.get("application.process.binary", ""), "icon": props.get("application.icon_name", ""), "vol": pct, "muted": d.get("mute", False)})
+        else:
+            res.append({"name": d.get("name"), "desc": d.get("description") or d.get("name"), "vol": pct, "muted": d.get("mute", False), "default": d.get("name") == default,
+                        "bus": props.get("device.bus", ""), "form": props.get("device.form_factor", ""), "icon": props.get("device.icon_name", "")})
+    out(res)
+
+
+def nosleep(on=None):
+    pidf = os.path.join(CONF, "nosleep-manual.pid")
+    if on is None:
+        out({"blocked": os.path.exists(pidf)})
+        return
+    if os.path.exists(pidf):
+        try:
+            os.kill(int(read(pidf)), signal.SIGTERM)
+        except (ValueError, ProcessLookupError):
+            pass
+        os.remove(pidf)
+    if on == "on":
+        p = subprocess.Popen(["systemd-inhibit", "--what=idle:sleep", "--who=kde-ambiances", "--why=Veille désactivée", "sleep", "infinity"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        os.makedirs(CONF, exist_ok=True)
+        open(pidf, "w").write(str(p.pid))
+    out({"ok": True})
+
+
+def vpn():
+    cons = []
+    for line in run("nmcli", "-t", "-f", "NAME,TYPE,ACTIVE", "connection", "show").splitlines():
+        p = line.rsplit(":", 2)
+        if len(p) == 3 and p[1] in ("vpn", "wireguard"):
+            cons.append({"name": p[0], "active": p[2] == "yes"})
+    out(cons)
+
+
+def dnd():
+    exe = shutil.which("kreadconfig6") or "kreadconfig5"
+    until = run(exe, "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until")
+    on = False
+    try:
+        y, mo, d, h, mi, se = [int(x) for x in until.split(",")[:6]]
+        on = datetime.datetime(y, mo, d, h, mi, se) > datetime.datetime.now()
+    except (ValueError, TypeError):
+        on = False
+    out({"on": on})
+
+
+def dnd_set(on, minutes=None):
+    exe = shutil.which("kwriteconfig6") or "kwriteconfig5"
+    if on == "on":
+        t = datetime.datetime.now() + datetime.timedelta(minutes=int(minutes)) if minutes else datetime.datetime(2100, 1, 1)
+        val = f"{t.year},{t.month},{t.day},{t.hour},{t.minute},{t.second}"
+    else:
+        val = ""
+    run(exe, "--notify", "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until", val)
+    out({"ok": True})
+
+
+def app_notif(app, on):
+    exe = shutil.which("kwriteconfig6") or "kwriteconfig5"
+    run(exe, "--notify", "--file", "plasmanotifyrc", "--group", "Applications", "--group", app, "--key", "ShowPopups", "true" if on == "on" else "false")
+    out({"ok": True})
+
+
+def app_notif_get(app):
+    exe = shutil.which("kreadconfig6") or "kreadconfig5"
+    out({"on": run(exe, "--file", "plasmanotifyrc", "--group", "Applications", "--group", app, "--key", "ShowPopups", "--default", "true") != "false"})
+
+
+CMDS = {
+    "sensors": sensors, "procs": procs, "kill": kill, "renice": renice, "updates": updates, "upgrade": upgrade, "sys": sysinfo, "ping": ping,
+    "devices": devices, "battery": battery, "wifi": wifi, "bt": bt, "night": night, "night-set": night_set, "profile": profile,
+    "ddc-get": ddc_get, "ddc-set": ddc_set, "backlight-set": backlight_set, "steam": steam, "obs": obs,
+    "gamemode": gamemode, "gamemode-set": gamemode_set, "mangohud": mangohud, "mangohud-set": mangohud_set,
+    "phone": phone, "phone-ring": phone_ring, "clipboard": clipboard, "pick": pick, "ics": ics, "state": state,
+    "wifi-set": lambda on: (run("nmcli", "radio", "wifi", on), out({"ok": True})),
+    "wifi-connect": lambda ssid: out({"ok": "successfully" in run("nmcli", "dev", "wifi", "connect", ssid, timeout=30)}),
+    "wifi-disconnect": lambda: (run("nmcli", "dev", "disconnect", next((l.split(":")[0] for l in run("nmcli", "-t", "-f", "DEVICE,TYPE", "dev").splitlines() if l.endswith(":wifi")), "")), out({"ok": True})),
+    "bt-set": lambda on: (run("bluetoothctl", "power", on), out({"ok": True})),
+    "bt-connect": lambda mac: out({"ok": "successful" in run("bluetoothctl", "connect", mac, timeout=20)}),
+    "bt-disconnect": lambda mac: out({"ok": "Successful" in run("bluetoothctl", "disconnect", mac, timeout=20)}),
+    "profile-set": lambda p: (run("powerprofilesctl", "set", p), out({"ok": True})),
+    "agenda-url": agenda_url, "modes-save": modes_save, "avatar": avatar, "volume": volume, "pa": pa, "nosleep": nosleep, "vpn": vpn,
+    "vpn-set": lambda name, on: (run("nmcli", "connection", "up" if on == "on" else "down", name, timeout=30), out({"ok": True})),
+    "dnd": dnd, "dnd-set": dnd_set, "app-notif": app_notif, "app-notif-get": app_notif_get,
+    "ddc-input": lambda code: (run("ddcutil", "setvcp", "60", code, "--noverify", timeout=8), out({"ok": True})),
+}
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] not in CMDS:
+        print(__doc__)
+        sys.exit(1)
+    try:
+        CMDS[sys.argv[1]](*sys.argv[2:])
+    except TypeError:
+        print(__doc__)
+        sys.exit(1)

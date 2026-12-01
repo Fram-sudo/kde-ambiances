@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Framana", "Email": "" }],
+        "Category": "System Information",
+        "Description": "Centre de contrôle des Ambiances : tuiles modulables, médias, son, système, modes",
+        "Icon": "preferences-system",
+        "Id": "com.framana.controlcentre",
+        "License": "MIT",
+        "Name": "Centre de contrôle Ambiances",
+        "Version": "1.0.0",
+        "Website": "https://github.com/Fram-sudo/kde-ambiances"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
