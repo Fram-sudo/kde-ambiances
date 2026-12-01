@@ -129,6 +129,8 @@ pkg() {   # pkg <type> <dossier source> <id> <dossier ui où copier le partagé 
 pkg Plasma/Wallpaper  "$HERE/wallpaper/com.framana.ambiances.wallpaper"   com.framana.ambiances.wallpaper contents/ui
 pkg Plasma/Applet     "$HERE/plasmoid/com.framana.controlcentre"           com.framana.controlcentre        contents/ui
 pkg Plasma/Applet     "$HERE/plasmoid/com.framana.dock"                    com.framana.dock                 contents/ui
+pkg Plasma/Applet     "$HERE/plasmoid/com.framana.desktops"                com.framana.desktops             contents/ui
+pkg Plasma/Applet     "$HERE/plasmoid/com.framana.status"                  com.framana.status               contents/ui
 pkg Plasma/LookAndFeel "$HERE/lockscreen/com.framana.ambiances"            com.framana.ambiances            contents/lockscreen
 pkg KWin/Script       "$HERE/kwin/ambiances-video"                         ambiances-video                  -
 pkg KWin/Effect       "$HERE/kwin/ambiances-entree"                        ambiances-entree                 -
