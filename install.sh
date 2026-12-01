@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # kde-ambiances : installeur. Lance-le depuis le dossier du dépôt, en utilisateur normal (pas en root).
-#   ./install.sh            installe tout, sans toucher à tes panneaux
-#   ./install.sh --panels   en plus, remplace tes panneaux par la disposition de la maquette (sauvegarde avant)
+#   ./install.sh --propre   recommandé : sauvegarde, remet KDE au propre, puis installe tout avec
+#                           la disposition de la maquette (barre en haut, dock en bas)
+#   ./install.sh --panels   installe et remplace seulement tes panneaux (sauvegarde avant)
+#   ./install.sh            installe sans toucher à tes panneaux
 #   ./install.sh --no-deps  n'installe pas de paquets (tu gères toi-même)
 set -euo pipefail
 
@@ -9,8 +11,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SHARE="$HOME/.local/share"
 CONF="$HOME/.config/kde-ambiances"
 BIN="$HOME/.local/bin"
-PANELS=0; DEPS=1
-for a in "$@"; do case "$a" in --panels) PANELS=1;; --no-deps) DEPS=0;; -h|--help) sed -n '2,6p' "$0"; exit 0;; esac; done
+PANELS=0; DEPS=1; CLEAN=0
+for a in "$@"; do case "$a" in --propre|--clean) CLEAN=1; PANELS=1;; --panels) PANELS=1;; --no-deps) DEPS=0;; -h|--help) sed -n '2,8p' "$0"; exit 0;; esac; done
 
 say()  { printf '\033[1;35m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m  ! \033[0m%s\n' "$*"; }
@@ -25,10 +27,14 @@ PV="$(plasmashell --version 2>/dev/null | grep -oE '[0-9]+' | head -1)"
 # ---------------------------------------------------------------- 1. paquets
 if [[ $DEPS -eq 1 ]] && command -v pacman >/dev/null; then
     say "Paquets nécessaires (pacman)"
-    PKGS=(python ddcutil power-profiles-daemon pacman-contrib wl-clipboard upower libnotify)
+    PKGS=(python ddcutil power-profiles-daemon pacman-contrib wl-clipboard upower libnotify qt6-websockets)
     OPT=(gamemode kdeconnect mangohud spectacle)
     sudo pacman -S --needed --noconfirm "${PKGS[@]}" || warn "Certains paquets n'ont pas pu être installés."
     for p in "${OPT[@]}"; do pacman -Qi "$p" >/dev/null 2>&1 || warn "Optionnel : $p (sudo pacman -S $p)"; done
+    # cava : analyse du son pour le halo et le visualiseur
+    if ! command -v cava >/dev/null; then
+        sudo pacman -S --needed --noconfirm cava 2>/dev/null || { A="$(command -v paru || command -v yay || true)"; [[ -n "$A" ]] && "$A" -S --needed --noconfirm cava; } || warn "cava non installé : le halo ne suivra pas la musique"
+    fi
     sudo systemctl enable --now power-profiles-daemon.service >/dev/null 2>&1 || true
     # DDC/CI : module i2c-dev au démarrage
     if ! lsmod | grep -q '^i2c_dev'; then sudo modprobe i2c-dev || true; fi
@@ -41,6 +47,36 @@ if [[ $DEPS -eq 1 ]] && command -v pacman >/dev/null; then
     fi
     if pacman -Qi obs-studio >/dev/null 2>&1 && ! command -v obs-cmd >/dev/null; then warn "OBS détecté : installe obs-cmd (AUR) pour la tuile OBS"; fi
     ok "Paquets"
+fi
+
+# ---------------------------------------------------------------- 1 bis. remise au propre (--propre)
+if [[ $CLEAN -eq 1 ]]; then
+    say "Remise au propre de KDE (tout est sauvegardé avant)"
+    STAMP="$(date +%Y%m%d-%H%M%S)"
+    BK="$HOME/.local/share/kde-ambiances-sauvegardes/$STAMP"
+    mkdir -p "$BK"
+    ( cd "$HOME" && tar czf "$BK/config-kde.tar.gz" --ignore-failed-read \
+        .config/kdeglobals .config/kwinrc .config/kscreenlockerrc .config/plasma-org.kde.plasma.desktop-appletsrc \
+        .config/plasmashellrc .config/kglobalshortcutsrc .config/konsolerc .config/plasmanotifyrc .config/kcminputrc \
+        .config/gamemode.ini .local/share/konsole 2>/dev/null ) || true
+    echo "$BK" > "$HOME/.local/share/kde-ambiances-sauvegardes/derniere"
+    ok "Réglages KDE sauvegardés dans $BK"
+    # icônes du Bureau : mises de côté (rien n'est supprimé)
+    DESK="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
+    if [[ -d "$DESK" && "$DESK" != "$HOME" ]] && [[ -n "$(ls -A "$DESK" 2>/dev/null)" ]]; then
+        mkdir -p "$BK/Bureau"
+        mv "$DESK"/* "$DESK"/.[!.]* "$BK/Bureau/" 2>/dev/null || true
+        ok "Contenu du Bureau déplacé dans $BK/Bureau"
+    fi
+    # panneaux et widgets : Plasma repart de zéro
+    systemctl --user stop plasma-plasmashell 2>/dev/null || pkill plasmashell || true
+    sleep 1
+    rm -f "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" "$HOME/.config/plasmashellrc"
+    systemctl --user start plasma-plasmashell 2>/dev/null || (setsid plasmashell >/dev/null 2>&1 &)
+    for i in $(seq 1 30); do gdbus introspect --session --dest org.kde.plasmashell --object-path /PlasmaShell >/dev/null 2>&1 && break; sleep 1; done
+    sleep 3
+    ok "Panneaux et widgets remis à zéro"
+    echo "   Pour revenir en arrière : voir README, section « Revenir en arrière »."
 fi
 
 # ---------------------------------------------------------------- 2. scripts et données
@@ -92,6 +128,7 @@ pkg() {   # pkg <type> <dossier source> <id> <dossier ui où copier le partagé 
 }
 pkg Plasma/Wallpaper  "$HERE/wallpaper/com.framana.ambiances.wallpaper"   com.framana.ambiances.wallpaper contents/ui
 pkg Plasma/Applet     "$HERE/plasmoid/com.framana.controlcentre"           com.framana.controlcentre        contents/ui
+pkg Plasma/Applet     "$HERE/plasmoid/com.framana.dock"                    com.framana.dock                 contents/ui
 pkg Plasma/LookAndFeel "$HERE/lockscreen/com.framana.ambiances"            com.framana.ambiances            contents/lockscreen
 pkg KWin/Script       "$HERE/kwin/ambiances-video"                         ambiances-video                  -
 pkg KWin/Effect       "$HERE/kwin/ambiances-entree"                        ambiances-entree                 -
@@ -110,6 +147,7 @@ mkdir -p "$HOME/.config/systemd/user"
 cp "$HERE"/systemd/* "$HOME/.config/systemd/user/"
 systemctl --user daemon-reload
 systemctl --user enable --now ambiance-travail-on.timer ambiance-travail-off.timer >/dev/null 2>&1 || true
+systemctl --user enable --now ambiance-audio.service >/dev/null 2>&1 || warn "Service audio (halo qui suit la musique) non démarré"
 GM="$HOME/.config/gamemode.ini"
 if ! grep -q "ambiance-mode" "$GM" 2>/dev/null; then
     if grep -q '^\[custom\]' "$GM" 2>/dev/null; then
@@ -153,7 +191,7 @@ say "Détection du matériel"
 
 if [[ $PANELS -eq 1 ]]; then
     say "Disposition de la maquette (barre en haut, dock en bas)"
-    cp "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" "$CONF/panels-backup.appletsrc" 2>/dev/null && ok "Ancienne disposition sauvegardée dans $CONF/panels-backup.appletsrc"
+    [[ $CLEAN -eq 0 ]] && cp "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" "$CONF/panels-backup.appletsrc" 2>/dev/null && ok "Ancienne disposition sauvegardée dans $CONF/panels-backup.appletsrc"
     L=()
     for d in firefox.desktop org.kde.dolphin.desktop org.kde.konsole.desktop discord.desktop vesktop.desktop steam.desktop com.obsproject.Studio.desktop spotify.desktop systemsettings.desktop; do
         for dir in /usr/share/applications "$SHARE/applications" /var/lib/flatpak/exports/share/applications; do [[ -f "$dir/$d" ]] && { L+=("applications:$d"); break; }; done
@@ -161,14 +199,30 @@ if [[ $PANELS -eq 1 ]]; then
     JSL="$(printf '"%s",' "${L[@]}")"; JSL="[${JSL%,}]"
     gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript \
         "$(sed "s|__LAUNCHERS__|$JSL|" "$HERE/layout/panels.js")" >/dev/null && ok "Panneaux créés"
+    # 4 bureaux virtuels, comme la maquette
+    for i in 1 2 3 4; do
+        n="$(gdbus call --session --dest org.kde.KWin --object-path /VirtualDesktopManager --method org.freedesktop.DBus.Properties.Get org.kde.KWin.VirtualDesktopManager count 2>/dev/null | grep -oE '[0-9]+' | tail -1)"
+        [[ -z "$n" || "$n" -ge 4 ]] && break
+        gdbus call --session --dest org.kde.KWin --object-path /VirtualDesktopManager --method org.kde.KWin.VirtualDesktopManager.createDesktop "$n" "Bureau $((n + 1))" >/dev/null 2>&1 || break
+    done
+    sleep 3
+    systemctl --user stop plasma-plasmashell 2>/dev/null || true
+    sleep 1
+    # zone de notification : seulement les icônes des applis (Discord, Steam...) ; le Wi-Fi, le son
+    # et les notifications sont déjà dans la pastille de droite
+    python3 "$HERE/tools/tray.py" && ok "Zone de notification allégée"
+    systemctl --user start plasma-plasmashell 2>/dev/null || true
+    for i in $(seq 1 30); do gdbus introspect --session --dest org.kde.plasmashell --object-path /PlasmaShell >/dev/null 2>&1 && break; sleep 1; done
+    sleep 3
 fi
 
 say "Ambiance par défaut"
 "$BIN/ambiance" set "$("$BIN/ambiance" default)"
+systemctl --user restart plasma-plasmashell 2>/dev/null || true
 
 echo
 say "C'est installé."
-echo "   - Redémarre Plasma :  systemctl --user restart plasma-plasmashell"
-echo "   - Puis déconnecte-toi et reconnecte-toi une fois (raccourcis, effets KWin)."
+echo "   - Déconnecte-toi et reconnecte-toi une fois (raccourcis, curseur, effets KWin)."
+echo "   - Un souci ? Lance  ambiance-doctor  et envoie ce qu'il affiche."
 [[ $PANELS -eq 0 ]] && echo "   - Ajoute le widget « Centre de contrôle Ambiances » à ta barre (clic droit sur la barre > Ajouter des widgets)."
 echo "   - Teste l'écran de verrouillage sans risque :  /usr/lib/kscreenlocker_greet --testing"

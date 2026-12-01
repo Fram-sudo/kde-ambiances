@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# ambiance-doctor : vérifie l'installation et affiche ce qui coince. Envoie la sortie si tu demandes de l'aide.
+B="$HOME/.local/bin"
+ok()  { printf '  \033[32mOK\033[0m  %s\n' "$*"; }
+bad() { printf '  \033[31m!!\033[0m  %s\n' "$*"; }
+echo "== Système"
+echo "  Plasma $(plasmashell --version 2>/dev/null | awk '{print $2}'), session ${XDG_SESSION_TYPE:-?}, $(uname -r)"
+echo "== Paquets Plasma"
+for p in "Plasma/Applet com.framana.controlcentre" "Plasma/Applet com.framana.dock" "Plasma/Wallpaper com.framana.ambiances.wallpaper" "Plasma/LookAndFeel com.framana.ambiances"; do
+    set -- $p
+    kpackagetool6 -t "$1" -s "$2" >/dev/null 2>&1 && ok "$2" || bad "$2 manquant"
+done
+echo "== Scripts"
+for s in ambiance ambiance-helper ambiance-mode ambiance-audio; do [[ -x "$B/$s" ]] && ok "$s" || bad "$s manquant"; done
+out="$("$B/ambiance-helper" state 2>&1)"; [[ "$out" == \{* ]] && ok "helper : $out" || bad "helper : $out"
+echo "  ambiance : $("$B/ambiance" current 2>&1)"
+echo "== Thème appliqué"
+echo "  couleurs : $(kreadconfig6 --file kdeglobals --group General --key ColorScheme)"
+echo "  style    : $(kreadconfig6 --file plasmarc --group Theme --key name)"
+echo "  curseur  : $(kreadconfig6 --file kcminputrc --group Mouse --key cursorTheme)"
+echo "  verrou   : $(kreadconfig6 --file kscreenlockerrc --group Greeter --key Theme)"
+echo "== Son"
+command -v cava >/dev/null && ok "cava" || bad "cava absent (sudo pacman -S cava)"
+systemctl --user is-active ambiance-audio.service >/dev/null && ok "service ambiance-audio actif" || bad "service ambiance-audio arrêté"
+[[ -d /usr/lib/qt6/qml/QtWebSockets ]] && ok "QtWebSockets" || bad "qt6-websockets absent (sudo pacman -S qt6-websockets)"
+echo "== Erreurs récentes des widgets"
+journalctl --user -b --no-pager -o cat 2>/dev/null | grep -iE "framana|ambiances" | grep -iE "error|warn|unavailable|not installed|TypeError|ReferenceError" | tail -25

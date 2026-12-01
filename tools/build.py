@@ -239,6 +239,75 @@ def build_cursors(a, outdir):
 
 
 # ---------------------------------------------------------------- main
+
+# ---------------------------------------------------------------- style Plasma (cadres SVG)
+def frame_svg(fill, border, R, C=8, margin=None, mask=True):
+    """Cadre 9 morceaux pour Plasma (dialogues, infobulles, panneaux). fill/border : #AARRGGBB ou #RRGGBB."""
+    fr, fg_, fb, fa = hx(fill)
+    br, bg_, bb, ba = hx(border) if border else (0, 0, 0, 0)
+    F = f'fill="rgb({fr},{fg_},{fb})" fill-opacity="{fa:.3f}"'
+    S = f'fill="none" stroke="rgb({br},{bg_},{bb})" stroke-opacity="{ba:.3f}" stroke-width="1"'
+    W = 2 * R + C
+    def pieces(prefix, fillattr, with_border):
+        o = []
+        x0, x1, y0, y1 = 0, R, R, R + C  # repères
+        base = f"M0,{R} A{R},{R} 0 0 1 {R},0 L{R},{R} Z"
+        ring = f"M0,{R} A{R},{R} 0 0 1 {R},0 L{R},1 A{R-1},{R-1} 0 0 0 1,{R} Z"
+        geo = {"topleft": (0, 0, 0), "topright": (R + C, 0, 90), "bottomright": (R + C, R + C, 180), "bottomleft": (0, R + C, 270)}
+        for k, (x, y, rot) in geo.items():
+            g = f'<g id="{prefix}{k}" transform="translate({x},{y}) rotate({rot},{R/2},{R/2})"><path d="{base}" {fillattr}/>'
+            if with_border and border:
+                g += f'<path d="{ring}" fill="rgb({br},{bg_},{bb})" fill-opacity="{ba:.3f}"/>'
+            o.append(g + "</g>")
+        edges = {
+            "top": (R, 0, C, R, (0, 0, C, 1)), "bottom": (R, R + C, C, R, (0, R - 1, C, 1)),
+            "left": (0, R, R, C, (0, 0, 1, C)), "right": (R + C, R, R, C, (R - 1, 0, 1, C)),
+        }
+        for k, (x, y, w, h, b) in edges.items():
+            g = f'<g id="{prefix}{k}" transform="translate({x},{y})"><rect width="{w}" height="{h}" {fillattr}/>'
+            if with_border and border:
+                g += f'<rect x="{b[0]}" y="{b[1]}" width="{b[2]}" height="{b[3]}" fill="rgb({br},{bg_},{bb})" fill-opacity="{ba:.3f}"/>'
+            o.append(g + "</g>")
+        o.append(f'<rect id="{prefix}center" x="{R}" y="{R}" width="{C}" height="{C}" {fillattr}/>')
+        return o
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W * 2 + 40}" height="{W + 40}" viewBox="0 0 {W * 2 + 40} {W + 40}">']
+    out += pieces("", F, True)
+    if mask:
+        out.append(f'<g transform="translate({W + 20},0)">')
+        out += pieces("mask-", 'fill="#000000"', False)
+        out.append("</g>")
+    if margin is not None:
+        m = max(1, margin)
+        out.append(f'<rect id="hint-top-margin" x="0" y="{W + 10}" width="4" height="{m}" fill="none"/>')
+        out.append(f'<rect id="hint-bottom-margin" x="6" y="{W + 10}" width="4" height="{m}" fill="none"/>')
+        out.append(f'<rect id="hint-left-margin" x="12" y="{W + 10}" width="{m}" height="4" fill="none"/>')
+        out.append(f'<rect id="hint-right-margin" x="{14 + m}" y="{W + 10}" width="{m}" height="4" fill="none"/>')
+    out.append("</svg>")
+    return "\n".join(out)
+
+
+def plasma_style(a, dt):
+    surf, bd = a["surf"], a["bd"]
+    bgs = solid(a["bg"])
+    opaque_surf = "#ff%02x%02x%02x" % over(surf, a["bg"])
+    R = a["radius"]
+    Rt = min(14, a["radiusTile"])
+    files = {
+        "dialogs/background.svg": (surf, bd, R, 10),
+        "widgets/tooltip.svg": (surf, bd, Rt, 8),
+        "widgets/background.svg": (surf, bd, Rt, 10),
+        "widgets/panel-background.svg": ("#00000000", None, 4, 0),
+    }
+    for path, (fill, border, r, m) in files.items():
+        for variant in ["", "translucent/", "opaque/"]:
+            f = fill
+            if variant == "opaque/" and fill != "#00000000":
+                f = opaque_surf
+            p = os.path.join(dt, variant + path)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            open(p, "w").write(frame_svg(f, border, r, margin=m))
+
+
 def main():
     T = os.path.join(ROOT, "themes")
     for sub in ["color-schemes", "desktoptheme", "konsole", "cursors"]:
@@ -251,6 +320,7 @@ def main():
         dt = os.path.join(T, "desktoptheme", "ambiance-" + a["id"])
         os.makedirs(dt)
         open(os.path.join(dt, "colors"), "w").write(cf)
+        plasma_style(a, dt)
         json.dump({"KPlugin": {"Id": "ambiance-" + a["id"], "Name": "Ambiance " + a["name"], "Description": "Style Plasma de l'ambiance " + a["name"],
                                "Authors": [{"Name": "Framana"}], "License": "MIT", "Version": "1.0", "Website": "https://github.com/Fram-sudo/kde-ambiances"},
                    "X-Plasma-API": "5.0"}, open(os.path.join(dt, "metadata.json"), "w"), ensure_ascii=False, indent=2)
@@ -266,9 +336,10 @@ def main():
     js += "function indexOf(id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return i; return 0; }\n"
     open(os.path.join(ROOT, "shared", "Ambiances.js"), "w").write(js)
     # chaque paquet Plasma reçoit sa copie des fichiers partagés (ils doivent être autonomes)
-    for dst, files in [("wallpaper/com.framana.ambiances.wallpaper/contents/ui", ["Ambiances.js", "Backdrop.qml", "Motif.qml", "SoftBlob.qml"]),
+    for dst, files in [("wallpaper/com.framana.ambiances.wallpaper/contents/ui", ["Ambiances.js", "Backdrop.qml", "Motif.qml", "SoftBlob.qml", "AudioLevels.qml", "AudioSocket.qml"]),
                        ("lockscreen/com.framana.ambiances/contents/lockscreen", ["Ambiances.js", "Backdrop.qml", "Motif.qml", "SoftBlob.qml"]),
-                       ("plasmoid/com.framana.controlcentre/contents/ui", ["Ambiances.js"])]:
+                       ("plasmoid/com.framana.controlcentre/contents/ui", ["Ambiances.js", "AudioLevels.qml", "AudioSocket.qml"]),
+                       ("plasmoid/com.framana.dock/contents/ui", ["Ambiances.js"])]:
         for f in files:
             shutil.copy(os.path.join(ROOT, "shared", f), os.path.join(ROOT, dst, f))
 

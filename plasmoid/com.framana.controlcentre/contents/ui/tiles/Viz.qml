@@ -1,25 +1,32 @@
-// Visualiseur : des barres qui bougent quand un lecteur joue (MPRIS).
+// Visualiseur : des barres qui suivent vraiment le son (ambiance-audio + cava).
+// Sans cava, elles bougent doucement quand un lecteur joue (MPRIS).
 import QtQuick
 import org.kde.plasma.private.mpris as Mpris
+import ".."
 Item {
     id: r
     property var cc; property var tile
     Mpris.Mpris2Model { id: mpris }
     readonly property bool playing: !!mpris.currentPlayer && mpris.currentPlayer.playbackStatus === Mpris.PlaybackStatus.Playing
+    AudioLevels { id: audio; enabled: r.cc.expanded && r.playing }
+    readonly property bool live: audio.live && audio.levels.length > 0
+    readonly property int n: Math.max(8, Math.floor(r.width / 10))
     property int tick: 0
-    Timer { interval: 120; repeat: true; running: r.playing && r.cc.expanded; onTriggered: r.tick++ }
+    Timer { interval: 450; repeat: true; running: r.playing && r.cc.expanded && !r.live; onTriggered: r.tick++ }
     Row {
         anchors.fill: parent; spacing: 3
         Repeater {
-            model: Math.max(8, Math.floor(r.width / 10))
+            model: r.n
             delegate: Rectangle {
                 required property int index
-                width: (r.width - (Math.max(8, Math.floor(r.width / 10)) - 1) * 3) / Math.max(8, Math.floor(r.width / 10))
+                readonly property real v: r.live ? (audio.levels[Math.floor(index * audio.levels.length / r.n)] || 0)
+                                                 : ((r.tick, Math.random()) * (0.45 + 0.55 * Math.sin(Math.PI * (index + 0.5) / r.n)))
+                width: (r.width - (r.n - 1) * 3) / r.n
                 anchors.bottom: parent.bottom
                 radius: 2; color: r.cc.t.acc
                 opacity: 0.35 + 0.65 * (height / r.height)
-                height: r.playing ? Math.max(4, (r.tick, Math.random()) * r.height * (0.45 + 0.55 * Math.sin(Math.PI * (index + 0.5) / Math.max(8, Math.floor(r.width / 10))))) : 4
-                Behavior on height { NumberAnimation { duration: 120 } }
+                height: r.playing ? Math.max(4, v * r.height) : 4
+                Behavior on height { NumberAnimation { duration: r.live ? 70 : 420; easing.type: Easing.OutQuad } }
             }
         }
     }

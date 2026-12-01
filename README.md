@@ -11,7 +11,9 @@ Développé par **Framana**.
 | Élément | Ce que ça fait |
 |---|---|
 | 9 ambiances | Sakura, Forêt, Néon, Encre, Lo-fi, Golden hour, Course de rue, Abysses, Aurore. Chacune change les couleurs de KDE, le style Plasma, les curseurs, Konsole, le fond d'écran animé et l'écran de verrouillage. |
-| Fond d'écran animé | Le motif de l'ambiance (pétales, lucioles, pluie, bulles, aurore...), l'heure, la date et un halo qui bat quand de la musique joue. |
+| Fond d'écran animé | Le motif de l'ambiance (pétales, lucioles, pluie, bulles, aurore...), l'heure, la date et un halo dont les barres suivent le son en direct. |
+| Barre du haut | Trois pastilles qui flottent : bureaux virtuels, heure (ouvre le centre de contrôle), musique, Wi-Fi, son, langue, recherche et notifications. |
+| Dock | Les vraies icônes des applis dans des carrés aux couleurs de l'ambiance, qui grossissent au survol comme sur macOS. Il se cache quand une fenêtre le recouvre. |
 | Centre de contrôle | Un widget dans la barre : l'heure, et au clic une grille de tuiles sur 5 pages (Accueil, Agenda, Audio, Système, Applis). Tuiles déplaçables et redimensionnables, catalogue de 50 tuiles, dispositions liées aux modes, clic droit partout. |
 | Écran de verrouillage | Anneaux animés, cadenas qui s'ouvre, « Bonjour » lettre par lettre. Trois essais ratés, 30 s d'attente. |
 | Curseurs | La flèche, la main, le texte et deux curseurs d'attente animés, à la couleur de chaque ambiance. |
@@ -27,26 +29,30 @@ Il faut KDE Plasma 6. Ouvre un terminal (si tu es sous fish, ça marche tel quel
 ```bash
 git clone https://github.com/Fram-sudo/kde-ambiances.git
 cd kde-ambiances
-./install.sh --panels
+./install.sh --propre
 ```
 
-`--panels` remplace tes panneaux par ceux de la maquette : une barre en haut avec le centre de contrôle au milieu, et un dock flottant en bas. Ton ancienne disposition est sauvegardée dans `~/.config/kde-ambiances/panels-backup.appletsrc`. Sans `--panels`, tu gardes tes panneaux et tu ajoutes le widget « Centre de contrôle Ambiances » toi-même (clic droit sur la barre > Ajouter des widgets).
+`--propre` est l'option conseillée. L'installeur sauvegarde d'abord tes réglages KDE et le contenu de ton Bureau dans `~/.local/share/kde-ambiances-sauvegardes/`, remet les panneaux et les widgets de Plasma à zéro, puis installe tout avec la disposition de la maquette : trois pastilles en haut, le dock en bas. Rien n'est supprimé, tout est mis de côté.
 
-Ensuite :
+Autres façons :
 
-```bash
-systemctl --user restart plasma-plasmashell
-```
+| Commande | Ce que ça fait |
+|---|---|
+| `./install.sh --panels` | Garde tes réglages, remplace seulement tes panneaux (sauvegardés avant) |
+| `./install.sh` | Ne touche pas à tes panneaux : tu ajoutes les widgets « Centre de contrôle Ambiances » et « Dock Ambiances » toi-même |
+| `./install.sh --no-deps` | N'installe aucun paquet |
 
-Puis déconnecte-toi et reconnecte-toi une fois, pour les raccourcis et les effets KWin.
+À la fin, déconnecte-toi et reconnecte-toi une fois (curseurs, raccourcis, effets KWin).
+
+Un souci ? Lance `ambiance-doctor` : il vérifie chaque morceau et affiche les erreurs des widgets.
 
 ### Ce que l'installeur fait
 
-1. Il installe les paquets utiles avec pacman : `python ddcutil power-profiles-daemon pacman-contrib wl-clipboard upower libnotify`. Il charge le module `i2c-dev` pour régler la luminosité de l'écran en DDC/CI. Sur une carte mère MSI, il propose le pilote `nct6687d-dkms-git` (AUR) pour lire les ventilateurs.
+1. Il installe les paquets utiles avec pacman : `python ddcutil power-profiles-daemon pacman-contrib wl-clipboard upower libnotify qt6-websockets cava`. Il charge le module `i2c-dev` pour régler la luminosité de l'écran en DDC/CI. Sur une carte mère MSI, il propose le pilote `nct6687d-dkms-git` (AUR) pour lire les ventilateurs.
 2. Il copie les scripts dans `~/.local/bin`.
 3. Il télécharge les polices (Google Fonts, licence OFL) dans `~/.local/share/fonts/kde-ambiances`.
 4. Il installe les thèmes, le fond d'écran, le widget, l'écran de verrouillage et les deux effets KWin.
-5. Il met en place les modes automatiques (GameMode, minuteurs systemd) et les raccourcis.
+5. Il met en place les modes automatiques (GameMode, minuteurs systemd), le service audio et les raccourcis.
 6. Il lance la détection, puis applique l'ambiance par défaut (Sakura).
 
 Rien n'est installé en root à part les paquets. Tout le reste est dans ton dossier personnel.
@@ -117,17 +123,21 @@ kde-ambiances/
 │   ├── ambiance                     change d'ambiance (couleurs, style, curseurs, Konsole, fond, verrouillage)
 │   ├── ambiance-mode                active un mode et ses effets
 │   ├── ambiance-detect              analyse le matériel → ~/.config/kde-ambiances/hardware.json
-│   └── ambiance-helper              petites commandes JSON utilisées par le centre de contrôle
+│   ├── ambiance-helper              petites commandes JSON utilisées par le centre de contrôle
+│   ├── ambiance-audio               analyse le son (cava) et l'envoie au halo et au visualiseur
+│   └── ambiance-doctor              vérifie l'installation
 ├── themes/                          généré par build.py
 │   ├── color-schemes/               schémas de couleurs KDE
-│   ├── desktoptheme/                styles Plasma (barre, menus, infobulles)
+│   ├── desktoptheme/                styles Plasma : fenêtres du centre de contrôle, infobulles, barres transparentes
 │   ├── cursors/                     curseurs Xcursor (24 à 64 px, attente animée)
 │   └── konsole/                     couleurs du terminal
-├── shared/                          fond animé (Backdrop, Motif, SoftBlob) et jetons des ambiances
+├── shared/                          fond animé (Backdrop, Motif, SoftBlob), son en direct (AudioLevels), jetons des ambiances
 ├── wallpaper/                       paquet du fond d'écran animé
-├── plasmoid/                        paquet du centre de contrôle
-│   └── contents/ui/
-│       ├── main.qml                 le widget : horloge dans la barre + popup
+├── plasmoid/
+│   ├── com.framana.dock/            le dock (Dock.qml : grossissement, DockMenu.qml : clic droit)
+│   └── com.framana.controlcentre/contents/ui/
+│       ├── main.qml                 le widget : la barre du haut + le centre de contrôle en popup
+│       ├── TopBar.qml               les trois pastilles de la barre du haut
 │       ├── ControlCentre.qml        en-tête, grille, menus, infobulles
 │       ├── Tiles.js                 catalogue : tailles autorisées, noms, conditions matérielles
 │       ├── Settings.qml             réglages (général, dispositions, raccourcis, modes, détection)
@@ -139,7 +149,8 @@ kde-ambiances/
 │   ├── ambiances-video/             script : mode Vidéo quand une vidéo est en plein écran
 │   └── ambiances-entree/            effet : la barre et le dock arrivent au déverrouillage
 ├── systemd/                         unités utilisateur des modes automatiques
-└── layout/panels.js                 disposition de la maquette (avec --panels)
+├── layout/panels.js                 disposition de la maquette (avec --propre ou --panels)
+└── tools/tray.py                    allège la zone de notification (icônes des applis seulement)
 ```
 
 Tes réglages à toi sont dans `~/.config/kde-ambiances/` : `current` (ambiance), `mode`, `modes.json`, `hardware.json`, `agenda.url`. Les dispositions de tuiles, tâches et notes sont dans la config du widget.
@@ -150,7 +161,8 @@ Rien ne part sur Internet à part la météo (Open-Meteo, sans compte), ton agen
 
 | Tuile | Source |
 |---|---|
-| Lecteur, visualiseur, halo | MPRIS (Spotify, Firefox et Chromium avec Deezer ou YouTube, VLC, mpv...) |
+| Lecteur | MPRIS (Spotify, Firefox et Chromium avec Deezer ou YouTube, VLC, mpv...) |
+| Visualiseur, halo, petites barres de la barre du haut | `cava` sur PipeWire, via le service `ambiance-audio` (rien ne sort de ta machine) |
 | Volume par appli, sorties, micro | PipeWire (`pactl`, `wpctl`) et le module son de Plasma pour le vu-mètre du micro |
 | Jauges, graphiques | ksystemstats (capteurs KDE), compatible AMD, NVIDIA et Intel |
 | Températures, ventilateurs | hwmon (`/sys/class/hwmon`), tout ce que le noyau expose |
@@ -173,17 +185,20 @@ python3 tools/build.py   # il faut python-pillow et librsvg pour les curseurs
 ## Limites connues
 
 - Le changement FR/EN est immédiat dans le centre de contrôle et sur l'écran de verrouillage. Les applis KDE gardent la langue du système.
-- Le halo et le visualiseur bougent quand de la musique joue, mais ils ne suivent pas encore le rythme réel du son.
 - Les événements récurrents de l'agenda ne sont pas encore développés : seule la première occurrence apparaît.
-- Le dock est le gestionnaire de tâches de Plasma dans un panneau flottant. L'effet loupe au survol n'existe pas encore.
+- Les icônes de fond des applis (Discord, Steam...) s'affichent à droite de la pastille, sans fond. Une petite flèche donne accès à l'historique des notifications de KDE.
+- On ne peut pas encore réordonner le dock en glissant les icônes.
 - La détection du mode Vidéo voit aussi un navigateur passé en plein écran avec F11.
 
-## Désinstaller
+## Désinstaller et revenir en arrière
 
 ```bash
 ./uninstall.sh                  # remet Breeze, enlève tout
-./uninstall.sh --restore-panels # et remet tes anciens panneaux
+./uninstall.sh --restaurer      # et remet tout comme avant "install.sh --propre" (réglages, panneaux, Bureau)
+./uninstall.sh --restore-panels # et remet tes panneaux d'avant "install.sh --panels"
 ```
+
+Déconnecte-toi et reconnecte-toi ensuite.
 
 ## Licence
 

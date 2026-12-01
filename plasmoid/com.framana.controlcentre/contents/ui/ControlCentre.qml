@@ -20,6 +20,8 @@ Item {
     property var hw: ({})
     property bool agendaConfigured: false
     property string page: "home"
+    property var pageRequest: null
+    onPageRequestChanged: if (pageRequest && pageRequest.page) { page = pageRequest.page; settingsOpen = false; edit = false }
     property bool edit: false
     property bool catalogOpen: false
     property bool settingsOpen: false

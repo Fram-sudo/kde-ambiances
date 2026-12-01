@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Framana", "Email": "" }],
+        "Category": "Windows and Tasks",
+        "Description": "Dock des Ambiances : vraies icônes dans des carrés, grossissement au survol comme sur macOS",
+        "Icon": "preferences-system-windows",
+        "Id": "com.framana.dock",
+        "License": "MIT",
+        "Name": "Dock Ambiances",
+        "Version": "2.0.0",
+        "Website": "https://github.com/Fram-sudo/kde-ambiances"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
