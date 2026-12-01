@@ -21,7 +21,7 @@ Item {
     component Pill: Rectangle {
         height: pill.pillH
         radius: pill.pr
-        color: pill.cc.t.surf
+        color: Qt.tint(pill.cc.t.bg, pill.cc.t.surf)   // opaque : les fenêtres passent dessous
         border.width: 1; border.color: pill.cc.t.bd
         anchors.verticalCenter: parent.verticalCenter
     }

@@ -59,7 +59,8 @@ if [[ $CLEAN -eq 1 ]]; then
         .config/kdeglobals .config/kwinrc .config/kscreenlockerrc .config/plasma-org.kde.plasma.desktop-appletsrc \
         .config/plasmashellrc .config/kglobalshortcutsrc .config/konsolerc .config/plasmanotifyrc .config/kcminputrc \
         .config/gamemode.ini .local/share/konsole 2>/dev/null ) || true
-    echo "$BK" > "$HOME/.local/share/kde-ambiances-sauvegardes/derniere"
+    # on garde l'adresse de la toute première sauvegarde : c'est ton bureau d'origine
+    [[ -f "$HOME/.local/share/kde-ambiances-sauvegardes/originale" ]] || echo "$BK" > "$HOME/.local/share/kde-ambiances-sauvegardes/originale"
     ok "Réglages KDE sauvegardés dans $BK"
     # icônes du Bureau : mises de côté (rien n'est supprimé)
     DESK="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
@@ -195,8 +196,8 @@ if [[ $PANELS -eq 1 ]]; then
     say "Disposition de la maquette (barre en haut, dock en bas)"
     [[ $CLEAN -eq 0 ]] && cp "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" "$CONF/panels-backup.appletsrc" 2>/dev/null && ok "Ancienne disposition sauvegardée dans $CONF/panels-backup.appletsrc"
     L=()
-    for d in firefox.desktop org.kde.dolphin.desktop org.kde.konsole.desktop discord.desktop vesktop.desktop steam.desktop com.obsproject.Studio.desktop spotify.desktop systemsettings.desktop; do
-        for dir in /usr/share/applications "$SHARE/applications" /var/lib/flatpak/exports/share/applications; do [[ -f "$dir/$d" ]] && { L+=("applications:$d"); break; }; done
+    for d in firefox.desktop org.mozilla.firefox.desktop firefox-developer-edition.desktop org.kde.dolphin.desktop org.kde.konsole.desktop discord.desktop vesktop.desktop steam.desktop com.obsproject.Studio.desktop spotify.desktop systemsettings.desktop; do
+        for dir in /usr/share/applications "$SHARE/applications" /var/lib/flatpak/exports/share/applications "$SHARE/flatpak/exports/share/applications"; do [[ -f "$dir/$d" ]] && { L+=("applications:$d"); break; }; done
     done
     JSL="$(printf '"%s",' "${L[@]}")"; JSL="[${JSL%,}]"
     gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript \
