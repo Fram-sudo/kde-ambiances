@@ -14,7 +14,7 @@ Rectangle {
     width: implicitWidth
     implicitHeight: 42
     radius: Math.min(cc.t.radius, height / 2)
-    color: open ? cc.t.acc : (ma.containsMouse ? Qt.tint(cc.t.surf, cc.t.tl) : cc.t.surf)
+    color: open ? cc.t.acc : (ma.containsMouse ? Qt.tint(Qt.tint(cc.t.bg, cc.t.surf), cc.t.tl) : Qt.tint(cc.t.bg, cc.t.surf))
     border.width: 1; border.color: open ? cc.t.acc : cc.t.bd
     Behavior on color { ColorAnimation { duration: 150 } }
     Row {

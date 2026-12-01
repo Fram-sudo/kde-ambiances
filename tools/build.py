@@ -292,10 +292,12 @@ def plasma_style(a, dt):
     opaque_surf = "#ff%02x%02x%02x" % over(surf, a["bg"])
     R = a["radius"]
     Rt = min(14, a["radiusTile"])
+    sr, sg, sb = over(surf, a["bg"])
+    dsurf = "#f2%02x%02x%02x" % (sr, sg, sb)   # sans flou derrière : la couleur de la pastille, presque opaque
     files = {
-        "dialogs/background.svg": (surf, bd, R, 10),
-        "widgets/tooltip.svg": (surf, bd, Rt, 8),
-        "widgets/background.svg": (surf, bd, Rt, 10),
+        "dialogs/background.svg": (dsurf, bd, R, 10),
+        "widgets/tooltip.svg": (dsurf, bd, Rt, 8),
+        "widgets/background.svg": (dsurf, bd, Rt, 10),
         "widgets/panel-background.svg": ("#00000000", None, 4, 0),
     }
     for path, (fill, border, r, m) in files.items():
@@ -324,7 +326,7 @@ def main():
         json.dump({"KPlugin": {"Id": "ambiance-" + a["id"], "Name": "Ambiance " + a["name"], "Description": "Style Plasma de l'ambiance " + a["name"],
                                "Authors": [{"Name": "Framana"}], "License": "MIT", "Version": "1.0", "Website": "https://github.com/Fram-sudo/kde-ambiances"},
                    "X-Plasma-API": "5.0"}, open(os.path.join(dt, "metadata.json"), "w"), ensure_ascii=False, indent=2)
-        open(os.path.join(dt, "plasmarc"), "w").write("[ContrastEffect]\nenabled=true\nintensity=0.45\ncontrast=0.2\nsaturation=1.7\n\n[AdaptiveTransparency]\nenabled=true\n")
+        open(os.path.join(dt, "plasmarc"), "w").write("[ContrastEffect]\nenabled=false\n\n[BlurBehindEffect]\nenabled=false\n\n[AdaptiveTransparency]\nenabled=false\n")
         open(os.path.join(T, "konsole", f"Ambiance{cap}.colorscheme"), "w").write(konsole(a))
         build_cursors(a, os.path.join(T, "cursors"))
         print("ok", a["id"])
@@ -347,7 +349,8 @@ def main():
     # les pastilles de la barre réutilisent des fichiers du centre de contrôle
     CC = os.path.join(ROOT, "plasmoid/com.framana.controlcentre/contents/ui")
     for dst, files in [("plasmoid/com.framana.desktops/contents/ui", ["DesktopsPill.qml", "DesktopsProbe.qml", "Icons.js", "components/Icon.qml"]),
-                       ("plasmoid/com.framana.status/contents/ui", ["StatusPill.qml", "NotifProbe.qml", "MprisMini.qml", "Icons.js", "components/Icon.qml"])]:
+                       ("plasmoid/com.framana.status/contents/ui", ["StatusPill.qml", "NotifProbe.qml", "MprisMini.qml", "Icons.js", "components/Icon.qml"]),
+                       ("plasmoid/com.framana.dock/contents/ui", ["Icons.js", "components/Icon.qml"])]:
         for f in files:
             d = os.path.join(ROOT, dst, f)
             os.makedirs(os.path.dirname(d), exist_ok=True)

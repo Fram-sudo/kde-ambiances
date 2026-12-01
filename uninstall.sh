@@ -45,8 +45,8 @@ systemctl --user daemon-reload
 [[ -f "$HOME/.config/gamemode.ini" ]] && sed -i '/ambiance-mode/d' "$HOME/.config/gamemode.ini"
 
 BKROOT="$HOME/.local/share/kde-ambiances-sauvegardes"
-if [[ "${1:-}" == "--restaurer" && -f "$BKROOT/derniere" ]]; then
-    BK="$(cat "$BKROOT/derniere")"
+if [[ "${1:-}" == "--restaurer" && -f "$BKROOT/originale" ]]; then
+    BK="$(cat "$BKROOT/originale")"
     say "Retour à tes réglages d'avant ($BK)"
     systemctl --user stop plasma-plasmashell
     rm -f "$HOME/.config/kscreenlockerrc" "$HOME/.config/gamemode.ini"
