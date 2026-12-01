@@ -48,15 +48,21 @@ PlasmoidItem {
         if (p) root.pageRequest = { page: p, n: root.pageRequest.n + 1 }
     })
 
-    compactRepresentation: ClockButton {
-        cc: root.miniCC
-        open: root.expanded
-        modeLabel: root.mode !== "normal" ? (root.modeNames[root.mode] || root.mode) : ""
-        onToggle: root.expanded = !root.expanded
-        height: Math.min(42, parent ? parent.height : 42)
-        Layout.minimumWidth: implicitWidth
-        Layout.preferredWidth: implicitWidth
-        Layout.maximumWidth: implicitWidth
+    compactRepresentation: Item {
+        // même hauteur que les deux autres pastilles (42 px), centrée dans le panneau
+        Layout.minimumWidth: clockBtn.implicitWidth
+        Layout.preferredWidth: clockBtn.implicitWidth
+        Layout.maximumWidth: clockBtn.implicitWidth
+        Layout.fillHeight: true
+        ClockButton {
+            id: clockBtn
+            anchors.centerIn: parent
+            height: Math.min(42, parent.height)
+            cc: root.miniCC
+            open: root.expanded
+            modeLabel: root.mode !== "normal" ? (root.modeNames[root.mode] || root.mode) : ""
+            onToggle: root.expanded = !root.expanded
+        }
     }
 
     fullRepresentation: ControlCentre {

@@ -12,6 +12,8 @@ say "Retour à Breeze"
 plasma-apply-colorscheme BreezeLight >/dev/null 2>&1 || true
 plasma-apply-desktoptheme default >/dev/null 2>&1 || true
 plasma-apply-cursortheme breeze_cursors >/dev/null 2>&1 || true
+for k in font menuFont toolBarFont smallestReadableFont; do kw --file kdeglobals --group General --key "$k" --delete; done
+kw --file kdeglobals --group WM --key activeFont --delete
 gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript \
   "for (const d of desktops()) { if (d.wallpaperPlugin === 'com.framana.ambiances.wallpaper') d.wallpaperPlugin = 'org.kde.image'; }" >/dev/null 2>&1 || true
 "$BIN/ambiance-mode" normal >/dev/null 2>&1 || true

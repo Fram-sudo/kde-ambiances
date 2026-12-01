@@ -56,9 +56,16 @@ Item {
             Rectangle {
                 anchors.fill: parent; anchors.margins: (!r.video && !r.compact) ? 10 : 0
                 radius: r.video || r.compact ? r.cc.t.radiusTile * 0.7 : width / 2
-                color: r.cc.t.surf; clip: true
-                Image { anchors.fill: parent; source: r.art; fillMode: Image.PreserveAspectCrop; asynchronous: true; visible: status === Image.Ready; layer.enabled: true }
-                Icon { anchors.centerIn: parent; name: r.video ? "video" : "music"; size: 22; color: r.cc.t.mu; visible: !r.art }
+                color: r.cc.t.tl
+                RoundArt {
+                    id: cover
+                    anchors.fill: parent
+                    source: r.art
+                    radius: parent.radius
+                    // la pochette tourne doucement pendant la lecture, comme un disque
+                    RotationAnimation on rotation { running: r.playing && !r.video && !r.compact; loops: Animation.Infinite; from: cover.rotation; to: cover.rotation + 360; duration: 24000 }
+                }
+                Icon { anchors.centerIn: parent; name: r.video ? "video" : "music"; size: 22; color: r.cc.t.mu; visible: !cover.ready }
             }
         }
         // infos

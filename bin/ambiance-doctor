@@ -19,6 +19,14 @@ echo "  couleurs : $(kreadconfig6 --file kdeglobals --group General --key ColorS
 echo "  style    : $(kreadconfig6 --file plasmarc --group Theme --key name)"
 echo "  curseur  : $(kreadconfig6 --file kcminputrc --group Mouse --key cursorTheme)"
 echo "  verrou   : $(kreadconfig6 --file kscreenlockerrc --group Greeter --key Theme)"
+echo "  police   : $(kreadconfig6 --file kdeglobals --group General --key font)"
+echo "  curseurs installés : $(ls -d "$HOME"/.local/share/icons/Ambiance-* 2>/dev/null | wc -l) / 9"
+echo "== Dernières actions de « ambiance »"
+tail -n 12 "$HOME/.cache/kde-ambiances/ambiance.log" 2>/dev/null | sed 's/^/  /'
+echo "== Écran de verrouillage"
+[[ -f "$HOME/.local/share/plasma/look-and-feel/com.framana.ambiances/contents/lockscreen/LockScreen.qml" ]] && ok "thème installé" || bad "thème absent"
+journalctl --user -b --no-pager -o cat 2>/dev/null | grep -i "kscreenlocker_greet" | grep -iE "fall|error|outdated|unavailable" | tail -5 | sed 's/^/  /'
+echo "  (test sans risque : /usr/lib/kscreenlocker_greet --testing)"
 echo "== Son"
 command -v cava >/dev/null && ok "cava" || bad "cava absent (sudo pacman -S cava)"
 systemctl --user is-active ambiance-audio.service >/dev/null && ok "service ambiance-audio actif" || bad "service ambiance-audio arrêté"
