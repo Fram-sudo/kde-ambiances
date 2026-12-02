@@ -6,7 +6,7 @@ import Quickshell.Wayland
 
 PanelWindow {
     id: v
-    property var modelData
+    required property var modelData
     screen: modelData
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
@@ -15,7 +15,7 @@ PanelWindow {
     WlrLayershell.namespace: "ambiances-veil"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region {}              // ne prend jamais la souris
-    visible: ShellState.veil > 0 || veilRect.opacity > 0
+    visible: true   // toujours là (créé en dernier = toujours devant), transparent et sans souris au repos
     Rectangle {
         id: veilRect
         anchors.fill: parent

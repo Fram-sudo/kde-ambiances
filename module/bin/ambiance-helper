@@ -242,7 +242,7 @@ def ddc_get():
 
 
 def ddc_set(b, c=None):
-    run("ddcutil", "setvcp", "10", str(int(float(b))), "--noverify", timeout=8)
+    run("ddcutil", "setvcp", "10", str(int(float(b))), "--noverify", "--sleep-multiplier", "0.2", timeout=8)
     if c is not None:
         run("ddcutil", "setvcp", "12", str(int(float(c))), "--noverify", timeout=8)
     out({"ok": True})

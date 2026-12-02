@@ -39,6 +39,6 @@ Singleton {
         command: [Quickshell.env("HOME") + "/.local/bin/ambiance", "set", th.pending]
         onExited: { th.id = th.pending; lift.restart() }
     }
-    Timer { id: lift; interval: 250; onTriggered: { safety.stop(); ShellState.veil = 0 } }
+    Timer { id: lift; interval: 380; onTriggered: { safety.stop(); ShellState.veil = 0 } }
     Timer { id: safety; interval: 6000; onTriggered: ShellState.veil = 0 }   // jamais d'écran bloqué
 }

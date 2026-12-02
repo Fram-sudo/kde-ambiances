@@ -21,14 +21,6 @@ PanelWindow {
     WlrLayershell.namespace: "ambiances-dock"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    // le centre de contrôle s'ouvre au-dessus de tout : on repasse le dock devant lui
-    Connections {
-        target: ShellState
-        function onCcOpenChanged() { if (ShellState.ccOpen) { dock.visible = false; remap.restart() } }
-    }
-    Timer { id: remap; interval: 280; onTriggered: dock.visible = true
-    }
-
     readonly property var t: Theme.t
     readonly property int tile: 54
     readonly property int gap: 8
