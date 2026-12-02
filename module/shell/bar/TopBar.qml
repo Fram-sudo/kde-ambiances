@@ -202,22 +202,6 @@ PanelWindow {
                     if (a) a.volume = Math.max(0, Math.min(1, a.volume + (dy > 0 ? 0.05 : -0.05)))
                 }
             }
-            Rectangle {
-                width: 38; height: 28; radius: 14
-                anchors.verticalCenter: parent.verticalCenter
-                color: lma.containsMouse ? bar.t.track : bar.t.tl
-                border.width: 1; border.color: bar.t.bd
-                Text { anchors.centerIn: parent; text: Config.fr ? "FR" : "EN"; font.family: bar.t.fontBody; font.pixelSize: 11; font.weight: Font.ExtraBold; color: bar.t.tx }
-                MouseArea {
-                    id: lma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                    onEntered: tipper.show(parent, Config.tr("Langue", "Language"))
-                    onExited: tipper.hide(parent)
-                    onClicked: {
-                        Config.lang = Config.fr ? "en" : "fr"
-                        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/ambiance", "langue", Config.fr ? "fr" : "en"])
-                    }
-                }
-            }
             Item { width: 4; height: 1 }
             BarButton { icon: "search"; tipper: tipper; tip: Config.tr("Rechercher (Meta+Espace)", "Search (Meta+Space)")
                 onClicked: Quickshell.execDetached(["sh", "-c", "gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.display || krunner"]) }

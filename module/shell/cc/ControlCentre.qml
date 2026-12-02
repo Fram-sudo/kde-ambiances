@@ -30,7 +30,7 @@ Item {
     property var store: ({})
     property int dataRev: 0
 
-    readonly property bool fr: ((backend && backend.config.lang) || Qt.locale().name || "fr").indexOf("fr") === 0
+    readonly property bool fr: Config.fr
     readonly property bool h12: backend ? !!backend.config.use12h : false
     readonly property int accInt: backend ? (backend.config.accentIntensity || 100) : 100
     function tr(f, e) { return fr ? f : e }
@@ -103,8 +103,8 @@ Item {
     function refreshState() {
         helper("state", function (o) {
             if (!o) return
-            modesCfg = o.modes || {}
-            hw = o.hardware || {}
+            if (JSON.stringify(o.modes || {}) !== JSON.stringify(modesCfg)) modesCfg = o.modes || {}
+            if (JSON.stringify(o.hardware || {}) !== JSON.stringify(hw)) hw = o.hardware || {}
             agendaConfigured = !!o.agendaConfigured
         })
     }

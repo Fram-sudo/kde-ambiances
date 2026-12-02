@@ -18,7 +18,8 @@ PanelWindow {
     WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     // on garde la fenêtre vivante pendant l'animation de fermeture
     readonly property bool shown: ShellState.ccOpen
-    visible: shown || closing.running
+    visible: true            // créé une fois, avant le dock : le dock reste toujours devant
+    property bool alive: false   // vrai de l'ouverture à la fin du fondu de fermeture
     // le bas de l'écran reste au dock : il peut sortir et servir pendant que le centre est ouvert
     mask: Region { item: win.shown ? catcher : null
         Region { item: dockZone; intersection: Intersection.Subtract } }
@@ -36,8 +37,9 @@ PanelWindow {
         anchors.fill: parent
         color: Qt.rgba(Qt.color(Theme.t.bg).r, Qt.color(Theme.t.bg).g, Qt.color(Theme.t.bg).b, 0.35)
         opacity: box.opacity
+        visible: win.alive
     }
-    BackgroundEffect.blurRegion: Region { item: win.visible ? dim : null }
+    BackgroundEffect.blurRegion: Region { item: win.alive ? dim : null }
 
     Backend { id: be }
 
@@ -58,24 +60,27 @@ PanelWindow {
             id: cc
             x: 8; y: 8
             backend: be
-            expanded: win.shown
+            expanded: win.alive
             onRequestClose: ShellState.ccOpen = false
         }
         opacity: 0
-        transform: Translate { id: shift; y: -8 }
+        transform: Translate { id: shift; y: -40 }
     }
     Connections {
         target: ShellState
         function onCcOpenChanged() {
-            if (ShellState.ccOpen) { closing.stop(); opening.restart(); box.forceActiveFocus() }
+            if (ShellState.ccOpen) { closing.stop(); win.alive = true; opening.restart(); box.forceActiveFocus() }
             else { opening.stop(); closing.restart() }
         }
         function onCcPageChanged() { cc.page = ShellState.ccPage; cc.settingsOpen = false; cc.edit = false }
     }
+    // ouverture : il descend du haut ; fermeture : il remonte. Une seule animation, sans saut.
     ParallelAnimation { id: opening
-        NumberAnimation { target: box; property: "opacity"; to: 1; duration: 200; easing.type: Easing.OutCubic }
-        NumberAnimation { target: shift; property: "y"; to: 0; duration: 220; easing.type: Easing.OutCubic } }
-    ParallelAnimation { id: closing
-        NumberAnimation { target: box; property: "opacity"; to: 0; duration: 140; easing.type: Easing.InCubic }
-        NumberAnimation { target: shift; property: "y"; to: -8; duration: 140; easing.type: Easing.InCubic } }
+        NumberAnimation { target: box; property: "opacity"; to: 1; duration: 220; easing.type: Easing.OutCubic }
+        NumberAnimation { target: shift; property: "y"; from: -40; to: 0; duration: 260; easing.type: Easing.OutCubic } }
+    SequentialAnimation { id: closing
+        ParallelAnimation {
+            NumberAnimation { target: box; property: "opacity"; to: 0; duration: 180; easing.type: Easing.InCubic }
+            NumberAnimation { target: shift; property: "y"; to: -40; duration: 200; easing.type: Easing.InCubic } }
+        ScriptAction { script: win.alive = false } }
 }

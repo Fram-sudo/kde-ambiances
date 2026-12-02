@@ -13,6 +13,9 @@ import "cc"
 import "notifs"
 
 ShellRoot {
+    // le centre de contrôle : un seul, sur l'écran principal. Créé en premier : tout le reste
+    // (pastilles, dock) reste devant lui.
+    CCWindow { modelData: Quickshell.screens[0] }
     Variants {
         model: Quickshell.screens
         delegate: Scope {
@@ -21,11 +24,11 @@ ShellRoot {
             TopBar { modelData: sc.modelData }
             Dock { modelData: sc.modelData }
             Popups { modelData: sc.modelData }
-            TransitionVeil { modelData: sc.modelData }
         }
     }
-    // le centre de contrôle : un seul, sur l'écran principal
-    CCWindow { modelData: Quickshell.screens[0] }
+
+    // voile de transition, créé en dernier : il passe devant tout
+    Variants { model: Quickshell.screens; delegate: TransitionVeil {} }
 
     // raccourcis clavier (déclarés dans KDE, ils appellent « qs ipc call ... »)
     IpcHandler {

@@ -14,7 +14,7 @@ Singleton {
     property alias launchers: a.launchers
     property alias store: a.store
     property alias dockMagnify: a.dockMagnify
-    readonly property bool fr: (a.lang || Qt.locale().name).indexOf("fr") === 0
+    readonly property bool fr: (Quickshell.env("LANGUAGE") || Quickshell.env("LANG") || Qt.locale().name || "fr").indexOf("fr") === 0   // la langue du système
     function tr(f, e) { return fr ? f : e }
 
     FileView {

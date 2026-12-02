@@ -12,7 +12,14 @@ Column {
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     spacing: 12
     Component.onCompleted: if (!r.cc.hw.backlight) r.cc.helper("ddc-get", o => { if (o && o.brightness != null) { r.bright = o.brightness; r.ddc = true } else r.ddcFailed = true })
-    Timer { id: brightDebounce; interval: 350; onTriggered: r.cc.helper((r.ddc ? "ddc-set " : "backlight-set ") + Math.round(r.bright), null) }
+    property bool sending: false
+    property bool again: false
+    function pushBright() {
+        if (r.sending) { r.again = true; return }
+        r.sending = true
+        r.cc.helper((r.ddc ? "ddc-set " : "backlight-set ") + Math.round(r.bright), () => { r.sending = false; if (r.again) { r.again = false; r.pushBright() } })
+    }
+    Timer { id: brightDebounce; interval: 15; onTriggered: r.pushBright() }
     Row {
         width: parent.width; spacing: 10
         Icon { name: Audio.muted ? "volx" : "vol"; size: 16; color: r.cc.t.tx; anchors.verticalCenter: parent.verticalCenter }

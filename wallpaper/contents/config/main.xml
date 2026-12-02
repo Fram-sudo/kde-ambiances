@@ -7,7 +7,7 @@
     <entry name="ShowHalo" type="Bool"><default>true</default></entry>
     <entry name="ShowClock" type="Bool"><default>true</default></entry>
     <entry name="Use12h" type="Bool"><default>false</default></entry>
-    <entry name="Lang" type="String"><default>fr</default></entry>
+    <entry name="Lang" type="String"><default></default></entry>
     <entry name="Animated" type="Bool"><default>true</default></entry>
   </group>
 </kcfg>
