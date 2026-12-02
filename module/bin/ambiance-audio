@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""ambiance-audio : analyse le son en direct (cava) et l'envoie aux widgets des Ambiances.
+
+Petit serveur WebSocket sur 127.0.0.1:47800. Il lance cava seulement quand un widget
+l'écoute (fond d'écran, centre de contrôle, barre du haut) et l'arrête 3 s après le dernier.
+Chaque message : 48 valeurs de 0 à 1000 séparées par des « ; ».
+"""
+import asyncio, base64, hashlib, os, shutil, struct, sys
+
+HOST, PORT = "127.0.0.1", 47800
+BARS = 48
+CONF = os.path.expanduser("~/.config/ambiances/cava.conf")
+GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+clients = set()
+cava = None
+stop_task = None
+
+
+def write_conf():
+    os.makedirs(os.path.dirname(CONF), exist_ok=True)
+    open(CONF, "w").write(f"""[general]
+bars = {BARS}
+framerate = 30
+sleep_timer = 0
+[input]
+method = pipewire
+source = auto
+[output]
+method = raw
+raw_target = /dev/stdout
+data_format = ascii
+ascii_max_range = 1000
+bar_delimiter = 59
+frame_delimiter = 10
+[smoothing]
+noise_reduction = 70
+""")
+
+
+def frame(text):
+    data = text.encode()
+    n = len(data)
+    if n < 126:
+        head = struct.pack("!BB", 0x81, n)
+    elif n < 65536:
+        head = struct.pack("!BBH", 0x81, 126, n)
+    else:
+        head = struct.pack("!BBQ", 0x81, 127, n)
+    return head + data
+
+
+async def run_cava():
+    global cava
+    if not shutil.which("cava"):
+        return
+    write_conf()
+    cava = await asyncio.create_subprocess_exec("cava", "-p", CONF, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+    try:
+        while True:
+            line = await cava.stdout.readline()
+            if not line:
+                break
+            msg = frame(line.decode(errors="ignore").strip().rstrip(";"))
+            for w in list(clients):
+                try:
+                    w.write(msg)
+                except Exception:
+                    clients.discard(w)
+    finally:
+        cava = None
+
+
+async def stop_later():
+    await asyncio.sleep(3)
+    if not clients and cava:
+        cava.terminate()
+
+
+async def handle(reader, writer):
+    global stop_task
+    try:
+        req = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), 5)
+    except Exception:
+        writer.close()
+        return
+    key = ""
+    for line in req.decode(errors="ignore").split("\r\n"):
+        if line.lower().startswith("sec-websocket-key:"):
+            key = line.split(":", 1)[1].strip()
+    if not key:
+        writer.close()
+        return
+    acc = base64.b64encode(hashlib.sha1((key + GUID).encode()).digest()).decode()
+    writer.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                  f"Sec-WebSocket-Accept: {acc}\r\n\r\n").encode())
+    clients.add(writer)
+    if stop_task:
+        stop_task.cancel()
+        stop_task = None
+    if cava is None:
+        asyncio.create_task(run_cava())
+    try:
+        while True:
+            b = await reader.read(1024)  # on ignore ce que le widget envoie, on guette juste la fermeture
+            if not b:
+                break
+    except Exception:
+        pass
+    clients.discard(writer)
+    try:
+        writer.close()
+    except Exception:
+        pass
+    if not clients:
+        stop_task = asyncio.create_task(stop_later())
+
+
+async def main():
+    server = await asyncio.start_server(handle, HOST, PORT)
+    async with server:
+        await server.serve_forever()
+
+
+if __name__ == "__main__":
+    if not shutil.which("cava"):
+        print("cava n'est pas installé (sudo pacman -S cava) : les animations resteront calmes.", file=sys.stderr)
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        pass

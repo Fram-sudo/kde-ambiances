@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Ambiances - étape 5 : dock, 3 pastilles du haut et centre de contrôle (Quickshell)
+# Retrait complet : ./module-retirer.sh
+set -euo pipefail
+cd "$(dirname "$0")"
+S="$HOME/.local/share/ambiances"; B="$HOME/.local/bin"; U="$HOME/.config/systemd/user"; A="$HOME/.local/share/applications"
+SAVE="$S/sauvegarde"
+[ -d "$HOME/.local/share/plasma/look-and-feel/com.framana.ambiances.sakura" ] || { echo "Installe d'abord la base : ./installer.sh"; exit 1; }
+
+echo "1/6 Paquets nécessaires (snap-pac fait un snapshot automatiquement)"
+sudo pacman -S --needed --noconfirm quickshell cava python-gobject qt6-websockets wl-clipboard libnotify kde-cli-tools
+
+echo "2/6 Sauvegarde de ta disposition actuelle"
+mkdir -p "$SAVE" "$B" "$U" "$A"
+if [ ! -f "$SAVE/plasma-org.kde.plasma.desktop-appletsrc" ]; then
+  cp -f "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" "$SAVE/" 2>/dev/null || true
+  cp -f "$HOME/.config/kglobalshortcutsrc" "$HOME/.config/kwinrc" "$SAVE/" 2>/dev/null || true
+fi
+
+echo "3/6 Copie des fichiers"
+rm -rf "$S/shell" "$S/bridge"; cp -r module/shell module/bridge "$S/"
+cp -f appliquer.sh "$S/appliquer.sh"
+cp -f module/bin/* "$B/"; ln -sf "$S/bridge/ambiance-bridge" "$B/ambiance-bridge"
+chmod +x "$B"/ambiance* "$S/bridge/ambiance-bridge" "$S/appliquer.sh"
+cp -f module/systemd/*.service "$U/"
+[ -f "$HOME/.config/ambiances/current" ] || { mkdir -p "$HOME/.config/ambiances"; echo sakura > "$HOME/.config/ambiances/current"; }
+
+echo "4/6 Raccourcis (actifs après reconnexion) : Meta+C centre de contrôle, Meta+Shift+A ambiance suivante, Meta seul = recherche"
+cat > "$A/ambiances-cc.desktop" <<D
+[Desktop Entry]
+Type=Application
+Name=Ambiances : centre de contrôle
+Exec=qs -p $S/shell ipc call cc toggle
+X-KDE-Shortcuts=Meta+C
+NoDisplay=true
+D
+cat > "$A/ambiances-next.desktop" <<D
+[Desktop Entry]
+Type=Application
+Name=Ambiances : ambiance suivante
+Exec=$B/ambiance next
+X-KDE-Shortcuts=Meta+Shift+A
+NoDisplay=true
+D
+kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-cc.desktop --key _launch "Meta+C"
+kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-next.desktop --key _launch "Meta+Shift+A"
+kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "org.kde.krunner,/App,,toggleDisplay"
+
+echo "5/6 Retrait de la barre des tâches Plasma (remplacée par le dock, remise par module-retirer.sh)"
+gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript \
+  'panels().forEach(p => p.remove())' >/dev/null || true
+
+echo "6/6 Démarrage des services"
+systemctl --user daemon-reload
+systemctl --user enable --now ambiances-bridge.service ambiances-audio.service ambiances-shell.service
+"$S/appliquer.sh" "$(cat "$HOME/.config/ambiances/current")" >/dev/null || true
+echo "OK. Déconnecte-toi puis reconnecte-toi pour activer les raccourcis."

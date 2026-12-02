@@ -1,0 +1,40 @@
+//@ pragma UseQApplication
+//@ pragma Env QSG_RENDER_LOOP=threaded
+//@ pragma AppId fr.framana.ambiances
+// Coque Ambiances : la barre du haut, le dock, le centre de contrôle et les notifications de la
+// maquette, dessinés par Quickshell au-dessus de KWin. Plasma garde le fond d'écran, la recherche
+// et l'écran de verrouillage.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "bar"
+import "dock"
+import "cc"
+import "notifs"
+
+ShellRoot {
+    Variants {
+        model: Quickshell.screens
+        delegate: Scope {
+            id: sc
+            required property var modelData
+            TopBar { modelData: sc.modelData }
+            Dock { modelData: sc.modelData }
+            Popups { modelData: sc.modelData }
+        }
+    }
+    // le centre de contrôle : un seul, sur l'écran principal
+    CCWindow { modelData: Quickshell.screens[0] }
+
+    // raccourcis clavier (déclarés dans KDE, ils appellent « qs ipc call ... »)
+    IpcHandler {
+        target: "cc"
+        function toggle(): void { ShellState.toggleCC() }
+        function open(page: string): void { ShellState.ccPage = page; ShellState.ccOpen = true }
+        function close(): void { ShellState.ccOpen = false }
+    }
+    IpcHandler {
+        target: "dnd"
+        function set(minutes: int): void { Notifs.setDnd(minutes) }
+    }
+}

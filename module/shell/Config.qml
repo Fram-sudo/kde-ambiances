@@ -1,0 +1,52 @@
+pragma Singleton
+// Réglages de l'utilisateur, gardés dans ~/.config/ambiances/settings.json.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Singleton {
+    id: cfg
+    readonly property string dir: Quickshell.env("HOME") + "/.config/ambiances"
+    property alias lang: a.lang
+    property alias use12h: a.use12h
+    property alias accentIntensity: a.accentIntensity
+    property alias city: a.city
+    property alias launchers: a.launchers
+    property alias store: a.store
+    property alias dockMagnify: a.dockMagnify
+    readonly property bool fr: (a.lang || Qt.locale().name).indexOf("fr") === 0
+    function tr(f, e) { return fr ? f : e }
+
+    FileView {
+        id: fv
+        path: cfg.dir + "/settings.json"
+        printErrors: false
+        onLoadFailed: (err) => { if (err === 2) writeAdapter() }   // 2 = fichier absent : on le crée
+        JsonAdapter {
+            id: a
+            property string lang: ""
+            property bool use12h: false
+            property int accentIntensity: 100
+            property string city: ""
+            property bool dockMagnify: true
+            // applis gardées dans le dock (identifiants .desktop)
+            property var launchers: ["firefox", "org.kde.dolphin", "org.kde.konsole", "discord", "steam", "com.obsproject.Studio", "spotify", "systemsettings"]
+            // centre de contrôle : dispositions, tâches, notes, horloges...
+            property var store: ({})
+        }
+    }
+    // toute modification est enregistrée (regroupée : un curseur qu'on fait glisser en produit beaucoup)
+    Connections {
+        target: a
+        function onLangChanged() { cfg.save() }
+        function onUse12hChanged() { cfg.save() }
+        function onAccentIntensityChanged() { cfg.save() }
+        function onCityChanged() { cfg.save() }
+        function onLaunchersChanged() { cfg.save() }
+        function onStoreChanged() { cfg.save() }
+        function onDockMagnifyChanged() { cfg.save() }
+    }
+    // on regroupe les écritures (un curseur qu'on fait glisser en produit beaucoup)
+    Timer { id: saveTimer; interval: 400; onTriggered: fv.writeAdapter() }
+    function save() { saveTimer.restart() }
+}

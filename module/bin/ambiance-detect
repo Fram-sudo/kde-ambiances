@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""ambiance-detect : analyse la machine et écrit ~/.config/ambiances/hardware.json.
+
+Le centre de contrôle s'en sert pour savoir quelles tuiles afficher (batterie, ventilateurs,
+écran DDC/CI ou rétroéclairage, Steam, OBS, Discord...). Lancé à l'installation, et relançable
+depuis Réglages > Détection, ou à la main après un changement de matériel.
+
+  ambiance-detect            analyse et affiche un résumé
+  ambiance-detect --json     analyse et affiche le JSON
+"""
+import glob, json, os, pwd, re, shutil, subprocess, sys
+
+HOME = os.path.expanduser("~")
+OUT = os.path.join(HOME, ".config/ambiances/hardware.json")
+
+
+def run(*cmd, timeout=20):
+    try:
+        return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=timeout).stdout
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return ""
+
+
+def read(p, d=""):
+    try:
+        return open(p).read().strip()
+    except OSError:
+        return d
+
+
+def has(*names):
+    return any(shutil.which(n) for n in names)
+
+
+def flatpak(app):
+    return app in run("flatpak", "list", "--app", "--columns=application") if shutil.which("flatpak") else False
+
+
+def cpu():
+    model = ""
+    for line in read("/proc/cpuinfo").splitlines():
+        if line.startswith("model name"):
+            model = line.split(":", 1)[1].strip()
+            break
+    names = [read(os.path.join(h, "name")) for h in glob.glob("/sys/class/hwmon/hwmon*")]
+    sensor = next((n for n in ("k10temp", "coretemp", "zenpower", "cpu_thermal") if n in names), "")
+    return {"model": re.sub(r"\s+", " ", model), "sensor": sensor, "threads": os.cpu_count()}
+
+
+def gpus():
+    out = []
+    for card in sorted(glob.glob("/sys/class/drm/card[0-9]")):
+        dev = os.path.join(card, "device")
+        vendor = read(os.path.join(dev, "vendor"))
+        drv = os.path.basename(os.path.realpath(os.path.join(dev, "driver"))) if os.path.exists(os.path.join(dev, "driver")) else ""
+        v = {"0x1002": "amd", "0x10de": "nvidia", "0x8086": "intel"}.get(vendor, vendor)
+        slot = os.path.basename(os.path.realpath(dev))
+        name = ""
+        m = re.search(r":\s(.*)", run("lspci", "-s", slot) or "")
+        if m:
+            name = m.group(1)
+            name = re.sub(r"^.*?(controller|Display controller|3D controller):\s*", "", name)
+        vram = read(os.path.join(dev, "mem_info_vram_total"))
+        out.append({"vendor": v, "driver": drv, "model": name, "vramBytes": int(vram) if vram.isdigit() else 0,
+                    "busy": os.path.exists(os.path.join(dev, "gpu_busy_percent")), "integrated": v == "intel" or (v == "amd" and vram.isdigit() and int(vram) < 1_500_000_000)})
+    return out
+
+
+def displays():
+    res = []
+    if shutil.which("ddcutil"):
+        cur = None
+        for line in run("ddcutil", "detect", "--brief", timeout=40).splitlines():
+            if line.startswith("Display"):
+                cur = {"ddc": True}
+                res.append(cur)
+            elif line.startswith("Invalid display"):
+                cur = {"ddc": False}
+                res.append(cur)
+            elif cur is not None:
+                m = re.match(r"\s+(I2C bus|DRM connector|Monitor):\s+(.*)", line)
+                if m:
+                    cur[{"I2C bus": "bus", "DRM connector": "connector", "Monitor": "model"}[m.group(1)]] = m.group(2).strip()
+    backlight = bool(glob.glob("/sys/class/backlight/*"))
+    return res, backlight
+
+
+def hwmon():
+    temps, fans = [], []
+    for h in sorted(glob.glob("/sys/class/hwmon/hwmon*")):
+        name = read(os.path.join(h, "name"))
+        for f in sorted(glob.glob(os.path.join(h, "temp*_input"))):
+            lab = read(f.replace("_input", "_label"), os.path.basename(f).split("_")[0])
+            temps.append({"chip": name, "label": lab})
+        for f in sorted(glob.glob(os.path.join(h, "fan*_input"))):
+            fans.append({"chip": name, "label": read(f.replace("_input", "_label"), os.path.basename(f).split("_")[0])})
+    return temps, fans
+
+
+def upower_devices():
+    devs = []
+    if not shutil.which("upower"):
+        return devs, False
+    battery = False
+    for path in run("upower", "-e").split():
+        info = run("upower", "-i", path)
+        kind = ""
+        for line in info.splitlines():
+            line = line.strip()
+            if line in ("battery", "mouse", "keyboard", "headset", "headphones", "gaming-input", "phone", "tablet", "touchpad", "pen"):
+                kind = line
+        model = re.search(r"model:\s+(.*)", info)
+        pwr = re.search(r"power supply:\s+(\w+)", info)
+        if kind == "battery" and pwr and pwr.group(1) == "yes":
+            battery = True
+        elif kind:
+            devs.append({"kind": kind, "model": model.group(1).strip() if model else kind})
+    return devs, battery
+
+
+def apps():
+    a = {
+        "steam": has("steam") or flatpak("com.valvesoftware.Steam"),
+        "obs": has("obs") or flatpak("com.obsproject.Studio"),
+        "obsCmd": has("obs-cmd"),
+        "discord": has("discord", "vesktop", "webcord") or flatpak("com.discordapp.Discord") or flatpak("dev.vencord.Vesktop"),
+        "spotify": has("spotify") or flatpak("com.spotify.Client"),
+        "firefox": has("firefox"),
+        "chromium": has("chromium", "google-chrome-stable", "brave"),
+        "kdeconnect": has("kdeconnect-cli"),
+        "gamemode": has("gamemoded"),
+        "mangohud": has("mangohud"),
+        "ddcutil": has("ddcutil"),
+        "solaar": has("solaar"),
+        "spectacle": has("spectacle"),
+        "checkupdates": has("checkupdates"),
+        "aurHelper": next((h for h in ("paru", "yay") if shutil.which(h)), ""),
+    }
+    a["discordCmd"] = next((c for c in ("discord", "vesktop", "webcord") if shutil.which(c)), "")
+    return a
+
+
+def user():
+    pw = pwd.getpwuid(os.getuid())
+    full = pw.pw_gecos.split(",")[0].strip()
+    return {"login": pw.pw_name, "fullName": full, "firstName": (full.split() or [pw.pw_name])[0].capitalize()}
+
+
+def main():
+    c = cpu()
+    g = gpus()
+    disp, backlight = displays()
+    temps, fans = hwmon()
+    devs, battery = upower_devices()
+    data = {
+        "cpu": c, "gpus": g, "gpu": next((x for x in g if not x["integrated"]), g[0] if g else {}),
+        "displays": disp, "ddc": any(d.get("ddc") for d in disp), "backlight": backlight,
+        "battery": battery, "laptop": battery or backlight,
+        "temps": temps, "fans": fans, "peripherals": devs,
+        "gamepad": any(d["kind"] == "gaming-input" for d in devs) or bool(glob.glob("/dev/input/js*")),
+        "apps": apps(), "user": user(), "lang": (os.environ.get("LANG", "fr")[:2] or "fr"),
+    }
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    json.dump(data, open(OUT, "w"), indent=2, ensure_ascii=False)
+    if "--json" in sys.argv:
+        print(json.dumps(data, ensure_ascii=False))
+        return
+    gp = data["gpu"]
+    print(f"Processeur   : {c['model']} (capteur {c['sensor'] or 'introuvable'})")
+    print(f"Carte graph. : {gp.get('model', '?')} [{gp.get('vendor', '?')}]")
+    print(f"Écrans       : {len(disp)} détecté(s), DDC/CI {'oui' if data['ddc'] else 'non'}, rétroéclairage {'oui' if backlight else 'non'}")
+    print(f"Batterie     : {'oui' if battery else 'non'} | ventilateurs lus : {len(fans)}")
+    print(f"Périphériques: {', '.join(d['model'] for d in devs) or 'aucun avec batterie'}")
+    print(f"Applications : {', '.join(k for k, v in data['apps'].items() if v is True)}")
+    print(f"Session      : {data['user']['firstName']}")
+    print(f"Écrit dans {OUT}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,210 @@
+// Dock de la maquette. Caché sous le bord de l'écran ; il remonte quand la souris touche le bas,
+// grossit au survol comme sur macOS, et redescend quand on s'en va. Toujours au-dessus des
+// fenêtres (couche « superposée »), sauf pendant un jeu en plein écran.
+// Icônes : la vraie icône de l'appli, posée dans un carré aux dimensions et couleurs de l'ambiance.
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Widgets
+import "../components"
+import ".."
+
+PanelWindow {
+    id: dock
+    property var modelData
+    screen: modelData
+    anchors { bottom: true; left: true; right: true }
+    implicitHeight: 150
+    color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "ambiances-dock"
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+    readonly property var t: Theme.t
+    readonly property int tile: 54
+    readonly property int gap: 8
+    property bool menuOpen: false
+    // grossissement comme sur macOS : chaque icône grandit selon sa distance à la souris,
+    // calculée sur la position « au repos » (pas de va-et-vient quand les icônes s'écartent)
+    property real mouseX: -1          // position de la souris, repère de la rangée au repos
+    property real hoverK: area.containsMouse && dock.shown && Config.dockMagnify ? 1 : 0
+    Behavior on hoverK { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+    readonly property real restW: items.length * tile + Math.max(0, items.length - 1) * gap
+    function grow(i) {
+        if (mouseX < 0 || hoverK === 0) return 0
+        const c = i * (tile + gap) + tile / 2
+        const d = Math.abs(c - mouseX), R = 2.4 * (tile + gap)
+        return d >= R ? 0 : hoverK * (Math.cos(Math.PI * d / R) + 1) / 2
+    }
+    // lancement par KDE (kstart) : l'appli a sa propre place dans le système, elle ne dépend
+    // pas de la coque (si la coque redémarre, tes applis restent ouvertes)
+    function launch(e) {
+        if (!e) return
+        Quickshell.execDetached(["sh", "-c", 'kstart --application "$1" >/dev/null 2>&1 || gtk-launch "$1"', "sh", e.id])
+    }
+    // visible : souris sur le dock ou sur le bord du bas, ou menu ouvert
+    readonly property bool shown: !ShellState.hideForGame && (edge.containsMouse || area.containsMouse || menuOpen || peek)
+    property bool peek: false   // le dock se montre un instant (au déverrouillage)
+    Connections { target: Bridge; function onUnlocked() { dock.peek = true; peekOff.restart() } }
+    Timer { id: peekOff; interval: 1800; onTriggered: dock.peek = false }
+    property real offset: shown ? 0 : pill.height + 24
+    Behavior on offset { NumberAnimation { duration: shown ? 220 : 320; easing.type: shown ? Easing.OutCubic : Easing.InOutCubic } }
+
+    // la souris n'est captée que sur le dock (ou la fine bande du bas quand il est caché)
+    mask: Region { item: dock.shown ? area : edge }
+
+    // ------------------------------------------------------------------ liste : épinglées + ouvertes
+    function keyOf(w) { return String(w.appId || w.cls || "").toLowerCase().replace(/\.desktop$/, "") }
+    function entryFor(id) {
+        return DesktopEntries.byId(id) || DesktopEntries.heuristicLookup(id) || null
+    }
+    readonly property var items: {
+        const out = []
+        const seen = {}
+        for (const id of Config.launchers) {
+            const e = entryFor(id)
+            if (!e) continue          // appli épinglée mais pas installée : on ne l'affiche pas
+            const k = e.id.toLowerCase()
+            if (seen[k]) continue
+            seen[k] = true
+            out.push({ key: k, entry: e, pinned: true, windows: [] })
+        }
+        for (const w of Bridge.windows) {
+            let k = keyOf(w)
+            const e = entryFor(k)
+            if (e) k = e.id.toLowerCase()
+            let it = out.find(x => x.key === k || (x.entry && e && x.entry.id === e.id))
+            if (!it) { it = { key: k, entry: e, pinned: false, windows: [], cls: w.cls }; out.push(it) }
+            it.windows.push(w)
+        }
+        return out
+    }
+
+    Tip { id: tipper }
+    DockMenu { id: menu; onVisibleChanged: dock.menuOpen = visible }
+
+    // bande invisible tout en bas : y toucher fait remonter le dock
+    MouseArea {
+        id: edge
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: pill.width + 40
+        height: 3
+        hoverEnabled: true
+    }
+
+    MouseArea {
+        id: area
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: pill.width + 80
+        height: dock.height
+        hoverEnabled: true
+        acceptedButtons: Qt.NoButton
+        onPositionChanged: (m) => dock.mouseX = m.x - (width - dock.restW) / 2
+
+        Item {
+            anchors.fill: parent
+            transform: Translate { y: dock.offset }
+
+            Rectangle {
+                id: pill
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 10
+                width: row.width + 24
+                height: dock.tile + 22
+                radius: Math.min(dock.t.radius, height / 2)
+                color: Theme.solid
+                border.width: 1; border.color: dock.t.bd
+            }
+            Row {
+                id: row
+                anchors.horizontalCenter: pill.horizontalCenter
+                anchors.bottom: pill.bottom
+                anchors.bottomMargin: 12
+                spacing: dock.gap
+                Repeater {
+                    model: dock.items
+                    delegate: Item {
+                        id: slot
+                        required property var modelData
+                        required property int index
+                        readonly property real g: dock.grow(index)
+                        readonly property bool running: modelData.windows.length > 0
+                        readonly property bool isActive: running && !!Bridge.active && modelData.windows.some(w => w.id === Bridge.active.id)
+                        readonly property string label: modelData.entry ? modelData.entry.name : (modelData.cls || modelData.key)
+                        readonly property string iconSrc: modelData.entry && modelData.entry.icon ? Quickshell.iconPath(modelData.entry.icon, true) : ""
+                        readonly property real s: 1 + 0.55 * g
+                        property real lift: -6 * g
+                        width: dock.tile * s
+                        height: dock.tile
+                        z: g > 0.5 ? 3 : 1
+
+                        Rectangle {
+                            id: sq
+                            width: dock.tile; height: dock.tile
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            radius: dock.t.radiusTile
+                            color: ma.pressed ? dock.t.track : dock.t.tl
+                            border.width: 1; border.color: Qt.rgba(Qt.color(dock.t.acc).r, Qt.color(dock.t.acc).g, Qt.color(dock.t.acc).b, 0.08)
+                            transform: [
+                                Scale { origin.x: dock.tile / 2; origin.y: dock.tile; xScale: slot.s; yScale: slot.s },
+                                Translate { y: slot.lift + slot.hop }
+                            ]
+                            IconImage {
+                                anchors.centerIn: parent
+                                visible: slot.iconSrc !== ""
+                                implicitSize: 34
+                                source: slot.iconSrc
+                                mipmap: true
+                            }
+                            Icon {   // pas d'icône : pictogramme au trait de la maquette
+                                anchors.centerIn: parent
+                                visible: slot.iconSrc === ""
+                                name: "apps"; size: 24; color: dock.t.tx
+                            }
+                        }
+                        Rectangle {   // point sous les applis ouvertes
+                            visible: slot.running
+                            width: slot.isActive ? 12 : 5; height: 5; radius: 3
+                            Behavior on width { NumberAnimation { duration: 160 } }
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: dock.tile + 4
+                            color: Theme.acc
+                            opacity: slot.isActive ? 1 : 0.55
+                        }
+                        MouseArea {
+                            id: ma
+                            anchors.fill: parent
+                            anchors.topMargin: -14
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                            cursorShape: Qt.PointingHandCursor
+                            onContainsMouseChanged: containsMouse ? tipper.show(sq, slot.label, false) : tipper.hide(sq)
+                            onClicked: (ev) => {
+                                tipper.hide(sq)
+                                const it = slot.modelData
+                                if (ev.button === Qt.RightButton) { menu.openFor(sq, it); return }
+                                if (ev.button === Qt.MiddleButton || !slot.running) {
+                                    if (it.entry) { dock.launch(it.entry); bounce.restart() }
+                                    return
+                                }
+                                if (it.windows.length === 1) { Bridge.toggle(it.windows[0].id); return }
+                                // plusieurs fenêtres : on passe à la suivante
+                                const i = it.windows.findIndex(w => Bridge.active && w.id === Bridge.active.id)
+                                Bridge.activate(it.windows[(i + 1) % it.windows.length].id)
+                            }
+                        }
+                        // petit rebond quand on lance une appli
+                        property real hop: 0
+                        SequentialAnimation { id: bounce
+                            NumberAnimation { target: slot; property: "hop"; to: -16; duration: 150; easing.type: Easing.OutQuad }
+                            NumberAnimation { target: slot; property: "hop"; to: 0; duration: 260; easing.type: Easing.OutBounce } }
+                    }
+                }
+            }
+        }
+    }
+}

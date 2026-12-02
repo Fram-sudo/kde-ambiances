@@ -1,0 +1,106 @@
+// Menu d'une appli de fond (Discord, Steam...), dessiné aux couleurs de l'ambiance au lieu
+// du menu KDE. Sous-menus ouverts sur place, avec un retour.
+import QtQuick
+import Quickshell
+import "../components"
+import ".."
+
+PopupWindow {
+    id: pm
+    property var rootMenu: null
+    property var stack: []
+    color: "transparent"
+    implicitWidth: 250
+    implicitHeight: col.height + 16
+    grabFocus: true
+    visible: false
+    anchor.edges: Edges.Bottom
+    anchor.gravity: Edges.Bottom
+    anchor.margins.top: 8
+
+    function openFor(item, menu) {
+        anchor.item = item
+        rootMenu = menu
+        stack = [menu]
+        visible = true
+        pop.restart()
+    }
+    QsMenuOpener { id: opener; menu: pm.stack.length ? pm.stack[pm.stack.length - 1] : null }
+
+    Rectangle {
+        id: box
+        anchors.fill: parent
+        anchors.margins: 4
+        radius: 14
+        color: Theme.solid
+        border.width: 1; border.color: Qt.rgba(Qt.color(Theme.t.acc).r, Qt.color(Theme.t.acc).g, Qt.color(Theme.t.acc).b, 0.3)
+        transformOrigin: Item.Top
+        Column {
+            id: col
+            x: 6; y: 6
+            width: parent.width - 12
+            Rectangle {   // retour au menu parent
+                visible: pm.stack.length > 1
+                width: col.width; height: 30; radius: 9
+                color: bma.containsMouse ? Theme.t.track : "transparent"
+                Row { x: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                    Icon { name: "left"; size: 14; color: Theme.t.mu; anchors.verticalCenter: parent.verticalCenter }
+                    Text { text: Config.tr("Retour", "Back"); color: Theme.t.mu; font.family: Theme.t.fontBody; font.pixelSize: 12; font.bold: true } }
+                MouseArea { id: bma; anchors.fill: parent; hoverEnabled: true; onClicked: pm.stack = pm.stack.slice(0, -1) }
+            }
+            Repeater {
+                model: opener.children
+                delegate: Item {
+                    id: en
+                    required property var modelData
+                    width: col.width
+                    height: modelData.isSeparator ? 9 : 32
+                    Rectangle { visible: en.modelData.isSeparator; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Theme.t.bd }
+                    Rectangle {
+                        visible: !en.modelData.isSeparator
+                        anchors.fill: parent
+                        radius: 9
+                        readonly property bool hot: ema.containsMouse && en.modelData.enabled
+                        color: hot ? Theme.acc : "transparent"
+                        opacity: en.modelData.enabled ? 1 : 0.45
+                        Row {
+                            x: 10; anchors.verticalCenter: parent.verticalCenter
+                            spacing: 10
+                            Rectangle {   // case cochée ou bouton radio
+                                visible: en.modelData.buttonType !== 0
+                                width: 14; height: 14; radius: en.modelData.buttonType === 2 ? 7 : 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: en.modelData.checkState === Qt.Checked ? (parent.parent.hot ? Theme.t.af : Theme.acc) : "transparent"
+                                border.width: 1.5; border.color: parent.parent.hot ? Theme.t.af : Theme.acc
+                            }
+                            Text {
+                                text: String(en.modelData.text || "").replace(/&(?!&)/g, "")
+                                width: col.width - 60
+                                elide: Text.ElideRight
+                                color: parent.parent.hot ? Theme.t.af : Theme.t.tx
+                                font.family: Theme.t.fontBody; font.pixelSize: 12; font.weight: Font.DemiBold
+                            }
+                        }
+                        Icon { visible: en.modelData.hasChildren; name: "right"; size: 13; color: parent.hot ? Theme.t.af : Theme.t.mu
+                            anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter }
+                        MouseArea {
+                            id: ema
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (!en.modelData.enabled) return
+                                if (en.modelData.hasChildren) { pm.stack = pm.stack.concat([en.modelData]); return }
+                                en.modelData.triggered()
+                                pm.visible = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    ParallelAnimation { id: pop
+        NumberAnimation { target: box; property: "opacity"; from: 0; to: 1; duration: 130 }
+        NumberAnimation { target: box; property: "scale"; from: 0.96; to: 1; duration: 140; easing.type: Easing.OutCubic } }
+}
