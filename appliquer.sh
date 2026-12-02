@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # Applique une ambiance : thème global (couleurs, style, curseur, décoration, démarrage) et fond animé
-set -euo pipefail
+set -uo pipefail
+mkdir -p "$HOME/.cache/ambiances"; exec > >(tee "$HOME/.cache/ambiances/appliquer.log") 2>&1
+export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-KDE}" KDE_FULL_SESSION=true
 declare -A N=([sakura]=Sakura [foret]=Foret [neon]=Neon [encre]=Encre [lofi]=Lofi [golden]=Golden [course]=Course [abysses]=Abysses [aurore]=Aurore)
 a="${1:-sakura}"; n="${N[$a]:-}"
 [ -n "$n" ] || { echo "Ambiance inconnue : $a (choix : ${!N[*]})"; exit 1; }
-plasma-apply-lookandfeel -a "com.framana.ambiances.$a"
+if ! plasma-apply-lookandfeel -a "com.framana.ambiances.$a"; then
+  echo "thème global refusé, application pièce par pièce"
+  plasma-apply-colorscheme "Ambiance$n"; plasma-apply-desktoptheme "ambiance-$a"
+fi
 plasma-apply-cursortheme "Ambiance-$n" >/dev/null 2>&1 || true
 gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript "
 desktops().forEach(d => {

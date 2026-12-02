@@ -147,8 +147,8 @@ PanelWindow {
                             width: dock.tile; height: dock.tile
                             anchors.horizontalCenter: parent.horizontalCenter
                             radius: dock.t.radiusTile
-                            color: ma.pressed ? dock.t.track : dock.t.tl
-                            border.width: 1; border.color: Qt.rgba(Qt.color(dock.t.acc).r, Qt.color(dock.t.acc).g, Qt.color(dock.t.acc).b, 0.08)
+                            color: ma.pressed ? Qt.tint(Theme.solid, Qt.rgba(Qt.color(dock.t.acc).r, Qt.color(dock.t.acc).g, Qt.color(dock.t.acc).b, 0.26)) : Qt.tint(Theme.solid, Qt.rgba(Qt.color(dock.t.acc).r, Qt.color(dock.t.acc).g, Qt.color(dock.t.acc).b, 0.14))
+                            border.width: 1; border.color: Qt.rgba(Qt.color(dock.t.acc).r, Qt.color(dock.t.acc).g, Qt.color(dock.t.acc).b, 0.24)
                             transform: [
                                 Scale { origin.x: dock.tile / 2; origin.y: dock.tile; xScale: slot.s; yScale: slot.s },
                                 Translate { y: slot.lift + slot.hop }

@@ -9,6 +9,7 @@ rm -f "$HOME"/.local/share/applications/ambiances-{cc,next}.desktop
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-cc.desktop --key _launch --delete
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-next.desktop --key _launch --delete
 kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta --delete
+kwriteconfig6 --file krunnerrc --group General --key FreeFloating --delete
 if [ -f "$SAVE/plasma-org.kde.plasma.desktop-appletsrc" ]; then
   systemctl --user stop plasma-plasmashell.service
   cp -f "$SAVE/plasma-org.kde.plasma.desktop-appletsrc" "$HOME/.config/"
