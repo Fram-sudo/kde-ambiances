@@ -26,7 +26,7 @@ PanelWindow {
         target: ShellState
         function onCcOpenChanged() { if (ShellState.ccOpen) { dock.visible = false; remap.restart() } }
     }
-    Timer { id: remap; interval: 40; onTriggered: dock.visible = true
+    Timer { id: remap; interval: 280; onTriggered: dock.visible = true
     }
 
     readonly property var t: Theme.t

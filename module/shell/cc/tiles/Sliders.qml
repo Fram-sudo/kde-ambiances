@@ -6,11 +6,12 @@ Column {
     id: r
     property var cc; property var tile
     property real bright: 70
-    readonly property bool ddc: !!r.cc.hw.ddc
-    readonly property bool hasBright: !!(r.cc.hw.ddc || r.cc.hw.backlight)
+    property bool ddc: !!r.cc.hw.ddc
+    readonly property bool hasBright: true   // toujours affichée ; sans réponse de l'écran, un message explique quoi faire
+    property bool ddcFailed: false
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     spacing: 12
-    Component.onCompleted: if (r.ddc) r.cc.helper("ddc-get", o => { if (o && o.brightness != null) r.bright = o.brightness })
+    Component.onCompleted: if (!r.cc.hw.backlight) r.cc.helper("ddc-get", o => { if (o && o.brightness != null) { r.bright = o.brightness; r.ddc = true } else r.ddcFailed = true })
     Timer { id: brightDebounce; interval: 350; onTriggered: r.cc.helper((r.ddc ? "ddc-set " : "backlight-set ") + Math.round(r.bright), null) }
     Row {
         width: parent.width; spacing: 10
@@ -28,5 +29,8 @@ Column {
             onMoved: (v) => { r.bright = v; brightDebounce.restart() } }
         Label { cc: r.cc; width: 42; horizontalAlignment: Text.AlignRight; bold: true; px: 12; anchors.verticalCenter: parent.verticalCenter
             text: Math.round(r.bright) + " %" }
+    }
+    Label { visible: r.ddcFailed && !r.ddc; cc: r.cc; muted: true; px: 10; width: parent.width; wrapMode: Text.WordWrap
+        text: r.cc.tr("L'écran ne répond pas : active DDC/CI dans son menu", "Screen not responding: enable DDC/CI in its menu")
     }
 }
