@@ -8,6 +8,32 @@ mkdir -p "$C" "$P" "$I"
 cp -f color-schemes/Ambiance*.colors "$C/"
 for d in desktoptheme/ambiance-*; do rm -rf "$P/$(basename "$d")"; cp -r "$d" "$P/"; done
 for d in cursors/Ambiance-*; do rm -rf "$I/$(basename "$d")"; cp -a "$d" "$I/"; done
-echo "OK : 9 jeux de couleurs et 9 styles Plasma et 9 curseurs installés."
-echo "Ils apparaissent dans Paramètres système > Couleurs, Style Plasma et Curseurs."
+L="$HOME/.local/share/plasma/look-and-feel"; W="$HOME/.local/share/plasma/wallpapers"; F="$HOME/.local/share/fonts/ambiances"
+mkdir -p "$L" "$W" "$F"
+for d in lookandfeel/com.framana.ambiances.*; do rm -rf "$L/$(basename "$d")"; cp -r "$d" "$L/"; done
+rm -rf "$W/com.framana.ambiances.wallpaper"; cp -r wallpaper "$W/com.framana.ambiances.wallpaper"
+# Polices des ambiances (Google Fonts, licence OFL)
+gf="https://github.com/google/fonts/raw/main/ofl"
+while read -r nom url; do
+  [ -s "$F/$nom" ] || curl -fsSL -o "$F/$nom" "$gf/$url" || echo "Police non téléchargée : $nom (pas grave, une police par défaut la remplace)"
+done <<'LISTE'
+Quicksand.ttf quicksand/Quicksand%5Bwght%5D.ttf
+Nunito.ttf nunito/Nunito%5Bwght%5D.ttf
+Outfit.ttf outfit/Outfit%5Bwght%5D.ttf
+Inter.ttf inter/Inter%5Bopsz%2Cwght%5D.ttf
+SpaceGrotesk.ttf spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf
+ChakraPetch-Regular.ttf chakrapetch/ChakraPetch-Regular.ttf
+ChakraPetch-Medium.ttf chakrapetch/ChakraPetch-Medium.ttf
+ChakraPetch-SemiBold.ttf chakrapetch/ChakraPetch-SemiBold.ttf
+ChakraPetch-Bold.ttf chakrapetch/ChakraPetch-Bold.ttf
+ZenKakuGothicNew-Regular.ttf zenkakugothicnew/ZenKakuGothicNew-Regular.ttf
+ZenKakuGothicNew-Medium.ttf zenkakugothicnew/ZenKakuGothicNew-Medium.ttf
+ZenKakuGothicNew-Bold.ttf zenkakugothicnew/ZenKakuGothicNew-Bold.ttf
+ShipporiMincho-Regular.ttf shipporimincho/ShipporiMincho-Regular.ttf
+ShipporiMincho-SemiBold.ttf shipporimincho/ShipporiMincho-SemiBold.ttf
+ShipporiMincho-Bold.ttf shipporimincho/ShipporiMincho-Bold.ttf
+LISTE
+fc-cache -f "$F" >/dev/null 2>&1 || true
+echo "OK : 9 jeux de couleurs et 9 styles Plasma, 9 curseurs, 9 thèmes globaux et le fond animé installés."
+echo "Ils apparaissent dans Paramètres système > Couleurs et thèmes > Thème global."
 echo "Raccourci : ./appliquer.sh sakura (ou foret, neon, encre, lofi, golden, course, abysses, aurore)"

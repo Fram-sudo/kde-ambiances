@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # Retire les couleurs et styles Ambiances et remet Breeze sombre
 set -euo pipefail
+plasma-apply-lookandfeel -a org.kde.breezedark.desktop >/dev/null 2>&1 || true
+gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript 'desktops().forEach(d => { d.wallpaperPlugin = "org.kde.image" })' >/dev/null 2>&1 || true
 plasma-apply-colorscheme BreezeDark >/dev/null 2>&1 || true
 plasma-apply-desktoptheme default >/dev/null 2>&1 || true
 plasma-apply-cursortheme breeze_cursors >/dev/null 2>&1 || true
 rm -f "$HOME"/.local/share/color-schemes/Ambiance*.colors
 rm -rf "$HOME"/.local/share/plasma/desktoptheme/ambiance-*
 rm -rf "$HOME"/.local/share/icons/Ambiance-*
+rm -rf "$HOME"/.local/share/plasma/look-and-feel/com.framana.ambiances.*
+rm -rf "$HOME"/.local/share/plasma/wallpapers/com.framana.ambiances.wallpaper
+rm -rf "$HOME"/.local/share/fonts/ambiances
 echo "OK : Ambiances retiré, Breeze sombre remis."
