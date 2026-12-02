@@ -21,7 +21,8 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "ambiances-bar"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    exclusiveZone: ShellState.hideForGame ? 0 : 56
+    exclusionMode: ExclusionMode.Ignore
+    exclusiveZone: 0    // les fenêtres gardent tout l'écran : elles passent sous les pastilles, la souris passe entre
     visible: true
 
     // pendant un jeu : on glisse hors de l'écran au lieu de disparaître d'un coup
@@ -200,7 +201,7 @@ PanelWindow {
             }
             Item { width: 4; height: 1 }
             BarButton { icon: "search"; tipper: tipper; tip: Config.tr("Rechercher (Meta+Espace)", "Search (Meta+Space)")
-                onClicked: Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.krunner", "--object-path", "/App", "--method", "org.kde.krunner.App.toggleDisplay"]) }
+                onClicked: Quickshell.execDetached(["sh", "-c", "gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.toggleDisplay || krunner"]) }
             BarButton {
                 id: bell
                 icon: Notifs.dnd ? "belloff" : "bell"; tipper: tipper

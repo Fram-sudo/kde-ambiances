@@ -29,8 +29,12 @@ CONF = os.path.join(HOME, ".config/ambiances")
 STATE = os.path.join(HOME, ".local/share/ambiances")
 SNAPS = os.path.join(STATE, "snapshots")
 LOG = os.path.join(HOME, ".cache/ambiances/ambiance.log")
-LNF_ID = "com.framana.ambiances"
-LNF_USER = os.path.join(HOME, ".local/share/plasma/look-and-feel", LNF_ID)
+# Plasma 6 prend l'écran de verrouillage dans le « shell » de Plasma (plasmashellrc [Shell]).
+# Le nôtre reprend tout du bureau KDE normal (repli automatique) et n'apporte que l'écran de
+# verrouillage et la disposition de départ (sans panneaux, sans icônes sur le bureau).
+SHELL_ID = "com.framana.ambiances"
+SHELL_USER = os.path.join(HOME, ".local/share/plasma/shells", SHELL_ID)
+OLD_LNF = os.path.join(HOME, ".local/share/plasma/look-and-feel/com.framana.ambiances")
 WALL_ID = "com.framana.ambiances.wallpaper"
 SERVICES = ["ambiances-bridge.service", "ambiances-audio.service", "ambiances-shell.service"]
 QS = shutil.which("qs") or shutil.which("quickshell") or "qs"
@@ -40,7 +44,8 @@ SNAP_FILES = [".config/kdeglobals", ".config/kwinrc", ".config/kscreenlockerrc",
               ".config/plasmashellrc", ".config/kglobalshortcutsrc", ".config/kcminputrc", ".config/konsolerc", ".config/plasmarc",
               ".config/plasmanotifyrc", ".config/Trolltech.conf", ".config/gtk-3.0/settings.ini", ".config/gtk-4.0/settings.ini",
               ".config/xsettingsd/xsettingsd.conf", ".config/Kvantum", ".config/autostart", ".local/share/konsole",
-              ".local/share/plasma/look-and-feel/" + LNF_ID]
+              ".local/share/plasma/look-and-feel/com.framana.ambiances", ".local/share/plasma/shells/" + SHELL_ID,
+              ".config/plasma-com.framana.ambiances-appletsrc"]
 # barres et docks d'autres thèmes qui doubleraient les nôtres
 OTHER_DOCKS = re.compile(r"latte|plank|cairo-dock|nwg-dock|nwg-panel|waybar|polybar|tint2|docky|ulauncher-dock|crystal-dock", re.I)
 GREEN, RED, YEL, DIM, END = "\033[32m", "\033[31m", "\033[33m", "\033[2m", "\033[0m"
@@ -153,8 +158,8 @@ def apply(aid, quiet=False):
     os.makedirs(os.path.dirname(kprof), exist_ok=True)
     open(kprof, "w").write(f"[Appearance]\nColorScheme=Ambiance{cap}\n\n[General]\nName=Ambiance\nParent=FALLBACK/\n")
     # écran de verrouillage : il lit ce fichier à chaque verrouillage
-    if os.path.isdir(os.path.join(LNF_USER, "contents/lockscreen")):
-        open(os.path.join(LNF_USER, "contents/lockscreen/current.js"), "w").write(f'.pragma library\nvar id = "{aid}";\n')
+    if os.path.isdir(os.path.join(SHELL_USER, "contents/lockscreen")):
+        open(os.path.join(SHELL_USER, "contents/lockscreen/current.js"), "w").write(f'.pragma library\nvar id = "{aid}";\n')
     # fond d'écran animé, sur tous les bureaux
     plasma_script("for (const d of desktops()) { d.wallpaperPlugin = '%s'; d.currentConfigGroup = ['Wallpaper', '%s', 'General'];"
                   " d.writeConfig('Ambiance', '%s'); }" % (WALL_ID, WALL_ID, aid))
@@ -305,14 +310,25 @@ def setup(with_sddm=None):
     if not found:
         ok("Rien à signaler")
 
-    say("Bureau KDE : panneaux, icônes du bureau, bureaux virtuels")
-    empty = os.path.join(STATE, "bureau-vide")
-    os.makedirs(empty, exist_ok=True)
-    plasma_script(
-        "for (const p of panels()) p.remove();"
-        "for (const d of desktops()) { d.currentConfigGroup = ['General']; d.writeConfig('url', 'file://%s'); d.reloadConfig(); }" % empty)
-    ok("Panneaux KDE retirés (la barre et le dock de la coque les remplacent)")
-    ok("Icônes du bureau masquées (tes fichiers restent dans ton dossier Bureau)")
+    say("Bureau KDE et écran de verrouillage")
+    # le bureau Ambiances : le bureau KDE normal, sans panneaux ni icônes, avec notre verrouillage.
+    # Ta disposition KDE d'avant n'est pas modifiée : elle est gardée à part par Plasma.
+    os.makedirs(os.path.join(STATE, "bureau-vide"), exist_ok=True)
+    shutil.rmtree(SHELL_USER, ignore_errors=True)
+    shutil.copytree(os.path.join(SHARE, "plasma", "shell"), SHELL_USER)
+    open(os.path.join(SHELL_USER, "contents/lockscreen/current.js"), "w").write(f'.pragma library\nvar id = "{current()}";\n')
+    shutil.rmtree(OLD_LNF, ignore_errors=True)
+    kwrite("kscreenlockerrc", "Greeter", "Theme", "", delete=True)
+    kwrite("plasmashellrc", "Shell", "ShellPackage", SHELL_ID)
+    run("systemctl", "--user", "restart", "plasma-plasmashell.service")
+    for _ in range(40):
+        if "ShellPackage" in run("gdbus", "introspect", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell") or \
+           run("gdbus", "introspect", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell").strip():
+            break
+        time.sleep(0.5)
+    time.sleep(2)
+    ok("Bureau sans panneaux ni icônes (tes fichiers restent dans ton dossier Bureau)")
+    ok("Écran de verrouillage en place. Test sans risque : /usr/lib/kscreenlocker_greet --testing")
     for _ in range(4):
         n = run("gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/VirtualDesktopManager", "--method",
                 "org.freedesktop.DBus.Properties.Get", "org.kde.KWin.VirtualDesktopManager", "count")
@@ -323,13 +339,6 @@ def setup(with_sddm=None):
             "org.kde.KWin.VirtualDesktopManager.createDesktop", m[-1], f"Bureau {int(m[-1]) + 1}")
     ok("4 bureaux virtuels")
 
-    say("Écran de verrouillage")
-    src = os.path.join(SHARE, "plasma", "lockscreen")
-    shutil.rmtree(LNF_USER, ignore_errors=True)
-    shutil.copytree(src, LNF_USER)
-    kwrite("kscreenlockerrc", "Greeter", "Theme", LNF_ID)
-    ok("En place. Test sans risque : /usr/lib/kscreenlocker_greet --testing")
-
     say("Raccourcis")
     apps = os.path.join(HOME, ".local/share/applications")
     os.makedirs(apps, exist_ok=True)
@@ -339,8 +348,15 @@ def setup(with_sddm=None):
             f"[Desktop Entry]\nType=Application\nName={name}\nExec={cmd}\nIcon=preferences-desktop-theme\nNoDisplay=true\n"
             f"X-KDE-Shortcuts={key}\nStartupNotify=false\n")
         kwrite("kglobalshortcutsrc", ["services", fid + ".desktop"], "_launch", key)
+    # recherche : Meta seul (il ouvrait le menu de KDE, qui n'est plus là) et Meta+Espace
+    kwrite("kwinrc", "ModifierOnlyShortcuts", "Meta", "org.kde.krunner,/App,,toggleDisplay")
+    cur = kread("kglobalshortcutsrc", ["services", "org.kde.krunner.desktop"], "_launch")
+    if "Meta+Space" not in cur:
+        keys = [k for k in cur.split("\t") if k and k != "none"] or ["Alt+Space", "Alt+F2", "Search"]
+        kwrite("kglobalshortcutsrc", ["services", "org.kde.krunner.desktop"], "_launch", "\t".join(["Meta+Space"] + keys))
     run("systemctl", "--user", "restart", "plasma-kglobalaccel.service")
-    ok("Meta+C : centre de contrôle, Meta+Shift+A : ambiance suivante (modifiables dans les réglages KDE)")
+    run("gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/KWin", "--method", "org.kde.KWin.reconfigure")
+    ok("Meta : recherche, Meta+Espace : recherche, Meta+C : centre de contrôle, Meta+Shift+A : ambiance suivante")
 
     say("Coque (barre, dock, centre de contrôle, notifications)")
     run("systemctl", "--user", "daemon-reload")
@@ -389,7 +405,7 @@ def doctor():
     checks = [("couleurs", kread("kdeglobals", "General", "ColorScheme"), f"Ambiance{cap}"),
               ("style Plasma", kread("plasmarc", "Theme", "name"), f"ambiance-{current()}"),
               ("curseur", kread("kcminputrc", "Mouse", "cursorTheme"), f"Ambiance-{cap}"),
-              ("verrouillage", kread("kscreenlockerrc", "Greeter", "Theme"), LNF_ID)]
+              ("bureau et verrouillage", kread("plasmashellrc", "Shell", "ShellPackage"), SHELL_ID)]
     for name, got, want in checks:
         (ok if got == want else bad)(f"{name} : {got or '(vide)'}" + ("" if got == want else f", attendu {want}"))
     print(f"  ambiance : {current()}, police : {kread('kdeglobals', 'General', 'font')}")

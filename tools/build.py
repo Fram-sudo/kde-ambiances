@@ -340,7 +340,7 @@ def main():
     SH = os.path.join(ROOT, "plasma", "shared")
     open(os.path.join(SH, "Ambiances.js"), "w").write(js)
     for dst, files in [("plasma/wallpaper/contents/ui", ["Ambiances.js", "Backdrop.qml", "Motif.qml", "SoftBlob.qml", "AudioLevels.qml", "AudioSocket.qml"]),
-                       ("plasma/lockscreen/contents/lockscreen", ["Ambiances.js", "Backdrop.qml", "Motif.qml", "SoftBlob.qml"]),
+                       ("plasma/shell/contents/lockscreen", ["Ambiances.js", "Backdrop.qml", "Motif.qml", "SoftBlob.qml"]),
                        ("sddm/ambiances", ["Ambiances.js", "Backdrop.qml", "Motif.qml", "SoftBlob.qml"])]:
         os.makedirs(os.path.join(ROOT, dst), exist_ok=True)
         for f in files:
@@ -348,7 +348,7 @@ def main():
     for f in ["AudioLevels.qml", "AudioSocket.qml"]:
         shutil.copy(os.path.join(SH, f), os.path.join(ROOT, "shell", f))
     # l'écran de connexion réutilise l'écran de verrouillage tel quel
-    shutil.copy(os.path.join(ROOT, "plasma/lockscreen/contents/lockscreen/LockScreen.qml"), os.path.join(ROOT, "sddm/ambiances/LockScreen.qml"))
+    shutil.copy(os.path.join(ROOT, "plasma/shell/contents/lockscreen/LockScreen.qml"), os.path.join(ROOT, "sddm/ambiances/LockScreen.qml"))
 
 
 if __name__ == "__main__":

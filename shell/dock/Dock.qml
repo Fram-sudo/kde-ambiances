@@ -24,8 +24,25 @@ PanelWindow {
     readonly property var t: Theme.t
     readonly property int tile: 54
     readonly property int gap: 8
-    property int hovered: -1
     property bool menuOpen: false
+    // grossissement comme sur macOS : chaque icône grandit selon sa distance à la souris,
+    // calculée sur la position « au repos » (pas de va-et-vient quand les icônes s'écartent)
+    property real mouseX: -1          // position de la souris, repère de la rangée au repos
+    property real hoverK: area.containsMouse && dock.shown && Config.dockMagnify ? 1 : 0
+    Behavior on hoverK { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+    readonly property real restW: items.length * tile + Math.max(0, items.length - 1) * gap
+    function grow(i) {
+        if (mouseX < 0 || hoverK === 0) return 0
+        const c = i * (tile + gap) + tile / 2
+        const d = Math.abs(c - mouseX), R = 2.4 * (tile + gap)
+        return d >= R ? 0 : hoverK * (Math.cos(Math.PI * d / R) + 1) / 2
+    }
+    // lancement par KDE (kstart) : l'appli a sa propre place dans le système, elle ne dépend
+    // pas de la coque (si la coque redémarre, tes applis restent ouvertes)
+    function launch(e) {
+        if (!e) return
+        Quickshell.execDetached(["sh", "-c", 'kstart --application "$1" >/dev/null 2>&1 || gtk-launch "$1"', "sh", e.id])
+    }
     // visible : souris sur le dock ou sur le bord du bas, ou menu ouvert
     readonly property bool shown: !ShellState.hideForGame && (edge.containsMouse || area.containsMouse || menuOpen || peek)
     property bool peek: false   // le dock se montre un instant (au déverrouillage)
@@ -85,7 +102,7 @@ PanelWindow {
         height: dock.height
         hoverEnabled: true
         acceptedButtons: Qt.NoButton
-        onContainsMouseChanged: if (!containsMouse) leave.restart()
+        onPositionChanged: (m) => dock.mouseX = m.x - (width - dock.restW) / 2
 
         Item {
             anchors.fill: parent
@@ -114,21 +131,16 @@ PanelWindow {
                         id: slot
                         required property var modelData
                         required property int index
-                        readonly property bool magnify: Config.dockMagnify
-                        readonly property int dist: dock.hovered < 0 || !magnify ? 99 : Math.abs(index - dock.hovered)
+                        readonly property real g: dock.grow(index)
                         readonly property bool running: modelData.windows.length > 0
                         readonly property bool isActive: running && !!Bridge.active && modelData.windows.some(w => w.id === Bridge.active.id)
                         readonly property string label: modelData.entry ? modelData.entry.name : (modelData.cls || modelData.key)
                         readonly property string iconSrc: modelData.entry && modelData.entry.icon ? Quickshell.iconPath(modelData.entry.icon, true) : ""
-                        property real s: dist === 0 ? 1.55 : dist === 1 ? 1.25 : 1
-                        property real m: dist === 0 ? 16 : dist === 1 ? 8 : 0
-                        property real lift: dist === 0 ? -4 : dist === 1 ? -2 : 0
-                        Behavior on s { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                        Behavior on m { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                        Behavior on lift { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                        width: dock.tile + 2 * m
+                        readonly property real s: 1 + 0.55 * g
+                        property real lift: -6 * g
+                        width: dock.tile * s
                         height: dock.tile
-                        z: dist === 0 ? 3 : 1
+                        z: g > 0.5 ? 3 : 1
 
                         Rectangle {
                             id: sq
@@ -139,7 +151,7 @@ PanelWindow {
                             border.width: 1; border.color: Qt.rgba(Qt.color(dock.t.acc).r, Qt.color(dock.t.acc).g, Qt.color(dock.t.acc).b, 0.08)
                             transform: [
                                 Scale { origin.x: dock.tile / 2; origin.y: dock.tile; xScale: slot.s; yScale: slot.s },
-                                Translate { y: slot.lift * slot.s }
+                                Translate { y: slot.lift + slot.hop }
                             ]
                             IconImage {
                                 anchors.centerIn: parent
@@ -170,16 +182,13 @@ PanelWindow {
                             hoverEnabled: true
                             acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
-                            onContainsMouseChanged: {
-                                if (containsMouse) { leave.stop(); dock.hovered = slot.index; tipper.show(sq, slot.label, false) }
-                                else { if (dock.hovered === slot.index) hoverOut.restart(); tipper.hide(sq) }
-                            }
+                            onContainsMouseChanged: containsMouse ? tipper.show(sq, slot.label, false) : tipper.hide(sq)
                             onClicked: (ev) => {
                                 tipper.hide(sq)
                                 const it = slot.modelData
                                 if (ev.button === Qt.RightButton) { menu.openFor(sq, it); return }
                                 if (ev.button === Qt.MiddleButton || !slot.running) {
-                                    if (it.entry) { it.entry.execute(); bounce.restart() }
+                                    if (it.entry) { dock.launch(it.entry); bounce.restart() }
                                     return
                                 }
                                 if (it.windows.length === 1) { Bridge.toggle(it.windows[0].id); return }
@@ -189,14 +198,13 @@ PanelWindow {
                             }
                         }
                         // petit rebond quand on lance une appli
+                        property real hop: 0
                         SequentialAnimation { id: bounce
-                            NumberAnimation { target: slot; property: "lift"; to: -16; duration: 150; easing.type: Easing.OutQuad }
-                            NumberAnimation { target: slot; property: "lift"; to: 0; duration: 260; easing.type: Easing.OutBounce } }
+                            NumberAnimation { target: slot; property: "hop"; to: -16; duration: 150; easing.type: Easing.OutQuad }
+                            NumberAnimation { target: slot; property: "hop"; to: 0; duration: 260; easing.type: Easing.OutBounce } }
                     }
                 }
             }
         }
     }
-    Timer { id: hoverOut; interval: 90; onTriggered: dock.hovered = -1 }
-    Timer { id: leave; interval: 450; onTriggered: if (!area.containsMouse) dock.hovered = -1 }
 }
