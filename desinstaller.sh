@@ -11,5 +11,6 @@ rm -rf "$HOME"/.local/share/plasma/desktoptheme/ambiance-*
 rm -rf "$HOME"/.local/share/icons/Ambiance-*
 rm -rf "$HOME"/.local/share/plasma/look-and-feel/com.framana.ambiances.*
 rm -rf "$HOME"/.local/share/plasma/wallpapers/com.framana.ambiances.wallpaper
-rm -rf "$HOME"/.local/share/fonts/ambiances
+rm -rf "$HOME"/.local/share/fonts/ambiances "$HOME"/.local/share/wallpapers/Ambiances
+kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin --delete >/dev/null 2>&1 || true
 echo "OK : Ambiances retiré, Breeze sombre remis."
