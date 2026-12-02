@@ -9,6 +9,15 @@ case "${1:-current}" in
   next) c=$(cur); for i in "${!L[@]}"; do [ "${L[$i]}" = "$c" ] && n=${L[$(( (i+1) % 9 ))]}; done
         "$HOME/.local/share/ambiances/appliquer.sh" "${n:-sakura}" ;;
   current) cur ;;
+  langue) l="${2:-fr}"; [ "$l" = en ] && L=en_US || { l=fr; L=fr; }
+        kwriteconfig6 --file plasma-localerc --group Translations --key LANGUAGE "$L"
+        gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript \
+          "desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; d.writeConfig('Lang', '$l') })" >/dev/null 2>&1 || true
+        if [ "$l" = en ]; then t="Language: English"; b="KDE and your apps switch fully at next login."; act="Log out now"
+        else t="Langue : français"; b="KDE et tes logiciels passent entièrement en français à la prochaine connexion."; act="Se déconnecter maintenant"; fi
+        r=$(notify-send -a Ambiances -i preferences-desktop-locale -A "logout=$act" --wait "$t" "$b" 2>/dev/null || true)
+        [ "$r" = logout ] && gdbus call --session --dest org.kde.LogoutPrompt --object-path /LogoutPrompt --method org.kde.LogoutPrompt.promptLogout >/dev/null 2>&1
+        exit 0 ;;
   default) cat "$HOME/.config/ambiances/default" 2>/dev/null || echo sakura ;;
   *) echo "usage : ambiance set <nom> | next | current"; exit 1 ;;
 esac

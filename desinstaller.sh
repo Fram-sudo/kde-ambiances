@@ -6,6 +6,10 @@ gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --met
 plasma-apply-colorscheme BreezeDark >/dev/null 2>&1 || true
 plasma-apply-desktoptheme default >/dev/null 2>&1 || true
 plasma-apply-cursortheme breeze_cursors >/dev/null 2>&1 || true
+for k in font menuFont toolBarFont smallestReadableFont; do kwriteconfig6 --file kdeglobals --group General --key "$k" --delete; done
+kwriteconfig6 --file kdeglobals --group WM --key activeFont --delete
+kwriteconfig6 --file kwinrc --group Plugins --key mouseclickEnabled --delete
+gdbus call --session --dest org.kde.KWin --object-path /Effects --method org.kde.kwin.Effects.unloadEffect mouseclick >/dev/null 2>&1 || true
 rm -f "$HOME"/.local/share/color-schemes/Ambiance*.colors
 rm -rf "$HOME"/.local/share/plasma/desktoptheme/ambiance-*
 rm -rf "$HOME"/.local/share/icons/Ambiance-*

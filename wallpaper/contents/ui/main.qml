@@ -21,6 +21,7 @@ WallpaperItem {
         t: wp.t
         k: wp.height / 900
         use12h: wp.configuration.Use12h
+        lang: wp.configuration.Lang || "fr"
     }
 
     Halo {
