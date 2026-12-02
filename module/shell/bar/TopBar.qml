@@ -31,7 +31,19 @@ PanelWindow {
     // au déverrouillage, la barre descend en douceur (comme sur la maquette, une seule entrée)
     Behavior on slide { NumberAnimation { duration: Bridge.locked ? 0 : 700; easing.type: Easing.OutCubic } }
 
+    // pastilles gauche et droite : cachées en haut, elles descendent quand la souris touche le bord
+    readonly property bool sideShown: !hidden && (edgeL.hovered || edgeR.hovered || hl.hovered || hr.hovered || trayMenu.visible || ShellState.ccOpen)
+    property bool sideOpen: false
+    onSideShownChanged: if (sideShown) { sideTimer.stop(); sideOpen = true } else sideTimer.restart()
+    Timer { id: sideTimer; interval: 700; onTriggered: bar.sideOpen = bar.sideShown }
+    property real sideOff: sideOpen ? 0 : -62
+    Behavior on sideOff { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+    Item { x: 0; y: 0; width: left.x + left.width + 24; height: 3; HoverHandler { id: edgeL } }
+    Item { x: right.x - 24; y: 0; width: bar.width - x; height: 3; HoverHandler { id: edgeR } }
+
     mask: Region {
+        Region { x: 0; y: 0; width: hidden ? 0 : left.x + left.width + 24; height: 3 }
+        Region { x: right.x - 24; y: 0; width: hidden ? 0 : bar.width - right.x + 24; height: 3 }
         Region { item: hidden ? null : left }
         Region { item: hidden ? null : clock }
         Region { item: hidden ? null : right }
@@ -54,6 +66,8 @@ PanelWindow {
     Pill {
         id: left
         x: 12
+        y: 10 + bar.slide + bar.sideOff
+        HoverHandler { id: hl }
         width: lrow.width + 12
         Row {
             id: lrow
@@ -150,6 +164,8 @@ PanelWindow {
     Pill {
         id: right
         x: bar.width - width - 12
+        y: 10 + bar.slide + bar.sideOff
+        HoverHandler { id: hr }
         width: rrow.width + 16
         Row {
             id: rrow
@@ -201,7 +217,9 @@ PanelWindow {
             }
             Item { width: 4; height: 1 }
             BarButton { icon: "search"; tipper: tipper; tip: Config.tr("Rechercher (Meta+Espace)", "Search (Meta+Space)")
-                onClicked: Quickshell.execDetached(["sh", "-c", "gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.toggleDisplay || krunner"]) }
+                onClicked: Quickshell.execDetached(["sh", "-c", "gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.display || krunner"]) }
+            BarButton { icon: "monitor"; tipper: tipper; tip: Config.tr("Afficher le bureau (re-cliquer pour revenir)", "Show desktop (click again to restore)")
+                onClicked: Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.kglobalaccel", "--object-path", "/component/kwin", "--method", "org.kde.kglobalaccel.Component.invokeShortcut", "Show Desktop"]) }
             BarButton {
                 id: bell
                 icon: Notifs.dnd ? "belloff" : "bell"; tipper: tipper

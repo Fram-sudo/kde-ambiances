@@ -24,5 +24,5 @@ Singleton {
         onFileChanged: reload()
         onLoaded: st.mode = text().trim() || "normal"
     }
-    function setMode(m) { st.mode = m; Quickshell.execDetached(["ambiance-mode", m]) }
+    function setMode(m) { st.mode = m; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/ambiance-mode", m]) }
 }
