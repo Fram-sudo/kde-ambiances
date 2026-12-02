@@ -27,6 +27,6 @@ Singleton {
     // change d'ambiance pour tout le système (couleurs KDE, curseur, fond, verrouillage...)
     function apply(newId) {
         th.id = newId
-        Quickshell.execDetached(["ambiance", "set", newId])
+        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/ambiance", "set", newId])
     }
 }
