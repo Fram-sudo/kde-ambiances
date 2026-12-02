@@ -5,7 +5,7 @@ L=(sakura foret neon encre lofi golden course abysses aurore)
 CUR="$HOME/.config/ambiances/current"
 cur() { cat "$CUR" 2>/dev/null || echo sakura; }
 case "${1:-current}" in
-  set) "$HOME/.local/share/ambiances/appliquer.sh" "${2:?nom de l'ambiance}" ;;
+  set) "$HOME/.local/share/ambiances/appliquer.sh" "${2:?nom de lambiance manquant}" ;;
   next) c=$(cur); for i in "${!L[@]}"; do [ "${L[$i]}" = "$c" ] && n=${L[$(( (i+1) % 9 ))]}; done
         "$HOME/.local/share/ambiances/appliquer.sh" "${n:-sakura}" ;;
   current) cur ;;

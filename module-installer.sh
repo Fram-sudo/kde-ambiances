@@ -46,7 +46,8 @@ kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-cc.de
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-next.desktop --key _launch "Meta+Shift+A"
 kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "org.kde.krunner,/App,org.kde.krunner.App,toggleDisplay"
 kwriteconfig6 --file krunnerrc --group General --key FreeFloating true
-kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.krunner.desktop --key _launch "$(printf 'Meta+Space\tAlt+Space\tAlt+F2\tSearch')"
+kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.krunner.desktop --key _launch "$(printf 'Meta\tMeta+Space\tAlt+Space\tAlt+F2\tSearch')"
+kwriteconfig6 --file kglobalshortcutsrc --group plasmashell --key "activate application launcher" "$(printf 'Alt+F1,Meta\tAlt+F1,Activate Application Launcher')"
 kquitapp6 krunner >/dev/null 2>&1 || true
 gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure >/dev/null 2>&1 || true
 
