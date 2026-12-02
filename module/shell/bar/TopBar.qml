@@ -214,10 +214,7 @@ PanelWindow {
                     onExited: tipper.hide(parent)
                     onClicked: {
                         Config.lang = Config.fr ? "en" : "fr"
-                        const en = !Config.fr
-                        Quickshell.execDetached(["sh", "-c", "kwriteconfig6 --file plasma-localerc --group Translations --key LANGUAGE " + (en ? "en_US" : "fr")
-                            + " && notify-send -a Ambiances -i preferences-desktop-locale \"" + (en ? "Language: English" : "Langue : français")
-                            + "\" \"" + (en ? "Applies to KDE and your apps at next login." : "S'applique à KDE et aux logiciels à la prochaine connexion.") + "\""])
+                        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/ambiance", "langue", Config.fr ? "fr" : "en"])
                     }
                 }
             }

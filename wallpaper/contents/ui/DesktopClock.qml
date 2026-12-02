@@ -6,6 +6,7 @@ Column {
     id: c
     property var t
     property bool use12h: false
+    property string lang: "fr"
     property real k: 1
     property date now: new Date()
     spacing: 6 * k
@@ -33,7 +34,7 @@ Column {
     }
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
-        text: c.now.toLocaleDateString(Qt.locale(), "dddd d MMMM yyyy").replace(/(^|\s)(\S)/g, (a, s, l) => s + l.toUpperCase())
+        text: c.now.toLocaleDateString(Qt.locale(c.lang === "en" ? "en_US" : "fr_FR"), "dddd d MMMM yyyy").replace(/(^|\s)(\S)/g, (a, s, l) => s + l.toUpperCase())
         font.family: c.t.fontBody; font.pixelSize: 21 * c.k
         color: c.t.mu
     }
