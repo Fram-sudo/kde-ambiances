@@ -1,0 +1,13 @@
+[SddmGreeterTheme]
+Name=Ambiances
+Description=Écran de connexion des Ambiances (même style que l'écran de verrouillage)
+Author=Framana
+License=MIT
+Type=sddm-theme
+Version=2.0
+Website=https://github.com/Fram-sudo/kde-ambiances
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=ambiances
+Theme-API=2.0
+QtVersion=6

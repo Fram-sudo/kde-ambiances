@@ -23,7 +23,7 @@ Chaque commande affiche du JSON sur une ligne. Tu peux les lancer à la main pou
   ambiance-helper phone | phone-ring
   ambiance-helper clipboard      historique de Klipper
   ambiance-helper pick           pipette de couleur (copie le code)
-  ambiance-helper ics            événements de l'agenda (adresse iCal dans ~/.config/kde-ambiances/agenda.url)
+  ambiance-helper ics            événements de l'agenda (adresse iCal dans ~/.config/ambiances/agenda.url)
   ambiance-helper sys            noyau, uptime, Plasma
   ambiance-helper ping
   ambiance-helper state          ambiance, mode, réglages et matériel en une fois
@@ -31,10 +31,10 @@ Chaque commande affiche du JSON sur une ligne. Tu peux les lancer à la main pou
   ambiance-helper dnd | dnd-set on|off [minutes] | vpn | vpn-set <nom> on|off | nosleep [on|off]
   ambiance-helper avatar <image> | agenda-url <adresse iCal> | modes-save <json>
 """
-import datetime, glob, json, os, re, shutil, signal, subprocess, sys, urllib.request
+import datetime, glob, json, os, time, re, shutil, signal, subprocess, sys, urllib.request
 
 HOME = os.path.expanduser("~")
-CONF = os.path.join(HOME, ".config/kde-ambiances")
+CONF = os.path.join(HOME, ".config/ambiances")
 
 
 def run(*cmd, timeout=10):
@@ -390,7 +390,7 @@ def ics():
         out({"configured": False, "events": []})
         return
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "kde-ambiances"})
+        req = urllib.request.Request(url, headers={"User-Agent": "ambiances"})
         data = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", "ignore")
     except Exception as e:
         out({"configured": True, "error": str(e), "events": []})
@@ -511,7 +511,7 @@ def nosleep(on=None):
             pass
         os.remove(pidf)
     if on == "on":
-        p = subprocess.Popen(["systemd-inhibit", "--what=idle:sleep", "--who=kde-ambiances", "--why=Veille désactivée", "sleep", "infinity"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        p = subprocess.Popen(["systemd-inhibit", "--what=idle:sleep", "--who=ambiances", "--why=Veille désactivée", "sleep", "infinity"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         os.makedirs(CONF, exist_ok=True)
         open(pidf, "w").write(str(p.pid))
     out({"ok": True})
@@ -526,38 +526,44 @@ def vpn():
     out(cons)
 
 
+DND_F = os.path.join(CONF, "dnd")
+MUTED_F = os.path.join(CONF, "muted-apps.json")
+
+
 def dnd():
-    exe = shutil.which("kreadconfig6") or "kreadconfig5"
-    until = run(exe, "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until")
-    on = False
+    """Ne pas déranger de la coque : fichier ~/.config/ambiances/dnd (ms ; -1 = sans fin ; 0 = non)."""
     try:
-        y, mo, d, h, mi, se = [int(x) for x in until.split(",")[:6]]
-        on = datetime.datetime(y, mo, d, h, mi, se) > datetime.datetime.now()
-    except (ValueError, TypeError):
-        on = False
-    out({"on": on})
+        v = float(open(DND_F).read().strip() or 0)
+    except (OSError, ValueError):
+        v = 0
+    out({"on": v < 0 or v > time.time() * 1000})
 
 
 def dnd_set(on, minutes=None):
-    exe = shutil.which("kwriteconfig6") or "kwriteconfig5"
-    if on == "on":
-        t = datetime.datetime.now() + datetime.timedelta(minutes=int(minutes)) if minutes else datetime.datetime(2100, 1, 1)
-        val = f"{t.year},{t.month},{t.day},{t.hour},{t.minute},{t.second}"
-    else:
-        val = ""
-    run(exe, "--notify", "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until", val)
+    os.makedirs(CONF, exist_ok=True)
+    v = 0 if on != "on" else (-1 if not minutes else int((time.time() + int(minutes) * 60) * 1000))
+    open(DND_F, "w").write(str(v))
     out({"ok": True})
 
 
+def _muted():
+    try:
+        return json.load(open(MUTED_F))
+    except (OSError, ValueError):
+        return []
+
+
 def app_notif(app, on):
-    exe = shutil.which("kwriteconfig6") or "kwriteconfig5"
-    run(exe, "--notify", "--file", "plasmanotifyrc", "--group", "Applications", "--group", app, "--key", "ShowPopups", "true" if on == "on" else "false")
+    m = [x for x in _muted() if x.lower() != app.lower()]
+    if on != "on":
+        m.append(app)
+    os.makedirs(CONF, exist_ok=True)
+    json.dump(m, open(MUTED_F, "w"))
     out({"ok": True})
 
 
 def app_notif_get(app):
-    exe = shutil.which("kreadconfig6") or "kreadconfig5"
-    out({"on": run(exe, "--file", "plasmanotifyrc", "--group", "Applications", "--group", app, "--key", "ShowPopups", "--default", "true") != "false"})
+    out({"on": app.lower() not in [x.lower() for x in _muted()]})
 
 
 

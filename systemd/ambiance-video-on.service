@@ -1,6 +1,0 @@
-[Unit]
-Description=kde-ambiances : mode Vidéo automatique (activation)
-
-[Service]
-Type=oneshot
-ExecStart=%h/.local/bin/ambiance-mode auto video on

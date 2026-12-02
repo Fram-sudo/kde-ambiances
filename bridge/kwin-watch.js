@@ -1,0 +1,58 @@
+// Pont KWin -> coque Ambiances. KWin n'offre pas aux autres programmes la liste des fenêtres :
+// ce script la pousse (en JSON) au service ambiance-bridge sur le bus de session, à chaque changement.
+const BUS = "fr.framana.Ambiances", PATH = "/Bridge", IFACE = "fr.framana.Ambiances.Bridge";
+
+function tracked(w) {
+    return w && w.normalWindow && !w.skipTaskbar && !w.specialWindow && !w.dock && !w.desktopWindow;
+}
+function info(w) {
+    return {
+        id: String(w.internalId),
+        appId: String(w.desktopFileName || ""),
+        cls: String(w.resourceClass || ""),
+        title: String(w.caption || ""),
+        minimized: !!w.minimized,
+        fullScreen: !!w.fullScreen,
+        desktops: w.onAllDesktops ? ["*"] : (w.desktops || []).map(d => String(d.id)),
+        output: w.output ? String(w.output.name) : ""
+    };
+}
+function sendWindows() {
+    const list = [];
+    for (const w of workspace.windowList()) if (tracked(w)) list.push(info(w));
+    callDBus(BUS, PATH, IFACE, "windows", JSON.stringify(list));
+}
+function sendActive() {
+    const w = workspace.activeWindow;
+    callDBus(BUS, PATH, IFACE, "active", JSON.stringify(w && tracked(w) ? info(w) : null));
+}
+function sendDesktops() {
+    const list = workspace.desktops.map(d => ({ id: String(d.id), name: String(d.name) }));
+    callDBus(BUS, PATH, IFACE, "desktops", JSON.stringify({ list: list, current: workspace.currentDesktop ? String(workspace.currentDesktop.id) : "" }));
+}
+
+// regroupe les rafales de changements (une fenêtre qui s'ouvre en émet plusieurs)
+let pending = false;
+let timer = null;
+try {
+    timer = new QTimer();
+    timer.singleShot = true;
+    timer.interval = 40;
+    timer.timeout.connect(() => { pending = false; sendWindows(); sendActive(); });
+} catch (e) { timer = null; }
+function soon() {
+    if (!timer) { sendWindows(); sendActive(); return; }
+    if (!pending) { pending = true; timer.start(); }
+}
+
+function wire(w) {
+    for (const s of ["captionChanged", "minimizedChanged", "fullScreenChanged", "desktopsChanged", "outputChanged", "skipTaskbarChanged"])
+        if (w[s]) w[s].connect(soon);
+}
+workspace.windowAdded.connect(w => { wire(w); soon(); });
+workspace.windowRemoved.connect(soon);
+workspace.windowActivated.connect(soon);
+workspace.currentDesktopChanged.connect(sendDesktops);
+workspace.desktopsChanged.connect(sendDesktops);
+for (const w of workspace.windowList()) wire(w);
+sendWindows(); sendActive(); sendDesktops();

@@ -1,0 +1,13 @@
+post_install() {
+    echo ""
+    echo "  Ambiances est installé. Pour le mettre en place sur ton bureau :"
+    echo "      ambiance setup"
+    echo "  (une photo de ton bureau est faite avant ; « ambiance restore » remet tout)"
+    echo ""
+}
+post_upgrade() {
+    echo "  Ambiances mis à jour. Relance la coque : ambiance shell restart"
+}
+pre_remove() {
+    echo "  Avant de désinstaller, lance « ambiance restore » si tu veux retrouver ton bureau d'avant."
+}

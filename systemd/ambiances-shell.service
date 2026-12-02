@@ -1,0 +1,14 @@
+[Unit]
+Description=Ambiances : barre, dock, centre de contrôle et notifications (Quickshell)
+PartOf=graphical-session.target
+Requires=ambiances-bridge.service
+After=ambiances-bridge.service plasma-plasmashell.service
+ConditionEnvironment=XDG_CURRENT_DESKTOP=KDE
+
+[Service]
+ExecStart=/usr/bin/qs -p /usr/share/ambiances/shell
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

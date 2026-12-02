@@ -1,0 +1,13 @@
+[Unit]
+Description=Ambiances : pont entre KWin et la coque (fenêtres, bureaux, plein écran)
+PartOf=graphical-session.target
+After=plasma-kwin_wayland.service graphical-session.target
+ConditionEnvironment=XDG_CURRENT_DESKTOP=KDE
+
+[Service]
+ExecStart=/usr/bin/ambiance-bridge
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

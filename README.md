@@ -1,208 +1,95 @@
-# kde-ambiances
+# Ambiances
 
-Un rice complet pour **KDE Plasma 6**, pensé pour **CachyOS** (et toute distribution Arch). Neuf ambiances qu'on change en un clic, un centre de contrôle à tuiles, un écran de verrouillage animé, des curseurs assortis et des modes (Jeu, Vidéo, Travail) qui s'activent tout seuls.
+Un thème complet pour KDE Plasma 6 sur CachyOS (et les autres Arch) : 9 ambiances, une barre en trois pastilles, un dock qui grossit au survol, un centre de contrôle, des notifications, un écran de verrouillage et un écran de connexion. Tout change d'un clic, du curseur aux polices.
 
-Développé par **Framana**.
+| Ambiance | Ambiance | Ambiance |
+|---|---|---|
+| Sakura (par défaut) | Forêt | Néon |
+| Encre | Lo-fi | Golden hour |
+| Course de rue | Abysses | Aurore |
 
-![Les 9 ambiances](docs/ambiances.png)
-
-## Ce qu'il y a dedans
-
-| Élément | Ce que ça fait |
-|---|---|
-| 9 ambiances | Sakura, Forêt, Néon, Encre, Lo-fi, Golden hour, Course de rue, Abysses, Aurore. Chacune change les couleurs de KDE, le style Plasma, les curseurs, Konsole, le fond d'écran animé et l'écran de verrouillage. |
-| Fond d'écran animé | Le motif de l'ambiance (pétales, lucioles, pluie, bulles, aurore...), l'heure, la date et un halo dont les barres suivent le son en direct. |
-| Barre du haut | Trois pastilles qui flottent, chacune dans son propre panneau : bureaux virtuels, heure (ouvre le centre de contrôle), musique, Wi-Fi, son, langue, recherche et notifications. Elles restent toujours affichées, les fenêtres agrandies commencent juste en dessous, et la souris passe entre elles. |
-| Dock | Les vraies icônes des applis dans des carrés aux couleurs de l'ambiance, qui grossissent au survol comme sur macOS. Il se cache quand une fenêtre le recouvre. |
-| Centre de contrôle | Un widget dans la barre : l'heure, et au clic une grille de tuiles sur 5 pages (Accueil, Agenda, Audio, Système, Applis). Tuiles déplaçables et redimensionnables, catalogue de 50 tuiles, dispositions liées aux modes, clic droit partout. |
-| Écran de verrouillage | Anneaux animés, cadenas qui s'ouvre, « Bonjour » lettre par lettre. Trois essais ratés, 30 s d'attente. |
-| Curseurs | La flèche, la main, le texte et deux curseurs d'attente animés, à la couleur de chaque ambiance. |
-| Modes | Normal, Jeu, Vidéo, Travail, Custom. Ne pas déranger, dock masqué, profil Performance, lumière douce... Jeu se lance avec GameMode, Vidéo avec un plein écran, Travail en semaine de 9 h à 18 h. |
-| Détection | Au premier lancement, la machine est analysée (processeur, carte graphique, écrans, batterie, capteurs, applis). Les tuiles s'adaptent toutes seules. Un ami peut l'installer sur un portable Intel sans Steam, ça marche aussi. |
-
-![Centre de contrôle](docs/centre-de-controle.png)
-
-## Installation
-
-Il faut KDE Plasma 6. Ouvre un terminal (si tu es sous fish, ça marche tel quel) :
+## Installer
 
 ```bash
 git clone https://github.com/Fram-sudo/kde-ambiances.git
 cd kde-ambiances
-./install.sh --propre
+./install.sh
 ```
 
-`--propre` est l'option conseillée. L'installeur sauvegarde d'abord tes réglages KDE et le contenu de ton Bureau dans `~/.local/share/kde-ambiances-sauvegardes/`, remet les panneaux et les widgets de Plasma à zéro, puis installe tout avec la disposition de la maquette : trois pastilles en haut, le dock en bas. Rien n'est supprimé, tout est mis de côté.
+L'installeur fabrique un vrai paquet Arch et l'installe avec pacman, dépendances comprises (Quickshell, cava...). Puis il lance `ambiance setup`, qui :
 
-Autres façons :
+1. vérifie ta machine (Plasma 6, session Wayland) ;
+2. enlève l'ancienne version `kde-ambiances` si elle est là ;
+3. **prend une photo de ton bureau** (réglages KDE, panneaux, raccourcis, Konsole, GTK, Kvantum, démarrage auto) ;
+4. met de côté ce qui entrerait en conflit : Kvantum, barres de titre Aurorae, autres docks ou barres (Latte, Plank, Waybar...) ;
+5. retire les panneaux KDE et masque les icônes du bureau (tes fichiers ne bougent pas) ;
+6. installe l'écran de verrouillage, les raccourcis, lance la coque ;
+7. propose l'écran de connexion au même style (demande ton mot de passe) ;
+8. applique l'ambiance par défaut.
 
-| Commande | Ce que ça fait |
-|---|---|
-| `./install.sh --panels` | Garde tes réglages, remplace seulement tes panneaux (sauvegardés avant) |
-| `./install.sh` | Ne touche pas à tes panneaux : tu ajoutes les widgets « Centre de contrôle Ambiances » et « Dock Ambiances » toi-même |
-| `./install.sh --no-deps` | N'installe aucun paquet |
+Déconnecte-toi et reconnecte-toi une fois à la fin.
 
-À la fin, déconnecte-toi et reconnecte-toi une fois (curseurs, raccourcis, effets KWin).
-
-Un souci ? Lance `ambiance-doctor` : il vérifie chaque morceau et affiche les erreurs des widgets.
-
-### Ce que l'installeur fait
-
-1. Il installe les paquets utiles avec pacman : `python ddcutil power-profiles-daemon pacman-contrib wl-clipboard upower libnotify qt6-websockets cava`. Il charge le module `i2c-dev` pour régler la luminosité de l'écran en DDC/CI. Sur une carte mère MSI, il propose le pilote `nct6687d-dkms-git` (AUR) pour lire les ventilateurs.
-2. Il copie les scripts dans `~/.local/bin`.
-3. Il télécharge les polices (Google Fonts, licence OFL) dans `~/.local/share/fonts/kde-ambiances`.
-4. Il installe les thèmes, le fond d'écran, le widget, l'écran de verrouillage et les deux effets KWin.
-5. Il met en place les modes automatiques (GameMode, minuteurs systemd), le service audio et les raccourcis.
-6. Il lance la détection, puis applique l'ambiance par défaut (Sakura).
-
-Rien n'est installé en root à part les paquets. Tout le reste est dans ton dossier personnel.
-
-### Optionnel
-
-| Paquet | Pour quoi |
-|---|---|
-| `gamemode` | Le mode Jeu automatique et la tuile GameMode |
-| `obs-cmd` (AUR) | La tuile OBS. Dans OBS : Outils > Paramètres du serveur WebSocket > activer. Si tu mets un mot de passe, configure obs-cmd avec. |
-| `kdeconnect` | La tuile Téléphone |
-| `mangohud` | La tuile MangoHud |
-| `solaar` | Les batteries Logitech les plus anciennes (les récentes passent déjà par UPower) |
-
-## Utilisation
-
-### Changer d'ambiance
-
-Clique sur une pastille en haut du centre de contrôle. Ou dans un terminal :
+## Revenir en arrière
 
 ```bash
-ambiance list           # les 9 ambiances
-ambiance set neon       # applique Néon
-ambiance next           # la suivante (aussi Meta+Maj+A)
-ambiance default foret  # l'ambiance par défaut
+ambiance restore            # remet le bureau de la toute première photo
+sudo pacman -R ambiances    # enlève le paquet
 ```
 
-### Les modes
+`ambiance snapshots` liste les photos, `ambiance restore <nom>` en remet une précise.
 
-Clique sur un mode dans la tuile Modes, ou `ambiance-mode jeu`, `ambiance-mode normal`... `Meta+J` passe au mode suivant. Les effets de chaque mode et les déclenchements automatiques se règlent dans Réglages > Modes du centre de contrôle.
+## Au quotidien
 
-### Raccourcis
-
-| Raccourci | Action |
+| Commande ou raccourci | Effet |
 |---|---|
-| `Meta+C` | Ouvrir ou fermer le centre de contrôle |
-| `Meta+Espace` | Recherche (KRunner) |
-| `Meta+L` | Verrouiller |
-| `Meta+J` | Mode suivant |
-| `Meta+Maj+A` | Ambiance suivante |
+| Meta+C | Centre de contrôle |
+| Meta+Shift+A | Ambiance suivante |
+| `ambiance set neon` | Change d'ambiance |
+| `ambiance default foret` | Ambiance par défaut (et de l'écran de connexion) |
+| `ambiance doctor` | Vérifie chaque pièce et affiche les erreurs |
+| `ambiance shell restart` | Relance la barre et le dock |
 
-Pour les changer : Paramètres système > Raccourcis clavier. Le déverrouillage n'a pas de raccourci, il demande toujours ton mot de passe (ou une empreinte, ou une YubiKey si tu les as configurées dans PAM).
+## Comment c'est fait
 
-### Agenda Google
-
-Dans Google Agenda sur le web : Paramètres > ton agenda > « Adresse secrète au format iCal ». Copie-la et colle-la dans Réglages > Général > Agenda Google. Elle est gardée dans `~/.config/kde-ambiances/agenda.url`, lisible par toi seul.
-
-### Écran de verrouillage
-
-Pour le tester sans rien risquer :
-
-```bash
-/usr/lib/kscreenlocker_greet --testing
-```
-
-Si jamais l'écran de verrouillage plantait, KDE affiche un message et on déverrouille avec `loginctl unlock-session` depuis un autre terminal (Ctrl+Alt+F3). Attention aussi : Arch bloque le compte 10 minutes après 3 mauvais mots de passe (`/etc/security/faillock.conf`). C'est indépendant de l'attente de 30 s de l'écran.
-
-![Écran de verrouillage](docs/verrouillage.png)
-
-## Quel fichier correspond à quoi
-
-```
-kde-ambiances/
-├── install.sh / uninstall.sh        installer et désinstaller
-├── ambiances/ambiances.json         LA source des 9 ambiances (couleurs, polices, motif)
-├── tools/build.py                   régénère les thèmes depuis ambiances.json
-├── bin/
-│   ├── ambiance                     change d'ambiance (couleurs, style, curseurs, Konsole, fond, verrouillage)
-│   ├── ambiance-mode                active un mode et ses effets
-│   ├── ambiance-detect              analyse le matériel → ~/.config/kde-ambiances/hardware.json
-│   ├── ambiance-helper              petites commandes JSON utilisées par le centre de contrôle
-│   ├── ambiance-audio               analyse le son (cava) et l'envoie au halo et au visualiseur
-│   └── ambiance-doctor              vérifie l'installation
-├── themes/                          généré par build.py
-│   ├── color-schemes/               schémas de couleurs KDE
-│   ├── desktoptheme/                styles Plasma : fenêtres du centre de contrôle, infobulles, barres transparentes
-│   ├── cursors/                     curseurs Xcursor (24 à 64 px, attente animée)
-│   └── konsole/                     couleurs du terminal
-├── shared/                          fond animé (Backdrop, Motif, SoftBlob), son en direct (AudioLevels), jetons des ambiances
-├── wallpaper/                       paquet du fond d'écran animé
-├── plasmoid/
-│   ├── com.framana.desktops/        pastille de gauche de la barre (bureaux virtuels)
-│   ├── com.framana.status/          pastille de droite de la barre
-│   ├── com.framana.dock/            le dock (Dock.qml : grossissement, DockMenu.qml : clic droit)
-│   └── com.framana.controlcentre/contents/ui/
-│       ├── main.qml                 le widget : la pastille de l'heure + le centre de contrôle en popup
-│       ├── DesktopsPill.qml         pastille de gauche (copiée dans com.framana.desktops)
-│       ├── StatusPill.qml           pastille de droite (copiée dans com.framana.status)
-│       ├── ControlCentre.qml        en-tête, grille, menus, infobulles
-│       ├── Tiles.js                 catalogue : tailles autorisées, noms, conditions matérielles
-│       ├── Settings.qml             réglages (général, dispositions, raccourcis, modes, détection)
-│       ├── SensorsHub.qml           capteurs KDE (CPU, GPU, RAM, réseau, disques)
-│       ├── tiles/                   une tuile = un fichier
-│       └── components/              boutons, curseurs, interrupteurs, jauges, icônes
-├── lockscreen/                      écran de verrouillage (paquet look-and-feel, partie lockscreen seulement)
-├── kwin/
-│   ├── ambiances-video/             script : mode Vidéo quand une vidéo est en plein écran
-│   └── ambiances-entree/            effet : la barre et le dock arrivent au déverrouillage
-├── systemd/                         unités utilisateur des modes automatiques
-├── layout/panels.js                 disposition de la maquette (avec --propre ou --panels)
-└── tools/tray.py                    allège la zone de notification (icônes des applis seulement)
-```
-
-Tes réglages à toi sont dans `~/.config/kde-ambiances/` : `current` (ambiance), `mode`, `modes.json`, `hardware.json`, `agenda.url`. Les dispositions de tuiles, tâches et notes sont dans la config du widget.
-
-## D'où viennent les données
-
-Rien ne part sur Internet à part la météo (Open-Meteo, sans compte), ton agenda (l'adresse que tu donnes) et ton flux RSS.
-
-| Tuile | Source |
+| Pièce | Rôle |
 |---|---|
-| Lecteur | MPRIS (Spotify, Firefox et Chromium avec Deezer ou YouTube, VLC, mpv...) |
-| Visualiseur, halo, petites barres de la barre du haut | `cava` sur PipeWire, via le service `ambiance-audio` (rien ne sort de ta machine) |
-| Volume par appli, sorties, micro | PipeWire (`pactl`, `wpctl`) et le module son de Plasma pour le vu-mètre du micro |
-| Jauges, graphiques | ksystemstats (capteurs KDE), compatible AMD, NVIDIA et Intel |
-| Températures, ventilateurs | hwmon (`/sys/class/hwmon`), tout ce que le noyau expose |
-| Batteries | UPower |
-| Wi-Fi, VPN | NetworkManager (`nmcli`) |
-| Bluetooth | `bluetoothctl` |
-| Notifications | l'historique des notifications de Plasma |
-| Écran | `ddcutil` (DDC/CI) ou le rétroéclairage du portable |
-| Steam | tes fichiers Steam locaux (jeux installés, dernière partie, jaquettes) |
+| Coque (Quickshell) | La barre, le dock, le centre de contrôle et les notifications. Elle dessine sur la couche « superposée » de Wayland : toujours au-dessus des fenêtres, plein écran compris, sauf pendant un jeu. |
+| `ambiance-bridge` | KWin ne donne pas la liste des fenêtres aux autres programmes. Ce service charge un petit script dans KWin qui la lui envoie, et la transmet à la coque. Il surveille aussi GameMode et le verrouillage. |
+| Plasma | Garde le fond d'écran animé, la recherche (KRunner), le volume à l'écran et l'écran de verrouillage. |
+| `ambiance-audio` | Analyse le son avec cava, pour le halo du fond et le visualiseur. Seulement quand de la musique joue. |
 
-## Modifier une ambiance
+Aucune commande n'est lancée en boucle : la coque lit PipeWire, MPRIS, les applis de fond et les notifications en direct.
 
-Change les couleurs dans `ambiances/ambiances.json`, puis :
+## Les fichiers
 
-```bash
-python3 tools/build.py   # il faut python-pillow et librsvg pour les curseurs
-./install.sh --no-deps
+```
+bin/ambiance            mise en place, restauration, changement d'ambiance, diagnostic
+bin/ambiance-helper     petites commandes du centre de contrôle (processus, réseau, Steam...)
+bin/ambiance-mode       modes Jeu, Vidéo, Travail, Custom
+bin/ambiance-detect     détection du matériel (écrans, capteurs, périphériques)
+bin/ambiance-audio      cava -> fond d'écran et coque
+bridge/                 ambiance-bridge et le script KWin
+shell/                  la coque Quickshell
+  bar/                  les trois pastilles du haut, le menu des applis de fond
+  dock/                 le dock et son menu
+  cc/                   le centre de contrôle (pages, tuiles, réglages)
+  notifs/               les bulles de notification
+  Theme.qml ...         ambiance active, réglages, son, musique, notifications, lien avec KWin
+plasma/wallpaper        fond d'écran animé (motifs, horloge, halo)
+plasma/lockscreen       écran de verrouillage (kscreenlocker)
+sddm/ambiances          écran de connexion (le même, branché sur SDDM)
+data/ambiances.json     les 9 ambiances : couleurs, arrondis, polices, motifs
+tools/build.py          génère couleurs KDE, styles Plasma, curseurs, Konsole dans build/
+systemd/                services de session
+PKGBUILD, install.sh    le paquet et son installeur
 ```
 
 ## Limites connues
 
-- Le changement FR/EN est immédiat dans le centre de contrôle et sur l'écran de verrouillage. Les applis KDE gardent la langue du système.
-- Les événements récurrents de l'agenda ne sont pas encore développés : seule la première occurrence apparaît.
-- Les icônes de fond des applis (Discord, Steam...) s'affichent à droite de la pastille, sans fond. Une petite flèche donne accès à l'historique des notifications de KDE.
-- On ne peut pas encore réordonner le dock en glissant les icônes.
-- La détection du mode Vidéo voit aussi un navigateur passé en plein écran avec F11.
-
-## Désinstaller et revenir en arrière
-
-```bash
-./uninstall.sh                  # remet Breeze, enlève tout
-./uninstall.sh --restaurer      # et remet tout comme avant "install.sh --propre" (réglages, panneaux, Bureau)
-./uninstall.sh --restore-panels # et remet tes panneaux d'avant "install.sh --panels"
-```
-
-Déconnecte-toi et reconnecte-toi ensuite.
+- Il faut une session Wayland.
+- Les icônes des applis viennent de ton thème d'icônes ; elles sont posées dans des carrés aux couleurs de l'ambiance.
+- Les copies de fichiers de Dolphin n'ont plus leur barre de progression dans les notifications (elle reste dans Dolphin).
 
 ## Licence
 
-MIT. Les polices téléchargées sont sous licence SIL Open Font License (Google Fonts).
+MIT. Polices : SIL Open Font License (Google Fonts). Développé par Framana.

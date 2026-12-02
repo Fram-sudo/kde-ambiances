@@ -1,2 +1,5 @@
+pkg/
+src/
+*.pkg.tar.zst
+*.ttf
 __pycache__/
-*.pyc

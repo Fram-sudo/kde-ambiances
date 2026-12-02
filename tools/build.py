@@ -13,7 +13,7 @@ Dépendances pour reconstruire : python3, rsvg-convert (paquet librsvg).
 import json, os, shutil, struct, subprocess, tempfile, math
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = json.load(open(os.path.join(ROOT, "ambiances", "ambiances.json"), encoding="utf-8"))
+DATA = json.load(open(os.path.join(ROOT, "data", "ambiances.json"), encoding="utf-8"))
 AMB = DATA["ambiances"]
 
 
@@ -311,7 +311,7 @@ def plasma_style(a, dt):
 
 
 def main():
-    T = os.path.join(ROOT, "themes")
+    T = os.path.join(ROOT, "build", "themes")
     for sub in ["color-schemes", "desktoptheme", "konsole", "cursors"]:
         shutil.rmtree(os.path.join(T, sub), ignore_errors=True)
         os.makedirs(os.path.join(T, sub))
@@ -330,31 +330,25 @@ def main():
         open(os.path.join(T, "konsole", f"Ambiance{cap}.colorscheme"), "w").write(konsole(a))
         build_cursors(a, os.path.join(T, "cursors"))
         print("ok", a["id"])
-    os.makedirs(os.path.join(ROOT, "shared"), exist_ok=True)
-    js = ".pragma library\n// Généré par tools/build.py depuis ambiances/ambiances.json. Ne pas modifier à la main.\n"
+    js = ".pragma library\n// Généré par tools/build.py depuis data/ambiances.json. Ne pas modifier à la main.\n"
     js += "var defaultId = " + json.dumps(DATA["default"]) + ";\n"
     js += "var list = " + json.dumps(AMB, ensure_ascii=False, indent=1) + ";\n"
     js += "function byId(id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return list[0]; }\n"
-    js += "function indexOf(id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return i; return 0; }\n"
-    open(os.path.join(ROOT, "shared", "Ambiances.js"), "w").write(js)
-    # chaque paquet Plasma reçoit sa copie des fichiers partagés (ils doivent être autonomes)
-    for dst, files in [("wallpaper/com.framana.ambiances.wallpaper/contents/ui", ["Ambiances.js", "Backdrop.qml", "Motif.qml", "SoftBlob.qml", "AudioLevels.qml", "AudioSocket.qml"]),
-                       ("lockscreen/com.framana.ambiances/contents/lockscreen", ["Ambiances.js", "Backdrop.qml", "Motif.qml", "SoftBlob.qml"]),
-                       ("plasmoid/com.framana.controlcentre/contents/ui", ["Ambiances.js", "AudioLevels.qml", "AudioSocket.qml"]),
-                       ("plasmoid/com.framana.dock/contents/ui", ["Ambiances.js"]),
-                       ("plasmoid/com.framana.desktops/contents/ui", ["Ambiances.js", "AmbianceWatch.qml"]),
-                       ("plasmoid/com.framana.status/contents/ui", ["Ambiances.js", "AmbianceWatch.qml", "AudioLevels.qml", "AudioSocket.qml"])]:
+    js += "function indexOf(id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return i; return -1; }\n"
+    # la coque, le fond d'écran et l'écran de verrouillage reçoivent chacun leur copie (paquets autonomes)
+    open(os.path.join(ROOT, "shell", "Ambiances.js"), "w").write(js)
+    SH = os.path.join(ROOT, "plasma", "shared")
+    open(os.path.join(SH, "Ambiances.js"), "w").write(js)
+    for dst, files in [("plasma/wallpaper/contents/ui", ["Ambiances.js", "Backdrop.qml", "Motif.qml", "SoftBlob.qml", "AudioLevels.qml", "AudioSocket.qml"]),
+                       ("plasma/lockscreen/contents/lockscreen", ["Ambiances.js", "Backdrop.qml", "Motif.qml", "SoftBlob.qml"]),
+                       ("sddm/ambiances", ["Ambiances.js", "Backdrop.qml", "Motif.qml", "SoftBlob.qml"])]:
+        os.makedirs(os.path.join(ROOT, dst), exist_ok=True)
         for f in files:
-            shutil.copy(os.path.join(ROOT, "shared", f), os.path.join(ROOT, dst, f))
-    # les pastilles de la barre réutilisent des fichiers du centre de contrôle
-    CC = os.path.join(ROOT, "plasmoid/com.framana.controlcentre/contents/ui")
-    for dst, files in [("plasmoid/com.framana.desktops/contents/ui", ["DesktopsPill.qml", "DesktopsProbe.qml", "Icons.js", "components/Icon.qml"]),
-                       ("plasmoid/com.framana.status/contents/ui", ["StatusPill.qml", "NotifProbe.qml", "MprisMini.qml", "Icons.js", "components/Icon.qml"]),
-                       ("plasmoid/com.framana.dock/contents/ui", ["Icons.js", "components/Icon.qml"])]:
-        for f in files:
-            d = os.path.join(ROOT, dst, f)
-            os.makedirs(os.path.dirname(d), exist_ok=True)
-            shutil.copy(os.path.join(CC, f), d)
+            shutil.copy(os.path.join(SH, f), os.path.join(ROOT, dst, f))
+    for f in ["AudioLevels.qml", "AudioSocket.qml"]:
+        shutil.copy(os.path.join(SH, f), os.path.join(ROOT, "shell", f))
+    # l'écran de connexion réutilise l'écran de verrouillage tel quel
+    shutil.copy(os.path.join(ROOT, "plasma/lockscreen/contents/lockscreen/LockScreen.qml"), os.path.join(ROOT, "sddm/ambiances/LockScreen.qml"))
 
 
 if __name__ == "__main__":
