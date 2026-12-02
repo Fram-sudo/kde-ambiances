@@ -1,0 +1,12 @@
+[Unit]
+Description=Ambiances : détection du matériel (écrans, luminosité, manettes...)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+ExecStart=%h/.local/bin/ambiance-detect
+
+[Install]
+WantedBy=graphical-session.target

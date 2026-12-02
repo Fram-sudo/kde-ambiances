@@ -2,7 +2,7 @@
 # Retire le module (dock, pastilles, centre de contrôle) et remet ta barre des tâches d'avant
 set -uo pipefail
 S="$HOME/.local/share/ambiances"; B="$HOME/.local/bin"; SAVE="$S/sauvegarde"
-systemctl --user disable --now ambiances-shell.service ambiances-bridge.service ambiances-audio.service 2>/dev/null
+systemctl --user disable --now ambiances-shell.service ambiances-bridge.service ambiances-audio.service ambiances-detect.service 2>/dev/null
 rm -f "$HOME"/.config/systemd/user/ambiances-*.service; systemctl --user daemon-reload
 rm -f "$B"/ambiance "$B"/ambiance-{helper,mode,detect,audio,bridge}
 rm -f "$HOME"/.local/share/applications/ambiances-{cc,next}.desktop
