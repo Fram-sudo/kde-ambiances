@@ -41,5 +41,11 @@ Singleton {
         peekIds = ws.map(w => w.id)
         ws.forEach(w => Bridge.minimize(w.id))
     }
+    // une action du centre qui ouvre une fenêtre : on ferme le centre pour qu'elle soit visible
+    readonly property var opensWindow: /systemsettings|kcmshell|kstart|gtk-launch|dolphin|konsole|xdg-open|bluedevil|blueman|plasma-|steam|discord|firefox|spectacle|kate|pavucontrol|nm-connection/
+    function runFromCC(argv) {
+        if (opensWindow.test(argv.join(" "))) ccOpen = false
+        Quickshell.execDetached(argv)
+    }
     function setMode(m) { st.mode = m; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/ambiance-mode", m]) }
 }

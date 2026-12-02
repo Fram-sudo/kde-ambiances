@@ -63,7 +63,7 @@ Item {
                     source: r.art
                     radius: parent.radius
                     // la pochette tourne doucement pendant la lecture, comme un disque
-                    RotationAnimation on rotation { running: r.playing && !r.video && !r.compact; loops: Animation.Infinite; from: cover.rotation; to: cover.rotation + 360; duration: 24000 }
+                    RotationAnimation on rotation { running: r.playing && !r.compact; loops: Animation.Infinite; from: cover.rotation; to: cover.rotation + 360; duration: 24000 }
                 }
                 Icon { anchors.centerIn: parent; name: r.video ? "video" : "music"; size: 22; color: r.cc.t.mu; visible: !cover.ready }
             }
