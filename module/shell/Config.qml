@@ -14,7 +14,10 @@ Singleton {
     property alias launchers: a.launchers
     property alias store: a.store
     property alias dockMagnify: a.dockMagnify
-    readonly property bool fr: (Quickshell.env("LANGUAGE") || Quickshell.env("LANG") || Qt.locale().name || "fr").indexOf("fr") === 0   // la langue du système
+    readonly property bool fr: (a.lang || Quickshell.env("LANGUAGE") || Quickshell.env("LANG") || Qt.locale().name || "fr").indexOf("fr") === 0   // la langue du système
+    onLangChanged: Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
+        "--method", "org.kde.PlasmaShell.evaluateScript",
+        "desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; d.writeConfig('Lang', '" + (lang === "en" ? "en_GB" : lang === "fr" ? "fr_FR" : "") + "') })"])
     function tr(f, e) { return fr ? f : e }
 
     FileView {

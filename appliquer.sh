@@ -16,7 +16,7 @@ gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --met
 desktops().forEach(d => {
   d.wallpaperPlugin = 'com.framana.ambiances.wallpaper';
   d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General'];
-  d.writeConfig('Ambiance', '$a'); d.writeConfig('Lang', '');
+  d.writeConfig('Ambiance', '$a');
 })" >/dev/null & pids+=($!)
 # Police de l'ambiance pour KDE (menus, clic droit, fenêtres) et effet de clic à sa couleur
 declare -A X=([sakura]='#be185d|Quicksand' [foret]='#5fbf8f|Nunito' [neon]='#22d3ee|Chakra Petch' [encre]='#b3261e|Zen Kaku Gothic New' [lofi]='#ffb4a2|Nunito' [golden]='#d9506f|Nunito' [course]='#ff9f1c|Inter' [abysses]='#5eead4|Nunito' [aurore]='#7cf2c4|Outfit')
