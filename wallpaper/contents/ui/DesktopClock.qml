@@ -17,7 +17,7 @@ Column {
             id: big
             textFormat: Text.StyledText
             text: {
-                const h = Qt.formatTime(c.now, c.use12h ? "h" : "HH"), m = Qt.formatTime(c.now, "mm")
+                const H = c.now.getHours(), h = c.use12h ? String((H + 11) % 12 + 1) : Qt.formatTime(c.now, "HH"), m = Qt.formatTime(c.now, "mm")
                 return h + '<font color="' + c.t.acc + '">:</font>' + m
             }
             font.family: c.t.fontDisplay; font.pixelSize: 140 * c.k; font.weight: Font.Bold
@@ -27,7 +27,7 @@ Column {
         Text {
             visible: c.use12h
             anchors.baseline: big.baseline
-            text: Qt.formatTime(c.now, "AP")
+            text: c.now.getHours() < 12 ? "AM" : "PM"
             font.family: c.t.fontDisplay; font.pixelSize: 38 * c.k; font.weight: Font.Bold; color: c.t.acc
         }
     }

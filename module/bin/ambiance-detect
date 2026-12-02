@@ -9,6 +9,7 @@ depuis Réglages > Détection, ou à la main après un changement de matériel.
   ambiance-detect --json     analyse et affiche le JSON
 """
 import glob, json, os, pwd, re, shutil, subprocess, sys
+os.environ["LC_ALL"] = "C.UTF-8"  # sorties des outils non traduites (top, ping...)
 
 HOME = os.path.expanduser("~")
 OUT = os.path.join(HOME, ".config/ambiances/hardware.json")

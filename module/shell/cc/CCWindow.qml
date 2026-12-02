@@ -27,6 +27,15 @@ PanelWindow {
         onClicked: ShellState.ccOpen = false
     }
 
+    // fond flouté et légèrement teinté derrière le centre (flou KWin via ext-background-effect)
+    Rectangle {
+        id: dim
+        anchors.fill: parent
+        color: Qt.rgba(Qt.color(Theme.t.bg).r, Qt.color(Theme.t.bg).g, Qt.color(Theme.t.bg).b, 0.35)
+        opacity: box.opacity
+    }
+    BackgroundEffect.blurRegion: Region { item: win.shown ? dim : null }
+
     Backend { id: be }
 
     Rectangle {

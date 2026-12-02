@@ -32,6 +32,7 @@ Chaque commande affiche du JSON sur une ligne. Tu peux les lancer à la main pou
   ambiance-helper avatar <image> | agenda-url <adresse iCal> | modes-save <json>
 """
 import datetime, glob, json, os, time, re, shutil, signal, subprocess, sys, urllib.request
+os.environ["LC_ALL"] = "C.UTF-8"  # sorties des outils non traduites (top, ping...)
 
 HOME = os.path.expanduser("~")
 CONF = os.path.join(HOME, ".config/ambiances")
