@@ -12,4 +12,10 @@ desktops().forEach(d => {
   d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General'];
   d.writeConfig('Ambiance', '$a');
 })" >/dev/null
+# Écran de verrouillage KDE (natif) avec le fond animé de l'ambiance, sans sa propre horloge
+K=(--file kscreenlockerrc --group Greeter)
+kwriteconfig6 "${K[@]}" --key WallpaperPlugin com.framana.ambiances.wallpaper
+for kv in "Ambiance=$a" ShowClock=false ShowHalo=false Animated=true; do
+  kwriteconfig6 "${K[@]}" --group Wallpaper --group com.framana.ambiances.wallpaper --group General --key "${kv%%=*}" "${kv#*=}"
+done
 echo "Ambiance $n appliquée. Le curseur change complètement après une reconnexion."
