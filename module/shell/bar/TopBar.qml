@@ -219,7 +219,7 @@ PanelWindow {
             BarButton { icon: "search"; tipper: tipper; tip: Config.tr("Rechercher (Meta+Espace)", "Search (Meta+Space)")
                 onClicked: Quickshell.execDetached(["sh", "-c", "gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.display || krunner"]) }
             BarButton { icon: "monitor"; tipper: tipper; tip: Config.tr("Afficher le bureau (re-cliquer pour revenir)", "Show desktop (click again to restore)")
-                onClicked: Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.kglobalaccel", "--object-path", "/component/kwin", "--method", "org.kde.kglobalaccel.Component.invokeShortcut", "Show Desktop"]) }
+                onClicked: ShellState.toggleDesktop() }
             BarButton {
                 id: bell
                 icon: Notifs.dnd ? "belloff" : "bell"; tipper: tipper
