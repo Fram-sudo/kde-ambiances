@@ -47,5 +47,8 @@ Singleton {
         if (opensWindow.test(argv.join(" "))) ccOpen = false
         Quickshell.execDetached(argv)
     }
+    // voile de transition entre deux ambiances
+    property real veil: 0
+    property color veilColor: "black"
     function setMode(m) { st.mode = m; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/ambiance-mode", m]) }
 }

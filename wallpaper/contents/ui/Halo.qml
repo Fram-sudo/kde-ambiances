@@ -7,14 +7,19 @@ Item {
     id: h
     property var t
     property real k: 1
-    property bool playing: probe.item ? probe.item.playing : false
+    readonly property bool mprisPlaying: probe.item ? probe.item.playing : false
+    // le son réel compte aussi : certains lecteurs (onglets du navigateur) annoncent mal leur état
+    property bool soundOn: false
+    readonly property bool playing: mprisPlaying || soundOn
+    Timer { id: soundHold; interval: 2500; onTriggered: h.soundOn = false }
+    Connections { target: audio; function onLevelChanged() { if (audio.level > 0.03) { h.soundOn = true; soundHold.restart() } } }
     readonly property bool live: audio.live && audio.levels.length > 0
     property real beat: 0
     opacity: playing ? 1 : 0
     Behavior on opacity { NumberAnimation { duration: 600 } }
 
     Loader { id: probe; source: "MprisProbe.qml" }   // isolé : si le module MPRIS manque, le halo reste calme
-    AudioLevels { id: audio; enabled: h.visible && h.playing }
+    AudioLevels { id: audio; enabled: h.visible }
 
     // sans le son en direct : battement doux, comme la maquette
     Timer {

@@ -24,9 +24,21 @@ Singleton {
         onLoaded: { const s = text().trim(); if (s && Amb.indexOf(s) >= 0) th.id = s }
     }
 
-    // change d'ambiance pour tout le système (couleurs KDE, curseur, fond, verrouillage...)
+    // change d'ambiance pour tout le système : voile, application en une fois, puis le voile se lève
+    property string pending: ""
     function apply(newId) {
-        th.id = newId
-        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/ambiance", "set", newId])
+        if (applyProc.running || newId === th.id) return
+        th.pending = newId
+        ShellState.veilColor = Amb.byId(newId).bg
+        ShellState.veil = 1
+        startTimer.restart()
     }
+    Timer { id: startTimer; interval: 170; onTriggered: { applyProc.running = true; safety.restart() } }
+    Process {
+        id: applyProc
+        command: [Quickshell.env("HOME") + "/.local/bin/ambiance", "set", th.pending]
+        onExited: { th.id = th.pending; lift.restart() }
+    }
+    Timer { id: lift; interval: 250; onTriggered: { safety.stop(); ShellState.veil = 0 } }
+    Timer { id: safety; interval: 6000; onTriggered: ShellState.veil = 0 }   // jamais d'écran bloqué
 }

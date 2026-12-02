@@ -5,8 +5,11 @@ import "../.."
 Item {
     id: r
     property var cc; property var tile
-    readonly property bool playing: Media.playing
-    AudioLevels { id: audio; enabled: r.cc.expanded && r.playing }
+    property bool soundOn: false
+    readonly property bool playing: Media.playing || soundOn
+    AudioLevels { id: audio; enabled: r.cc.expanded }
+    Timer { id: soundHold; interval: 2500; onTriggered: r.soundOn = false }
+    Connections { target: audio; function onLevelChanged() { if (audio.level > 0.03) { r.soundOn = true; soundHold.restart() } } }
     readonly property bool live: audio.live && audio.levels.length > 0
     readonly property int n: Math.max(8, Math.floor(r.width / 10))
     property int tick: 0
