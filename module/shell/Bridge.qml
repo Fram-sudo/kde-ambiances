@@ -1,0 +1,47 @@
+pragma Singleton
+// Lien avec KWin, via le service ambiance-bridge : fenêtres ouvertes, fenêtre active, bureaux
+// virtuels, jeu en plein écran. Tout arrive par événement, rien n'est interrogé en boucle.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Singleton {
+    id: br
+    property var windows: []
+    property var active: null
+    property var desktops: []
+    property string currentDesktop: ""
+    property bool gameFullscreen: false
+    property bool locked: false
+    readonly property bool connected: sock.connected
+
+    Socket {
+        id: sock
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/ambiances.sock"
+        connected: true
+        parser: SplitParser {
+            onRead: (line) => {
+                let m
+                try { m = JSON.parse(line) } catch (e) { return }
+                if (m.type !== "state") return
+                br.windows = m.windows || []
+                br.active = m.active
+                br.desktops = (m.desktops && m.desktops.list) || []
+                br.currentDesktop = (m.desktops && m.desktops.current) || ""
+                br.gameFullscreen = !!m.gameFullscreen
+                if (br.locked && !m.locked) br.unlocked()
+                br.locked = !!m.locked
+            }
+        }
+        onConnectionStateChanged: if (!connected) retry.restart()
+    }
+    Timer { id: retry; interval: 2000; onTriggered: { sock.connected = false; sock.connected = true } }
+
+    signal unlocked()
+    function send(o) { if (sock.connected) { sock.write(JSON.stringify(o) + "\n"); sock.flush() } }
+    function activate(id) { send({ cmd: "activate", id: id }) }
+    function toggle(id) { send({ cmd: "toggle", id: id }) }
+    function minimize(id) { send({ cmd: "minimize", id: id }) }
+    function close(id) { send({ cmd: "close", id: id }) }
+    function setDesktop(id) { br.currentDesktop = id; send({ cmd: "desktop", id: id }) }
+}

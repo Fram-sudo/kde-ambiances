@@ -1,0 +1,39 @@
+// Bouton à icône seule, infobulle au survol (nom + raccourci), clic droit = menu.
+import QtQuick
+
+Rectangle {
+    id: b
+    property var cc
+    property string icon: "circle"
+    property string tip: ""
+    property bool active: false
+    property bool danger: false
+    property real size: 34
+    property real iconSize: Math.round(size * 0.46)
+    property var menu: null          // function () -> liste d'entrées de menu
+    property color bg: active ? cc.t.acc : cc.t.surf
+    property color fg: active ? cc.t.af : cc.t.tx
+    property bool round: false
+    signal clicked()
+    implicitWidth: size; implicitHeight: size
+    radius: round ? height / 2 : cc.t.radiusTile * 0.7
+    color: danger && ma.containsMouse ? "#ef4444" : bg
+    scale: ma.pressed ? 0.94 : 1
+    Behavior on scale { NumberAnimation { duration: 90 } }
+    Behavior on color { ColorAnimation { duration: 150 } }
+    Rectangle { anchors.fill: parent; radius: parent.radius; color: b.fg; opacity: ma.containsMouse && !b.active ? 0.08 : 0 }
+    Icon { anchors.centerIn: parent; name: b.icon; size: b.iconSize; color: b.danger && ma.containsMouse ? "white" : b.fg }
+    MouseArea {
+        id: ma
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        cursorShape: Qt.PointingHandCursor
+        onEntered: if (b.tip) b.cc.showTip(b, b.tip)
+        onExited: b.cc.hideTip(b)
+        onClicked: (m) => {
+            if (m.button === Qt.RightButton) { if (b.menu) b.cc.openMenu(b.menu(), b, m.x, m.y) }
+            else b.clicked()
+        }
+    }
+}

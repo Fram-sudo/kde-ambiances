@@ -18,4 +18,5 @@ kwriteconfig6 "${K[@]}" --key WallpaperPlugin com.framana.ambiances.wallpaper
 for kv in "Ambiance=$a" ShowClock=false ShowHalo=false Animated=true; do
   kwriteconfig6 "${K[@]}" --group Wallpaper --group com.framana.ambiances.wallpaper --group General --key "${kv%%=*}" "${kv#*=}"
 done
+mkdir -p "$HOME/.config/ambiances"; echo "$a" > "$HOME/.config/ambiances/current"
 echo "Ambiance $n appliquée. Le curseur change complètement après une reconnexion."

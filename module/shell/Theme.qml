@@ -1,0 +1,32 @@
+pragma Singleton
+// Ambiance active : couleurs, arrondis, polices. Suit ~/.config/ambiances/current (écrit par
+// « ambiance set »), donc tout change en même temps : coque, KDE, fond, verrouillage.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "Ambiances.js" as Amb
+
+Singleton {
+    id: th
+    property string id: Amb.defaultId
+    readonly property var list: Amb.list
+    readonly property var t: Amb.byId(id)
+    // la surface des pastilles, rendue opaque (pas de flou derrière une surface au-dessus des fenêtres)
+    readonly property color solid: Qt.tint(t.bg, t.surf)
+    readonly property real accentK: Math.max(0.4, Math.min(1, (Config.accentIntensity || 100) / 100))
+    readonly property color acc: Qt.tint(t.bg, Qt.rgba(Qt.color(t.acc).r, Qt.color(t.acc).g, Qt.color(t.acc).b, accentK))
+
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/ambiances/current"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { const s = text().trim(); if (s && Amb.indexOf(s) >= 0) th.id = s }
+    }
+
+    // change d'ambiance pour tout le système (couleurs KDE, curseur, fond, verrouillage...)
+    function apply(newId) {
+        th.id = newId
+        Quickshell.execDetached(["ambiance", "set", newId])
+    }
+}

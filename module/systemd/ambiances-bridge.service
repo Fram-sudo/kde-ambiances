@@ -1,0 +1,13 @@
+[Unit]
+Description=Ambiances : pont entre KWin et la coque
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+ExecStart=%h/.local/bin/ambiance-bridge
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target
