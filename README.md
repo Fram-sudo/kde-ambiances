@@ -17,11 +17,15 @@ Changer d'ambiance : `./appliquer.sh sakura` (ou foret, neon, encre, lofi, golde
 
 Ouvre Konsole et tape `bash` avant les commandes.
 
+> **Pourquoi `bash` ?** Le terminal de CachyOS utilise **fish** par défaut. C'est un shell avec sa propre syntaxe : certaines commandes écrites pour bash, celui de presque tous les tutos Linux, n'y marchent pas ou se comportent autrement (variables, boucles, `<<`, `VAR=x commande`). Taper `bash` ouvre bash dans la même fenêtre, et toutes les commandes de ce guide marchent telles quelles. `exit` te ramène à fish. Les scripts `.sh` du dépôt, eux, se lancent toujours avec bash, quel que soit ton shell.
+
 ### 0. Filet de sécurité
 
 ```
 sudo snapper -c root create -d "avant test ambiances" --userdata important=yes
 ```
+
+Ce snapshot photographie le système (`/`). Si une installation de paquets casse le démarrage, tu reviens dessus depuis le menu Limine. Il **ne couvre pas ton dossier personnel** (`/home`), où vit le thème : pour le thème, ce sont les scripts de retrait qui servent.
 
 ### 1. Récupérer le dépôt
 
@@ -80,3 +84,18 @@ Pour les problèmes, envoie une photo et la sortie de :
 systemctl --user status ambiances-shell ambiances-bridge --no-pager | tail -20
 journalctl --user -u ambiances-shell -n 30 --no-pager
 ```
+
+## Gérer les snapshots
+
+| Action | Commande |
+|---|---|
+| Voir la liste | `sudo snapper list` |
+| Créer un snapshot à garder | `sudo snapper -c root create -d "description" --userdata important=yes` |
+| Supprimer un snapshot | `sudo snapper delete 12` (son numéro dans la liste) |
+| Supprimer plusieurs | `sudo snapper delete 12-15` |
+| En interface graphique | appli **Btrfs Assistant**, onglet Snapper |
+
+- **Les tiens** (créés à la main) ne sont jamais effacés automatiquement. Garde-en peu : "système propre" (le 7), "logiciels et jeux installés", et "avant test ambiances" le temps des tests. Supprime ce dernier une fois le thème validé.
+- **Les automatiques** de snap-pac (une paire avant/après chaque `pacman`, colonne Nettoyer = number) sont effacés tout seuls quand il y en a trop. Rien à faire.
+- **Revenir à un snapshot** : redémarre, menu Limine > Snapshots > choisis-le. Le PC démarre dessus pour que tu vérifies. Si c'est le bon, Btrfs Assistant > Snapper > sélectionne-le > Restore, puis redémarre.
+
