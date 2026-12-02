@@ -1,0 +1,17 @@
+{
+  "KPlugin": {
+    "Id": "com.framana.ambiances.sakura",
+    "Name": "Ambiance Sakura",
+    "Description": "Thème global Ambiances : Sakura",
+    "Authors": [
+      {
+        "Name": "Framana"
+      }
+    ],
+    "License": "MIT",
+    "Version": "3.0",
+    "Website": "https://github.com/Fram-sudo/kde-ambiances"
+  },
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "X-Plasma-APIVersion": "2"
+}
