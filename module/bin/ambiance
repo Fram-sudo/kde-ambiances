@@ -6,7 +6,8 @@ CUR="$HOME/.config/ambiances/current"
 cur() { cat "$CUR" 2>/dev/null || echo sakura; }
 case "${1:-current}" in
   set) "$HOME/.local/share/ambiances/appliquer.sh" "${2:?nom de lambiance manquant}" ;;
-  next) c=$(cur); for i in "${!L[@]}"; do [ "${L[$i]}" = "$c" ] && n=${L[$(( (i+1) % 9 ))]}; done
+  next) qs -p "$HOME/.local/share/ambiances/shell" ipc call ambiance next >/dev/null 2>&1 && exit 0   # avec le voile de transition
+        c=$(cur); for i in "${!L[@]}"; do [ "${L[$i]}" = "$c" ] && n=${L[$(( (i+1) % 9 ))]}; done
         "$HOME/.local/share/ambiances/appliquer.sh" "${n:-sakura}" ;;
   current) cur ;;
   langue) l="${2:-fr}"; [ "$l" = en ] && L=en_US || { l=fr; L=fr; }
@@ -14,6 +15,7 @@ case "${1:-current}" in
         gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript \
           "desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; d.writeConfig('Lang', '$l') })" >/dev/null 2>&1 || true
         # tout ce qui démarre ensuite prend la nouvelle langue ; on relance le bureau et la coque tout de suite
+        exec >"$HOME/.cache/ambiances/langue.log" 2>&1; set -x
         systemctl --user set-environment LANGUAGE="$L"
         dbus-update-activation-environment --systemd LANGUAGE="$L" 2>/dev/null || true
         kquitapp6 krunner >/dev/null 2>&1 || true

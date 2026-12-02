@@ -15,6 +15,10 @@ echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null; sudo modpro
 # polices des ambiances pour tout le système (écran de connexion compris)
 if [ -d "$HOME/.local/share/fonts/ambiances" ]; then sudo mkdir -p /usr/local/share/fonts/ambiances; sudo cp -f "$HOME"/.local/share/fonts/ambiances/*.ttf /usr/local/share/fonts/ambiances/ 2>/dev/null; sudo fc-cache -f /usr/local/share/fonts/ambiances >/dev/null; fi
 
+# image de l'écran de connexion, mise à jour à chaque changement d'ambiance
+sudo install -d -m 755 /usr/local/share/ambiances
+sudo install -m 644 -o "$USER" "$HOME/.local/share/wallpapers/Ambiances/ambiance-sakura.png" /usr/local/share/ambiances/connexion.png
+
 echo "2/6 Sauvegarde de ta disposition actuelle"
 mkdir -p "$SAVE" "$B" "$U" "$A"
 if [ ! -f "$SAVE/plasma-org.kde.plasma.desktop-appletsrc" ]; then

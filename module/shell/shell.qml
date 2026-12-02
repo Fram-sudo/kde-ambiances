@@ -21,6 +21,7 @@ ShellRoot {
             TopBar { modelData: sc.modelData }
             Dock { modelData: sc.modelData }
             Popups { modelData: sc.modelData }
+            TransitionVeil { modelData: sc.modelData }
         }
     }
     // le centre de contrôle : un seul, sur l'écran principal
@@ -32,6 +33,11 @@ ShellRoot {
         function toggle(): void { ShellState.toggleCC() }
         function open(page: string): void { ShellState.ccPage = page; ShellState.ccOpen = true }
         function close(): void { ShellState.ccOpen = false }
+    }
+    IpcHandler {
+        target: "ambiance"
+        function set(id: string): void { Theme.apply(id) }
+        function next(): void { const l = Theme.list; Theme.apply(l[(l.findIndex(a => a.id === Theme.id) + 1) % l.length].id) }
     }
     IpcHandler {
         target: "dnd"

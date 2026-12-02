@@ -37,7 +37,7 @@ PanelWindow {
         color: Qt.rgba(Qt.color(Theme.t.bg).r, Qt.color(Theme.t.bg).g, Qt.color(Theme.t.bg).b, 0.35)
         opacity: box.opacity
     }
-    BackgroundEffect.blurRegion: Region { item: win.shown ? dim : null }
+    BackgroundEffect.blurRegion: Region { item: win.visible ? dim : null }
 
     Backend { id: be }
 

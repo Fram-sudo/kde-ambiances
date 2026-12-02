@@ -24,7 +24,9 @@ PanelWindow {
     // le centre de contrôle s'ouvre au-dessus de tout : on repasse le dock devant lui
     Connections {
         target: ShellState
-        function onCcOpenChanged() { if (ShellState.ccOpen) { dock.visible = false; Qt.callLater(() => dock.visible = true) } }
+        function onCcOpenChanged() { if (ShellState.ccOpen) { dock.visible = false; remap.restart() } }
+    }
+    Timer { id: remap; interval: 40; onTriggered: dock.visible = true
     }
 
     readonly property var t: Theme.t
