@@ -9,5 +9,6 @@ case "${1:-current}" in
   next) c=$(cur); for i in "${!L[@]}"; do [ "${L[$i]}" = "$c" ] && n=${L[$(( (i+1) % 9 ))]}; done
         "$HOME/.local/share/ambiances/appliquer.sh" "${n:-sakura}" ;;
   current) cur ;;
+  default) cat "$HOME/.config/ambiances/default" 2>/dev/null || echo sakura ;;
   *) echo "usage : ambiance set <nom> | next | current"; exit 1 ;;
 esac

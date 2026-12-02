@@ -212,7 +212,13 @@ PanelWindow {
                     id: lma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onEntered: tipper.show(parent, Config.tr("Langue", "Language"))
                     onExited: tipper.hide(parent)
-                    onClicked: Config.lang = Config.fr ? "en" : "fr"
+                    onClicked: {
+                        Config.lang = Config.fr ? "en" : "fr"
+                        const en = !Config.fr
+                        Quickshell.execDetached(["sh", "-c", "kwriteconfig6 --file plasma-localerc --group Translations --key LANGUAGE " + (en ? "en_US" : "fr")
+                            + " && notify-send -a Ambiances -i preferences-desktop-locale \"" + (en ? "Language: English" : "Langue : français")
+                            + "\" \"" + (en ? "Applies to KDE and your apps at next login." : "S'applique à KDE et aux logiciels à la prochaine connexion.") + "\""])
+                    }
                 }
             }
             Item { width: 4; height: 1 }

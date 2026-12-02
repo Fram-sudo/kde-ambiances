@@ -12,6 +12,7 @@ Chaque mode applique ses effets, réglables dans ~/.config/ambiances/modes.json
 (ou dans Réglages > Modes du centre de contrôle).
 """
 import json, os, shutil, signal, subprocess, sys
+os.environ["LC_ALL"] = "C.UTF-8"  # sorties des outils non traduites (top, ping...)
 
 HOME = os.path.expanduser("~")
 CONF = os.path.join(HOME, ".config/ambiances")
