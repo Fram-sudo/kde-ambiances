@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ambiance-detect : analyse la machine et écrit ~/.config/kde-ambiances/hardware.json.
+"""ambiance-detect : analyse la machine et écrit ~/.config/ambiances/hardware.json.
 
 Le centre de contrôle s'en sert pour savoir quelles tuiles afficher (batterie, ventilateurs,
 écran DDC/CI ou rétroéclairage, Steam, OBS, Discord...). Lancé à l'installation, et relançable
@@ -11,7 +11,7 @@ depuis Réglages > Détection, ou à la main après un changement de matériel.
 import glob, json, os, pwd, re, shutil, subprocess, sys
 
 HOME = os.path.expanduser("~")
-OUT = os.path.join(HOME, ".config/kde-ambiances/hardware.json")
+OUT = os.path.join(HOME, ".config/ambiances/hardware.json")
 
 
 def run(*cmd, timeout=20):

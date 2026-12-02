@@ -1,57 +1,91 @@
 #!/usr/bin/env python3
-"""ambiance : change l'ambiance de tout le bureau d'un coup.
+"""ambiance : le thème Ambiances pour KDE Plasma 6 (CachyOS / Arch).
 
-  ambiance list              liste les ambiances
-  ambiance current           affiche l'ambiance active
-  ambiance set <id>          applique une ambiance (couleurs, style Plasma, curseurs,
-                             Konsole, fond d'écran animé, écran de verrouillage)
-  ambiance next              passe à l'ambiance suivante
-  ambiance default [<id>]    lit ou règle l'ambiance par défaut (appliquée à l'installation)
+  ambiance setup [--sddm]   met le bureau en place (photo de ton bureau d'abord, rien n'est supprimé)
+  ambiance restore [nom]    remet le bureau d'avant (la photo la plus ancienne, ou celle indiquée)
+  ambiance snapshots        liste les photos du bureau
+  ambiance doctor           vérifie chaque pièce et dit ce qui coince
+
+  ambiance list             les 9 ambiances
+  ambiance set <id>         change d'ambiance (couleurs, curseur, polices, fond, verrouillage, coque)
+  ambiance next             ambiance suivante
+  ambiance current          ambiance active
+  ambiance default [id]     ambiance par défaut (aussi celle de l'écran de connexion)
+
+  ambiance cc [page]        ouvre ou ferme le centre de contrôle (raccourci Meta+C)
+  ambiance shell restart    relance la coque
 """
-import json, os, subprocess, sys, shutil
+import datetime, glob, json, os, re, shutil, subprocess, sys, tarfile, time
 
 HOME = os.path.expanduser("~")
-SHARE = os.path.join(HOME, ".local/share/kde-ambiances")
-CONF = os.path.join(HOME, ".config/kde-ambiances")
-DATA = json.load(open(os.path.join(SHARE, "ambiances/ambiances.json"), encoding="utf-8"))
+SHARE = os.environ.get("AMBIANCES_DATA") or next(
+    (p for p in [os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."), "/usr/share/ambiances"]
+     if os.path.exists(os.path.join(p, "data", "ambiances.json")) and os.path.isdir(os.path.join(p, "shell"))), "/usr/share/ambiances")
+SHARE = os.path.realpath(SHARE)
+DATA = json.load(open(os.path.join(SHARE, "data", "ambiances.json"), encoding="utf-8"))
 AMB = {a["id"]: a for a in DATA["ambiances"]}
 ORDER = [a["id"] for a in DATA["ambiances"]]
-LNF_LOCK = os.path.join(HOME, ".local/share/plasma/look-and-feel/com.framana.ambiances/contents/lockscreen")
+CONF = os.path.join(HOME, ".config/ambiances")
+STATE = os.path.join(HOME, ".local/share/ambiances")
+SNAPS = os.path.join(STATE, "snapshots")
+LOG = os.path.join(HOME, ".cache/ambiances/ambiance.log")
+LNF_ID = "com.framana.ambiances"
+LNF_USER = os.path.join(HOME, ".local/share/plasma/look-and-feel", LNF_ID)
+WALL_ID = "com.framana.ambiances.wallpaper"
+SERVICES = ["ambiances-bridge.service", "ambiances-audio.service", "ambiances-shell.service"]
+QS = shutil.which("qs") or shutil.which("quickshell") or "qs"
+
+# fichiers que la photo du bureau garde (tout ce que setup peut toucher)
+SNAP_FILES = [".config/kdeglobals", ".config/kwinrc", ".config/kscreenlockerrc", ".config/plasma-org.kde.plasma.desktop-appletsrc",
+              ".config/plasmashellrc", ".config/kglobalshortcutsrc", ".config/kcminputrc", ".config/konsolerc", ".config/plasmarc",
+              ".config/plasmanotifyrc", ".config/Trolltech.conf", ".config/gtk-3.0/settings.ini", ".config/gtk-4.0/settings.ini",
+              ".config/xsettingsd/xsettingsd.conf", ".config/Kvantum", ".config/autostart", ".local/share/konsole",
+              ".local/share/plasma/look-and-feel/" + LNF_ID]
+# barres et docks d'autres thèmes qui doubleraient les nôtres
+OTHER_DOCKS = re.compile(r"latte|plank|cairo-dock|nwg-dock|nwg-panel|waybar|polybar|tint2|docky|ulauncher-dock|crystal-dock", re.I)
+GREEN, RED, YEL, DIM, END = "\033[32m", "\033[31m", "\033[33m", "\033[2m", "\033[0m"
 
 
-LOG = os.path.join(HOME, ".cache/kde-ambiances/ambiance.log")
-
-
+# ------------------------------------------------------------------ outils
 def log(line):
     try:
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
         with open(LOG, "a", encoding="utf-8") as f:
-            f.write(line.rstrip() + "\n")
+            f.write(time.strftime("%H:%M:%S ") + line.rstrip() + "\n")
     except OSError:
         pass
 
 
-def run(*cmd, quiet=True):
-    """Lance une commande ; sa sortie va dans ~/.cache/kde-ambiances/ambiance.log (lu par ambiance-doctor)."""
+def run(*cmd, check=False, timeout=30):
     try:
-        p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=20)
-        if cmd[0] not in ("gdbus",) or p.returncode:
-            log(f"[{p.returncode}] {' '.join(cmd[:3])} : {p.stdout.strip()[:300]}")
+        p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout)
+        if p.returncode:
+            log(f"[{p.returncode}] {' '.join(cmd[:4])} : {p.stdout.strip()[:300]}")
+        if check and p.returncode:
+            raise RuntimeError(p.stdout.strip())
         return p.stdout
     except (FileNotFoundError, subprocess.TimeoutExpired) as e:
-        log(f"[!] {' '.join(cmd[:3])} : {e}")
+        log(f"[!] {' '.join(cmd[:4])} : {e}")
+        if check:
+            raise RuntimeError(str(e))
         return ""
 
 
-def kwrite(file, group, key, value):
-    exe = shutil.which("kwriteconfig6") or "kwriteconfig5"
-    cmd = [exe, "--file", file]
-    for g in group if isinstance(group, list) else [group]:
-        cmd += ["--group", g]
-    cmd += ["--key", key, str(value)]
-    if exe.endswith("6"):
-        cmd.insert(1, "--notify")
-    run(*cmd)
+def kwrite(f, group, key, val, delete=False):
+    groups = group if isinstance(group, list) else [group]
+    args = ["kwriteconfig6", "--notify", "--file", f]
+    for g in groups:
+        args += ["--group", g]
+    args += ["--key", key] + (["--delete"] if delete else [str(val)])
+    run(*args)
+
+
+def kread(f, group, key, default=""):
+    groups = group if isinstance(group, list) else [group]
+    args = ["kreadconfig6", "--file", f]
+    for g in groups:
+        args += ["--group", g]
+    return run(*(args + ["--key", key, "--default", default])).strip()
 
 
 def plasma_script(js):
@@ -59,13 +93,39 @@ def plasma_script(js):
                "--method", "org.kde.PlasmaShell.evaluateScript", js)
 
 
+def say(m):
+    print(f"\n{GREEN}==>{END} {m}")
+
+
+def ok(m):
+    print(f"  {GREEN}✓{END} {m}")
+
+
+def warn(m):
+    print(f"  {YEL}!{END} {m}")
+
+
+def bad(m):
+    print(f"  {RED}✗{END} {m}")
+
+
 def current():
     try:
-        return open(os.path.join(CONF, "current")).read().strip() or DATA["default"]
-    except FileNotFoundError:
+        v = open(os.path.join(CONF, "current")).read().strip()
+        return v if v in AMB else default_id()
+    except OSError:
+        return default_id()
+
+
+def default_id():
+    try:
+        v = open(os.path.join(CONF, "default")).read().strip()
+        return v if v in AMB else DATA["default"]
+    except OSError:
         return DATA["default"]
 
 
+# ------------------------------------------------------------------ appliquer une ambiance
 def apply(aid, quiet=False):
     if aid not in AMB:
         sys.exit(f"Ambiance inconnue : {aid}. Disponibles : {', '.join(ORDER)}")
@@ -73,67 +133,323 @@ def apply(aid, quiet=False):
     cap = aid.capitalize()
     log(f"--- ambiance {aid}")
     os.makedirs(CONF, exist_ok=True)
+    # la coque suit ce fichier : elle change tout de suite
     open(os.path.join(CONF, "current"), "w").write(aid)
+    # KDE : couleurs (KDE et GTK), style Plasma (recherche, volume à l'écran), curseur
     run("plasma-apply-colorscheme", f"Ambiance{cap}")
     run("plasma-apply-desktoptheme", f"ambiance-{aid}")
     run("plasma-apply-cursortheme", f"Ambiance-{cap}")
-    # au cas où l'outil refuse : on écrit le réglage nous-mêmes (KWin le relit tout de suite)
     kwrite("kcminputrc", "Mouse", "cursorTheme", f"Ambiance-{cap}")
-    # polices de l'ambiance pour tout le système (fenêtres, menus, barres de titre)
+    # polices de l'ambiance pour les fenêtres, les menus et les barres de titre
     body = a["fontBody"]
     for key, size in [("font", 10), ("menuFont", 10), ("toolBarFont", 10), ("smallestReadableFont", 8)]:
         kwrite("kdeglobals", "General", key, f"{body},{size},-1,5,400,0,0,0,0,0,0,0,0,0,0,1")
     kwrite("kdeglobals", "WM", "activeFont", f"{a['fontDisplay']},10,-1,5,700,0,0,0,0,0,0,0,0,0,0,1")
-    run("gdbus", "emit", "--session", "--object-path", "/KGlobalSettings", "--signal", "org.kde.KGlobalSettings.notifyChange", "1", "0")
-    run("gdbus", "emit", "--session", "--object-path", "/KGlobalSettings", "--signal", "org.kde.KGlobalSettings.notifyChange", "5", "0")
-    # Konsole : le profil "Ambiance" suit l'ambiance
+    for change in ("1", "5"):   # polices, curseur : les applis ouvertes se mettent à jour
+        run("gdbus", "emit", "--session", "--object-path", "/KGlobalSettings", "--signal",
+            "org.kde.KGlobalSettings.notifyChange", change, "0")
+    # Konsole : le profil « Ambiance » prend les couleurs
     kprof = os.path.join(HOME, ".local/share/konsole/Ambiance.profile")
     os.makedirs(os.path.dirname(kprof), exist_ok=True)
     open(kprof, "w").write(f"[Appearance]\nColorScheme=Ambiance{cap}\n\n[General]\nName=Ambiance\nParent=FALLBACK/\n")
-    # Effet KWin "Animation du clic" : couleur de l'accent
-    acc = a["acc"].lstrip("#")
-    r, g, b = int(acc[0:2], 16), int(acc[2:4], 16), int(acc[4:6], 16)
-    kwrite("kwinrc", "Effect-mouseclick", "Color1", f"{r},{g},{b}")
-    kwrite("kwinrc", "Effect-mouseclick", "Color2", f"{r},{g},{b}")
-    kwrite("kwinrc", "Effect-mouseclick", "Color3", f"{r},{g},{b}")
-    run("gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/KWin", "--method", "org.kde.KWin.reconfigure")
-    # Écran de verrouillage : lit ce fichier à chaque verrouillage
-    if os.path.isdir(LNF_LOCK):
-        open(os.path.join(LNF_LOCK, "current.js"), "w").write(f'.pragma library\nvar id = "{aid}";\n')
-    # Fond d'écran animé sur tous les bureaux
-    plasma_script(
-        "for (const d of desktops()) {"
-        " d.wallpaperPlugin = 'com.framana.ambiances.wallpaper';"
-        " d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General'];"
-        f" d.writeConfig('Ambiance', '{aid}'); }}")
+    # écran de verrouillage : il lit ce fichier à chaque verrouillage
+    if os.path.isdir(os.path.join(LNF_USER, "contents/lockscreen")):
+        open(os.path.join(LNF_USER, "contents/lockscreen/current.js"), "w").write(f'.pragma library\nvar id = "{aid}";\n')
+    # fond d'écran animé, sur tous les bureaux
+    plasma_script("for (const d of desktops()) { d.wallpaperPlugin = '%s'; d.currentConfigGroup = ['Wallpaper', '%s', 'General'];"
+                  " d.writeConfig('Ambiance', '%s'); }" % (WALL_ID, WALL_ID, aid))
     if not quiet:
         print(f"Ambiance {a['name']} appliquée.")
 
 
+# ------------------------------------------------------------------ photo du bureau
+def snapshot(label="avant-ambiances"):
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    d = os.path.join(SNAPS, f"{stamp}-{label}")
+    os.makedirs(d, exist_ok=True)
+    present = [f for f in SNAP_FILES if os.path.exists(os.path.join(HOME, f))]
+    with tarfile.open(os.path.join(d, "config.tar.gz"), "w:gz") as t:
+        for f in present:
+            t.add(os.path.join(HOME, f), arcname=f)
+    meta = {"date": stamp, "files": present, "absent": [f for f in SNAP_FILES if f not in present],
+            "sddmTheme": sddm_theme(), "disabledAutostart": []}
+    json.dump(meta, open(os.path.join(d, "meta.json"), "w"), indent=1)
+    return d
+
+
+def snapshots():
+    return sorted(glob.glob(os.path.join(SNAPS, "*")))
+
+
+def restore(name=None):
+    snaps = snapshots()
+    if not snaps:
+        sys.exit("Aucune photo du bureau trouvée.")
+    d = next((s for s in snaps if name and os.path.basename(s).startswith(name)), None) if name else snaps[0]
+    if not d:
+        sys.exit(f"Photo introuvable : {name}. « ambiance snapshots » pour la liste.")
+    meta = json.load(open(os.path.join(d, "meta.json")))
+    say(f"Retour au bureau du {meta['date'][:8]} ({os.path.basename(d)})")
+    run("systemctl", "--user", "disable", "--now", *SERVICES)
+    run("systemctl", "--user", "disable", "--now", "ambiances-travail-on.timer", "ambiances-travail-off.timer")
+    ok("Coque Ambiances arrêtée")
+    run("systemctl", "--user", "stop", "plasma-plasmashell")
+    # fichiers que la mise en place a créés : on les enlève avant de remettre ceux d'avant
+    for f in meta.get("absent", []):
+        p = os.path.join(HOME, f)
+        if os.path.isdir(p) and not os.path.islink(p):
+            shutil.rmtree(p, ignore_errors=True)
+        elif os.path.exists(p):
+            os.remove(p)
+    with tarfile.open(os.path.join(d, "config.tar.gz")) as t:
+        t.extractall(HOME, filter="data") if sys.version_info >= (3, 12) else t.extractall(HOME)
+    ok("Réglages KDE remis")
+    run("systemctl", "--user", "start", "plasma-plasmashell")
+    for svc in ["plasma-kglobalaccel.service"]:
+        run("systemctl", "--user", "restart", svc)
+    if meta.get("sddmTheme") is not None and sddm_theme() == "ambiances":
+        set_sddm(meta["sddmTheme"] or "")
+    print("\nDéconnecte-toi et reconnecte-toi pour finir. Le paquet reste installé : « sudo pacman -R ambiances » pour l'enlever.")
+
+
+# ------------------------------------------------------------------ écran de connexion
+def sddm_active():
+    return run("systemctl", "is-enabled", "sddm.service").strip() in ("enabled", "static", "alias")
+
+
+def sddm_theme():
+    for f in sorted(glob.glob("/etc/sddm.conf.d/*.conf")) + ["/etc/sddm.conf"]:
+        try:
+            m = re.search(r"^\s*Current\s*=\s*(\S*)", open(f).read(), re.M)
+            if m:
+                return m.group(1)
+        except OSError:
+            pass
+    return ""
+
+
+def set_sddm(theme, aid=None):
+    """Écrit le thème SDDM (demande ton mot de passe : fichiers système)."""
+    script = "set -e; mkdir -p /etc/sddm.conf.d; "
+    if theme:
+        script += f"printf '[Theme]\\nCurrent={theme}\\n' > /etc/sddm.conf.d/zz-ambiances.conf; "
+    else:
+        script += "rm -f /etc/sddm.conf.d/zz-ambiances.conf; "
+    if aid:
+        script += f"printf 'var id = \"{aid}\";\\n' > /usr/share/sddm/themes/ambiances/current.js; "
+    r = subprocess.run(["sudo", "sh", "-c", script])
+    return r.returncode == 0
+
+
+# ------------------------------------------------------------------ mise en place
+def setup(with_sddm=None):
+    if "KDE" not in os.environ.get("XDG_CURRENT_DESKTOP", ""):
+        sys.exit("Ambiances se met en place depuis une session KDE Plasma.")
+    ver = run("plasmashell", "--version").split()[-1:] or ["0"]
+    if not ver[0].startswith("6"):
+        sys.exit(f"Il faut KDE Plasma 6 (trouvé : {ver[0]}).")
+    if os.environ.get("XDG_SESSION_TYPE") != "wayland":
+        warn("Session X11 : la barre et le dock ont besoin de Wayland. Choisis « Plasma (Wayland) » à la connexion.")
+
+    say("Ancienne version (kde-ambiances)")
+    old = False
+    for pid in ["com.framana.controlcentre", "com.framana.dock", "com.framana.desktops", "com.framana.status"]:
+        if os.path.isdir(os.path.join(HOME, ".local/share/plasma/plasmoids", pid)):
+            run("kpackagetool6", "-t", "Plasma/Applet", "-r", pid)
+            old = True
+    for f in glob.glob(os.path.join(HOME, ".local/bin/ambiance*")):
+        os.remove(f)
+        old = True
+    for f in glob.glob(os.path.join(HOME, ".config/systemd/user/ambiance-*")):
+        run("systemctl", "--user", "disable", "--now", os.path.basename(f))
+        os.remove(f)
+        old = True
+    for pid in ["com.framana.ambiances.wallpaper"]:
+        if os.path.isdir(os.path.join(HOME, ".local/share/plasma/wallpapers", pid)):
+            shutil.rmtree(os.path.join(HOME, ".local/share/plasma/wallpapers", pid), ignore_errors=True)
+    ok("Ancienne version enlevée" if old else "Rien à enlever")
+
+    say("Photo de ton bureau (pour pouvoir tout remettre)")
+    first = not snapshots()
+    d = snapshot("avant-ambiances" if first else "avant-mise-a-jour")
+    ok(f"Sauvegardé dans {d}")
+    meta_f = os.path.join(d, "meta.json")
+    meta = json.load(open(meta_f))
+
+    say("Ce qui pourrait entrer en conflit")
+    found = False
+    style = kread("kdeglobals", "KDE", "widgetStyle")
+    if style.lower() == "kvantum" or style.lower().startswith("kvantum"):
+        kwrite("kdeglobals", "KDE", "widgetStyle", "Breeze")
+        ok("Kvantum remplacé par Breeze (les couleurs de l'ambiance ne passent pas par Kvantum)")
+        found = True
+    deco = kread("kwinrc", "org.kde.kdecoration2", "library")
+    if "aurorae" in deco.lower():
+        kwrite("kwinrc", "org.kde.kdecoration2", "library", "org.kde.breeze")
+        kwrite("kwinrc", "org.kde.kdecoration2", "theme", "Breeze")
+        ok("Barres de titre Aurorae remplacées par Breeze (elles suivront les couleurs)")
+        found = True
+    auto = os.path.join(HOME, ".config/autostart")
+    for f in glob.glob(os.path.join(auto, "*.desktop")):
+        txt = open(f, errors="ignore").read()
+        if OTHER_DOCKS.search(os.path.basename(f)) or OTHER_DOCKS.search(re.search(r"^Exec=(.*)$", txt, re.M).group(1) if re.search(r"^Exec=(.*)$", txt, re.M) else ""):
+            dis = os.path.join(d, "autostart-disabled")
+            os.makedirs(dis, exist_ok=True)
+            shutil.move(f, dis)
+            meta["disabledAutostart"].append(os.path.basename(f))
+            ok(f"Démarrage auto coupé : {os.path.basename(f)} (un autre dock ou une autre barre)")
+            found = True
+    if run("pgrep", "-x", "latte-dock").strip():
+        run("pkill", "-x", "latte-dock")
+    json.dump(meta, open(meta_f, "w"), indent=1)
+    if not found:
+        ok("Rien à signaler")
+
+    say("Bureau KDE : panneaux, icônes du bureau, bureaux virtuels")
+    empty = os.path.join(STATE, "bureau-vide")
+    os.makedirs(empty, exist_ok=True)
+    plasma_script(
+        "for (const p of panels()) p.remove();"
+        "for (const d of desktops()) { d.currentConfigGroup = ['General']; d.writeConfig('url', 'file://%s'); d.reloadConfig(); }" % empty)
+    ok("Panneaux KDE retirés (la barre et le dock de la coque les remplacent)")
+    ok("Icônes du bureau masquées (tes fichiers restent dans ton dossier Bureau)")
+    for _ in range(4):
+        n = run("gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/VirtualDesktopManager", "--method",
+                "org.freedesktop.DBus.Properties.Get", "org.kde.KWin.VirtualDesktopManager", "count")
+        m = re.findall(r"\d+", n)
+        if not m or int(m[-1]) >= 4:
+            break
+        run("gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/VirtualDesktopManager", "--method",
+            "org.kde.KWin.VirtualDesktopManager.createDesktop", m[-1], f"Bureau {int(m[-1]) + 1}")
+    ok("4 bureaux virtuels")
+
+    say("Écran de verrouillage")
+    src = os.path.join(SHARE, "plasma", "lockscreen")
+    shutil.rmtree(LNF_USER, ignore_errors=True)
+    shutil.copytree(src, LNF_USER)
+    kwrite("kscreenlockerrc", "Greeter", "Theme", LNF_ID)
+    ok("En place. Test sans risque : /usr/lib/kscreenlocker_greet --testing")
+
+    say("Raccourcis")
+    apps = os.path.join(HOME, ".local/share/applications")
+    os.makedirs(apps, exist_ok=True)
+    for fid, name, cmd, key in [("ambiances-cc", "Centre de contrôle Ambiances", "ambiance cc", "Meta+C"),
+                                ("ambiances-next", "Ambiance suivante", "ambiance next", "Meta+Shift+A")]:
+        open(os.path.join(apps, fid + ".desktop"), "w").write(
+            f"[Desktop Entry]\nType=Application\nName={name}\nExec={cmd}\nIcon=preferences-desktop-theme\nNoDisplay=true\n"
+            f"X-KDE-Shortcuts={key}\nStartupNotify=false\n")
+        kwrite("kglobalshortcutsrc", ["services", fid + ".desktop"], "_launch", key)
+    run("systemctl", "--user", "restart", "plasma-kglobalaccel.service")
+    ok("Meta+C : centre de contrôle, Meta+Shift+A : ambiance suivante (modifiables dans les réglages KDE)")
+
+    say("Coque (barre, dock, centre de contrôle, notifications)")
+    run("systemctl", "--user", "daemon-reload")
+    run("systemctl", "--user", "enable", "--now", *SERVICES)
+    run("systemctl", "--user", "enable", "--now", "ambiances-travail-on.timer", "ambiances-travail-off.timer")
+    time.sleep(2)
+    if run("systemctl", "--user", "is-active", "ambiances-shell.service").strip() == "active":
+        ok("Coque lancée")
+    else:
+        bad("La coque n'a pas démarré : « ambiance doctor » dira pourquoi")
+    run("ambiance-detect")
+    ok("Matériel détecté")
+
+    if with_sddm is None and sddm_active() and sys.stdin.isatty():
+        r = input("\n  Mettre aussi l'écran de connexion au style des Ambiances ? (mot de passe demandé) [o/N] ").strip().lower()
+        with_sddm = r in ("o", "oui", "y", "yes")
+    if with_sddm:
+        say("Écran de connexion (SDDM)")
+        if not sddm_active():
+            warn("SDDM n'est pas ton gestionnaire de connexion : rien à faire.")
+        elif set_sddm("ambiances", default_id()):
+            ok("Écran de connexion aux couleurs de l'ambiance par défaut")
+        else:
+            warn("Pas fait (mot de passe refusé ?)")
+
+    say("Ambiance par défaut")
+    apply(current() if not first else default_id())
+    print(f"\n{GREEN}Terminé.{END} Déconnecte-toi et reconnecte-toi une fois (curseur, polices, raccourcis).")
+    print("Pour tout remettre comme avant : ambiance restore")
+
+
+# ------------------------------------------------------------------ diagnostic
+def doctor():
+    say("Système")
+    print(f"  Plasma {run('plasmashell', '--version').strip().split()[-1] if run('plasmashell', '--version') else '?'}, "
+          f"session {os.environ.get('XDG_SESSION_TYPE', '?')}, {os.uname().release}")
+    print(f"  Quickshell : {run(QS, '--version').strip() or 'absent'}")
+    say("Services de la coque")
+    for s in SERVICES:
+        st = run("systemctl", "--user", "is-active", s).strip()
+        (ok if st == "active" else bad)(f"{s} : {st}")
+    sock = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "ambiances.sock")
+    (ok if os.path.exists(sock) else bad)("pont KWin (" + ("socket présente" if os.path.exists(sock) else "pas de socket") + ")")
+    say("Thème appliqué")
+    cap = current().capitalize()
+    checks = [("couleurs", kread("kdeglobals", "General", "ColorScheme"), f"Ambiance{cap}"),
+              ("style Plasma", kread("plasmarc", "Theme", "name"), f"ambiance-{current()}"),
+              ("curseur", kread("kcminputrc", "Mouse", "cursorTheme"), f"Ambiance-{cap}"),
+              ("verrouillage", kread("kscreenlockerrc", "Greeter", "Theme"), LNF_ID)]
+    for name, got, want in checks:
+        (ok if got == want else bad)(f"{name} : {got or '(vide)'}" + ("" if got == want else f", attendu {want}"))
+    print(f"  ambiance : {current()}, police : {kread('kdeglobals', 'General', 'font')}")
+    for f in ["Quicksand", "Inter", "Chakra Petch"]:
+        (ok if f.lower() in run("fc-list", ":", "family").lower() else bad)(f"police {f}")
+    (ok if shutil.which("cava") else bad)("cava (halo et visualiseur)")
+    say("Écran de connexion")
+    print(f"  SDDM {'actif' if sddm_active() else 'inactif'}, thème : {sddm_theme() or '(par défaut)'}")
+    say("Erreurs récentes")
+    out = run("journalctl", "--user", "-b", "--no-pager", "-o", "cat", "-n", "400",
+              "-u", "ambiances-shell.service", "-u", "ambiances-bridge.service", "-u", "ambiances-audio.service")
+    lines = [l for l in out.splitlines() if re.search(r"error|warn|fail|cannot|unable|TypeError|ReferenceError", l, re.I)]
+    print("\n".join("  " + l for l in lines[-20:]) or "  aucune")
+    try:
+        print(f"\n{DIM}Dernières actions :{END}")
+        print("".join("  " + l for l in open(LOG).readlines()[-8:]))
+    except OSError:
+        pass
+
+
+# ------------------------------------------------------------------ entrée
 def main():
-    args = sys.argv[1:]
-    if not args or args[0] in ("-h", "--help", "help"):
+    a = sys.argv[1:]
+    if not a or a[0] in ("-h", "--help", "help"):
         print(__doc__)
         return
-    cmd = args[0]
-    if cmd == "list":
+    c = a[0]
+    if c == "list":
         cur = current()
         for i in ORDER:
             print(("* " if i == cur else "  ") + f"{i:9} {AMB[i]['name']}")
-    elif cmd == "current":
+    elif c == "current":
         print(current())
-    elif cmd == "set" and len(args) > 1:
-        apply(args[1])
-    elif cmd == "next":
+    elif c == "set" and len(a) > 1:
+        apply(a[1])
+    elif c == "next":
         apply(ORDER[(ORDER.index(current()) + 1) % len(ORDER)])
-    elif cmd == "default":
-        f = os.path.join(CONF, "default")
-        if len(args) > 1:
-            if args[1] not in AMB:
+    elif c == "default":
+        if len(a) > 1:
+            if a[1] not in AMB:
                 sys.exit("Ambiance inconnue.")
             os.makedirs(CONF, exist_ok=True)
-            open(f, "w").write(args[1])
-        print(open(f).read().strip() if os.path.exists(f) else DATA["default"])
+            open(os.path.join(CONF, "default"), "w").write(a[1])
+            if sddm_theme() == "ambiances" and sys.stdin.isatty():
+                set_sddm("ambiances", a[1])
+        print(default_id())
+    elif c == "cc":
+        args = ["ipc", "call", "cc", "open", a[1]] if len(a) > 1 else ["ipc", "call", "cc", "toggle"]
+        subprocess.run([QS, "-p", os.path.join(SHARE, "shell")] + args)
+    elif c == "shell" and len(a) > 1 and a[1] == "restart":
+        run("systemctl", "--user", "restart", "ambiances-shell.service")
+    elif c == "setup":
+        setup(True if "--sddm" in a else (False if "--no-sddm" in a else None))
+    elif c == "restore":
+        restore(a[1] if len(a) > 1 else None)
+    elif c == "snapshots":
+        for s in snapshots():
+            print(os.path.basename(s))
+    elif c == "doctor":
+        doctor()
     else:
         print(__doc__)
         sys.exit(1)

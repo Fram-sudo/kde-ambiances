@@ -8,13 +8,13 @@
                                      le script KWin et le minuteur Travail)
   ambiance-mode config          affiche le fichier des réglages des modes
 
-Chaque mode applique ses effets, réglables dans ~/.config/kde-ambiances/modes.json
+Chaque mode applique ses effets, réglables dans ~/.config/ambiances/modes.json
 (ou dans Réglages > Modes du centre de contrôle).
 """
 import json, os, shutil, signal, subprocess, sys
 
 HOME = os.path.expanduser("~")
-CONF = os.path.join(HOME, ".config/kde-ambiances")
+CONF = os.path.join(HOME, ".config/ambiances")
 MODES_F = os.path.join(CONF, "modes.json")
 STATE_F = os.path.join(CONF, "mode")
 PREV_F = os.path.join(CONF, "mode.before-auto")
@@ -71,12 +71,13 @@ def plasma_script(js):
 
 def set_dnd(on):
     # Ne pas déranger de Plasma : "jusqu'à" une date lointaine, ou rien
-    kwrite("plasmanotifyrc", ["DoNotDisturb"], "Until", "2100,1,1,0,0,0" if on else "")
+    os.makedirs(CONF, exist_ok=True)
+    open(os.path.join(CONF, "dnd"), "w").write("-1" if on else "0")
 
 
 def set_dock_hidden(on):
-    # Le dock = le panneau du bas. Masqué automatiquement ou toujours visible.
-    plasma_script("for (const p of panels()) { if (p.location === 'bottom') p.hiding = '%s'; }" % ("autohide" if on else "dodgewindows"))
+    # Le dock de la coque se cache déjà sous l'écran ; en jeu plein écran il disparaît tout seul.
+    pass
 
 
 def set_halo(show):
@@ -103,7 +104,7 @@ def set_nosleep(on):
             pass
         os.remove(NOSLEEP_PID)
     if on:
-        p = subprocess.Popen(["systemd-inhibit", "--what=idle:sleep", "--who=kde-ambiances", "--why=Mode actif", "sleep", "infinity"],
+        p = subprocess.Popen(["systemd-inhibit", "--what=idle:sleep", "--who=ambiances", "--why=Mode actif", "sleep", "infinity"],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         open(NOSLEEP_PID, "w").write(str(p.pid))
 
@@ -137,8 +138,17 @@ def set_replay(on):
 
 
 def set_quiet_discord(on):
-    for app in ("discord", "vesktop", "com.discordapp.Discord"):
-        kwrite("plasmanotifyrc", ["Applications", app], "ShowPopups", "false" if on else "true")
+    # bulles de Discord coupées (la coque lit ~/.config/ambiances/muted-apps.json)
+    f = os.path.join(CONF, "muted-apps.json")
+    try:
+        m = json.load(open(f))
+    except (OSError, ValueError):
+        m = []
+    m = [x for x in m if x.lower() not in ("discord", "vesktop")]
+    if on:
+        m += ["Discord", "Vesktop"]
+    os.makedirs(CONF, exist_ok=True)
+    json.dump(m, open(f, "w"))
 
 
 APPLY = {"dnd": set_dnd, "hideDock": set_dock_hidden, "hideHalo": lambda on: set_halo(not on), "perf": set_perf,

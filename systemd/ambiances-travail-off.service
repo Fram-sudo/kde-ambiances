@@ -1,0 +1,6 @@
+[Unit]
+Description=Ambiances : mode Travail en semaine (fin)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ambiance-mode auto travail off

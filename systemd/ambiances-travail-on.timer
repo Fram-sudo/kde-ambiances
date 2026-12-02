@@ -1,0 +1,9 @@
+[Unit]
+Description=Ambiances : mode Travail à 9 h en semaine
+
+[Timer]
+OnCalendar=Mon..Fri 09:00
+Persistent=false
+
+[Install]
+WantedBy=timers.target

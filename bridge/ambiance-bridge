@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""ambiance-bridge : fait le lien entre KWin et la coque Ambiances (Quickshell).
+
+KWin ne donne pas la liste des fenêtres aux autres programmes. Ce service :
+  - charge dans KWin un petit script (kwin-watch.js) qui lui envoie, par D-Bus, les fenêtres,
+    la fenêtre active et les bureaux virtuels à chaque changement ;
+  - surveille GameMode, pour cacher la barre et le dock pendant un jeu en plein écran ;
+  - publie tout ça sur une socket Unix ($XDG_RUNTIME_DIR/ambiances.sock), une ligne JSON par
+    message, et reçoit les ordres de la coque (activer, réduire, fermer, changer de bureau).
+Aucune boucle d'attente : tout arrive par événement.
+"""
+import json, os, socket, subprocess, sys, tempfile, threading
+import gi
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib
+
+BUS_NAME = "fr.framana.Ambiances"
+OBJ = "/Bridge"
+IFACE_XML = """
+<node>
+  <interface name="fr.framana.Ambiances.Bridge">
+    <method name="windows"><arg type="s" name="json" direction="in"/></method>
+    <method name="active"><arg type="s" name="json" direction="in"/></method>
+    <method name="desktops"><arg type="s" name="json" direction="in"/></method>
+  </interface>
+</node>"""
+HERE = os.path.dirname(os.path.realpath(__file__))
+WATCH_JS = next((p for p in [os.path.join(HERE, "kwin-watch.js"), "/usr/share/ambiances/bridge/kwin-watch.js"] if os.path.exists(p)), None)
+RUNTIME = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+SOCK = os.path.join(RUNTIME, "ambiances.sock")
+GAME_CLASSES = ("steam_app_", "gamescope", "steam_proton", "lutris-wrapper", "heroic-game", "minecraft")
+
+state = {"windows": [], "active": None, "desktops": {"list": [], "current": ""}, "gamemode": False, "locked": False}
+clients = []
+lock = threading.Lock()
+bus = None
+
+
+def log(*a):
+    print("[ambiance-bridge]", *a, file=sys.stderr, flush=True)
+
+
+# ------------------------------------------------------------------ socket vers la coque
+def game_fullscreen():
+    a = state["active"]
+    if not a or not a.get("fullScreen"):
+        return False
+    cls = (a.get("cls", "") + " " + a.get("appId", "")).lower()
+    return state["gamemode"] or any(c in cls for c in GAME_CLASSES)
+
+
+def snapshot():
+    return {"type": "state", "windows": state["windows"], "active": state["active"], "desktops": state["desktops"],
+            "gameFullscreen": game_fullscreen(), "locked": state["locked"]}
+
+
+video_on = False
+
+
+def check_video():
+    """Vidéo en plein écran (F11 sur YouTube, mpv...) : le mode Vidéo s'active tout seul s'il est
+    réglé en automatique (ambiance-mode décide), et se coupe à la sortie du plein écran."""
+    global video_on
+    a = state["active"]
+    v = bool(a and a.get("fullScreen")) and not game_fullscreen()
+    if v != video_on:
+        video_on = v
+        subprocess.Popen(["ambiance-mode", "auto", "video", "on" if v else "off"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def broadcast():
+    data = (json.dumps(snapshot(), ensure_ascii=False) + "\n").encode()
+    with lock:
+        for c in list(clients):
+            try:
+                c.sendall(data)
+            except OSError:
+                clients.remove(c)
+
+
+def client_loop(conn):
+    try:
+        conn.sendall((json.dumps(snapshot(), ensure_ascii=False) + "\n").encode())
+        buf = b""
+        while True:
+            chunk = conn.recv(4096)
+            if not chunk:
+                break
+            buf += chunk
+            while b"\n" in buf:
+                line, buf = buf.split(b"\n", 1)
+                try:
+                    cmd = json.loads(line)
+                except ValueError:
+                    continue
+                GLib.idle_add(run_command, cmd)
+    except OSError:
+        pass
+    finally:
+        with lock:
+            if conn in clients:
+                clients.remove(conn)
+        conn.close()
+
+
+def serve():
+    try:
+        os.unlink(SOCK)
+    except FileNotFoundError:
+        pass
+    srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    srv.bind(SOCK)
+    os.chmod(SOCK, 0o600)
+    srv.listen(8)
+    while True:
+        conn, _ = srv.accept()
+        with lock:
+            clients.append(conn)
+        threading.Thread(target=client_loop, args=(conn,), daemon=True).start()
+
+
+# ------------------------------------------------------------------ KWin
+def kwin_call(path, iface, method, args=None, sig=None):
+    return bus.call_sync("org.kde.KWin", path, iface, method, GLib.Variant(sig, args) if sig else None,
+                         None, Gio.DBusCallFlags.NONE, 3000, None)
+
+
+def run_kwin_script(source, label, keep=False):
+    """Charge un script dans KWin et le lance. keep=False : on le décharge aussitôt (ordre ponctuel)."""
+    fd, path = tempfile.mkstemp(prefix=f"ambiances-{label}-", suffix=".js", dir=RUNTIME)
+    with os.fdopen(fd, "w") as f:
+        f.write(source)
+    try:
+        try:
+            kwin_call("/Scripting", "org.kde.kwin.Scripting", "unloadScript", (label,), "(s)")
+        except GLib.Error:
+            pass
+        sid = kwin_call("/Scripting", "org.kde.kwin.Scripting", "loadScript", (path, label), "(ss)").unpack()[0]
+        if sid < 0:
+            log("KWin a refusé le script", label)
+            return False
+        kwin_call(f"/Scripting/Script{sid}", "org.kde.kwin.Script", "run")
+        if not keep:
+            kwin_call("/Scripting", "org.kde.kwin.Scripting", "unloadScript", (label,), "(s)")
+        return True
+    except GLib.Error as e:
+        log("script KWin", label, e.message)
+        return False
+    finally:
+        if not keep:
+            GLib.timeout_add_seconds(2, lambda: (os.path.exists(path) and os.unlink(path), False)[1])
+
+
+def js(s):
+    return json.dumps(s)
+
+
+def run_command(cmd):
+    c = cmd.get("cmd")
+    wid = cmd.get("id", "")
+    find = f"const w = workspace.windowList().find(x => String(x.internalId) === {js(wid)});"
+    if c == "activate":
+        run_kwin_script(find + " if (w) { w.minimized = false; workspace.activeWindow = w; }", "ambiances-cmd")
+    elif c == "toggle":  # clic sur une icône du dock : active, ou réduit si c'est déjà la fenêtre active
+        run_kwin_script(find + " if (w) { if (workspace.activeWindow === w && !w.minimized) w.minimized = true;"
+                               " else { w.minimized = false; workspace.activeWindow = w; } }", "ambiances-cmd")
+    elif c == "minimize":
+        run_kwin_script(find + " if (w) w.minimized = true;", "ambiances-cmd")
+    elif c == "close":
+        run_kwin_script(find + " if (w) w.closeWindow();", "ambiances-cmd")
+    elif c == "desktop":
+        run_kwin_script(f"const d = workspace.desktops.find(x => String(x.id) === {js(wid)}); if (d) workspace.currentDesktop = d;",
+                        "ambiances-cmd")
+    elif c == "addDesktop":
+        run_kwin_script("workspace.createDesktop(workspace.desktops.length, 'Bureau ' + (workspace.desktops.length + 1));", "ambiances-cmd")
+    elif c == "resync":
+        load_watcher()
+    return False
+
+
+def load_watcher():
+    if not WATCH_JS:
+        log("kwin-watch.js introuvable")
+        return
+    run_kwin_script(open(WATCH_JS, encoding="utf-8").read(), "ambiances-watch", keep=True)
+
+
+# ------------------------------------------------------------------ D-Bus : ce que KWin nous envoie
+def on_method(conn, sender, path, iface, method, params, invocation):
+    try:
+        data = json.loads(params.unpack()[0])
+    except (ValueError, IndexError):
+        data = None
+    if method == "windows":
+        state["windows"] = data or []
+    elif method == "active":
+        state["active"] = data
+    elif method == "desktops":
+        state["desktops"] = data or {"list": [], "current": ""}
+    invocation.return_value(None)
+    if method == "active":
+        check_video()
+    broadcast()
+
+
+def watch_gamemode():
+    def update(*_):
+        try:
+            v = bus.call_sync("com.feralinteractive.GameMode", "/com/feralinteractive/GameMode",
+                              "org.freedesktop.DBus.Properties", "Get",
+                              GLib.Variant("(ss)", ("com.feralinteractive.GameMode", "ClientCount")),
+                              None, Gio.DBusCallFlags.NONE, 1000, None).unpack()[0]
+            on = int(v) > 0
+        except GLib.Error:
+            on = False
+        if on != state["gamemode"]:
+            state["gamemode"] = on
+            broadcast()
+    bus.signal_subscribe("com.feralinteractive.GameMode", "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                         "/com/feralinteractive/GameMode", None, Gio.DBusSignalFlags.NONE, update)
+    update()
+
+
+def watch_lock():
+    """Verrouillage de l'écran : la coque fait entrer la barre et le dock au déverrouillage."""
+    def changed(conn, sender, path, iface, signal, params):
+        state["locked"] = bool(params.unpack()[0])
+        broadcast()
+    bus.signal_subscribe(None, "org.freedesktop.ScreenSaver", "ActiveChanged", None, None, Gio.DBusSignalFlags.NONE, changed)
+
+
+def main():
+    global bus
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    node = Gio.DBusNodeInfo.new_for_xml(IFACE_XML)
+    bus.register_object(OBJ, node.interfaces[0], on_method, None, None)
+
+    def acquired(*_):
+        threading.Thread(target=serve, daemon=True).start()
+        load_watcher()
+        watch_gamemode()
+        watch_lock()
+        log("prêt, socket", SOCK)
+
+    def lost(*_):
+        log("un autre ambiance-bridge tourne déjà")
+        loop.quit()
+
+    Gio.bus_own_name_on_connection(bus, BUS_NAME, Gio.BusNameOwnerFlags.NONE, acquired, lost)
+    # si KWin redémarre (mise à jour, plantage), on recharge le script
+    Gio.bus_watch_name_on_connection(bus, "org.kde.KWin", Gio.BusNameWatcherFlags.NONE,
+                                     lambda *_: GLib.timeout_add(1500, lambda: (load_watcher(), False)[1]), None)
+    loop = GLib.MainLoop()
+    try:
+        loop.run()
+    finally:
+        try:
+            kwin_call("/Scripting", "org.kde.kwin.Scripting", "unloadScript", ("ambiances-watch",), "(s)")
+        except Exception:
+            pass
+
+
+if __name__ == "__main__":
+    main()
