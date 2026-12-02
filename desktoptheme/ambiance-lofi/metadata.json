@@ -1,0 +1,17 @@
+{
+  "KPlugin": {
+    "Id": "ambiance-lofi",
+    "Name": "Ambiance Lo-fi",
+    "Description": "Style Plasma de l'ambiance Lo-fi",
+    "Authors": [
+      {
+        "Name": "Framana"
+      }
+    ],
+    "License": "MIT",
+    "Version": "3.0",
+    "Website": "https://github.com/Fram-sudo/kde-ambiances"
+  },
+  "X-Plasma-API": "5.0",
+  "KPackageStructure": "Plasma/Theme"
+}
