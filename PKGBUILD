@@ -46,7 +46,7 @@ package() {
     install -Dm644 "$R"/data/ambiances.json -t "$S/ambiances/data"
     cp -r "$R"/shell "$S/ambiances/shell"
     mkdir -p "$S/ambiances/plasma"
-    cp -r "$R"/plasma/lockscreen "$S/ambiances/plasma/lockscreen"
+    cp -r "$R"/plasma/shell "$S/ambiances/plasma/shell"
 
     # thèmes KDE
     mkdir -p "$S/plasma/wallpapers" "$S/plasma/desktoptheme" "$S/color-schemes" "$S/icons" "$S/konsole" "$S/sddm/themes"

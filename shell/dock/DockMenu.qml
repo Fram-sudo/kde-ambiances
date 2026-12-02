@@ -24,8 +24,8 @@ PopupWindow {
         const name = it.entry ? it.entry.name : (it.cls || it.key)
         e.push({ sec: name })
         if (it.entry) {
-            e.push({ label: Config.tr("Nouvelle fenêtre", "New window"), icon: "window", act: () => it.entry.execute() })
-            for (const a of (it.entry.actions || [])) e.push({ label: a.name, icon: "arrow", act: () => a.execute() })
+            e.push({ label: Config.tr("Nouvelle fenêtre", "New window"), icon: "window", act: () => Quickshell.execDetached(["sh", "-c", 'kstart --application "$1" >/dev/null 2>&1 || gtk-launch "$1"', "sh", it.entry.id]) })
+            for (const a of (it.entry.actions || [])) e.push({ label: a.name, icon: "arrow", act: () => Quickshell.execDetached(["systemd-run", "--user", "--scope", "--quiet", "--"].concat(a.command)) })
         }
         const id = it.entry ? it.entry.id : it.key
         if (it.pinned) e.push({ label: Config.tr("Retirer du dock", "Remove from dock"), icon: "x",
