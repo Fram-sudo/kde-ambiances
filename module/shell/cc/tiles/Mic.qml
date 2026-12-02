@@ -13,7 +13,7 @@ Item {
     function menu() {
         return [{ sec: r.cc.tr("Entrée", "Input") }]
             .concat(r.sources.map(s => ({ label: Audio.label(s), icon: "mic", checked: s === r.src, action: () => Audio.setDefaultSource(s) })))
-            .concat([{ sep: true }, { label: r.cc.tr("Configurer le son…", "Configure audio…"), icon: "gear", action: () => Quickshell.execDetached(["systemsettings", "kcm_pulseaudio"]) }])
+            .concat([{ sep: true }, { label: r.cc.tr("Configurer le son…", "Configure audio…"), icon: "gear", action: () => ShellState.runFromCC(["systemsettings", "kcm_pulseaudio"]) }])
     }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: (m) => r.cc.openMenu(r.menu(), r, m.x, m.y) }
     Item { id: head; visible: !r.compact; width: parent.width; height: visible ? 18 : 0

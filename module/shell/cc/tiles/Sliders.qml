@@ -15,14 +15,18 @@ Column {
     Row {
         width: parent.width; spacing: 10
         Icon { name: Audio.muted ? "volx" : "vol"; size: 16; color: r.cc.t.tx; anchors.verticalCenter: parent.verticalCenter }
-        Slider { cc: r.cc; width: parent.width - 26; value: Audio.volume * 100; anchors.verticalCenter: parent.verticalCenter
+        Slider { cc: r.cc; width: parent.width - 26 - 52; value: Audio.volume * 100; anchors.verticalCenter: parent.verticalCenter
             onMoved: (v) => Audio.setVolume(v / 100) }
+        Label { cc: r.cc; width: 42; horizontalAlignment: Text.AlignRight; bold: true; px: 12; anchors.verticalCenter: parent.verticalCenter
+            text: Math.round(Audio.volume * 100) + " %" }
     }
     Row {
         visible: r.hasBright
         width: parent.width; spacing: 10
         Icon { name: "sun"; size: 16; color: r.cc.t.tx; anchors.verticalCenter: parent.verticalCenter }
-        Slider { cc: r.cc; width: parent.width - 26; value: r.bright; anchors.verticalCenter: parent.verticalCenter
+        Slider { cc: r.cc; width: parent.width - 26 - 52; value: r.bright; anchors.verticalCenter: parent.verticalCenter
             onMoved: (v) => { r.bright = v; brightDebounce.restart() } }
+        Label { cc: r.cc; width: 42; horizontalAlignment: Text.AlignRight; bold: true; px: 12; anchors.verticalCenter: parent.verticalCenter
+            text: Math.round(r.bright) + " %" }
     }
 }

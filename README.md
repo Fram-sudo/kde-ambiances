@@ -50,7 +50,7 @@ Plus tard, pour récupérer une mise à jour : `cd ~/ambiances-v3 && git pull`, 
 
 Écran de connexion (à faire une fois), dans Paramètres système > Écran de connexion, boutons en haut à droite :
 1. **Appliquer la configuration de Plasma...** : copie tes couleurs, ta police et ton curseur sur l'écran de connexion. Confirme avec ton mot de passe.
-2. **Configurer l'apparence** : type de fond = **Image**, puis **Ajouter une image...**, tape Ctrl+L et colle `~/.local/share/wallpapers/Ambiances/`, choisis `ambiance-sakura.jpg`, puis Appliquer.
+2. **Configurer l'apparence** : type de fond = **Image**, puis **Ajouter une image...**, tape Ctrl+L et colle `~/.local/share/wallpapers/Ambiances/`, choisis `ambiance-sakura.png`, puis Appliquer.
 3. Déconnecte-toi pour voir le résultat.
 
 **Valide la base avant de passer au module.**

@@ -33,7 +33,7 @@ ShipporiMincho-Regular.ttf shipporimincho/ShipporiMincho-Regular.ttf
 ShipporiMincho-SemiBold.ttf shipporimincho/ShipporiMincho-SemiBold.ttf
 ShipporiMincho-Bold.ttf shipporimincho/ShipporiMincho-Bold.ttf
 LISTE
-mkdir -p "$HOME/.local/share/wallpapers/Ambiances"; cp -f images/*.jpg "$HOME/.local/share/wallpapers/Ambiances/"
+mkdir -p "$HOME/.local/share/wallpapers/Ambiances"; rm -f "$HOME/.local/share/wallpapers/Ambiances/"*.jpg; cp -f images/*.png "$HOME/.local/share/wallpapers/Ambiances/"
 fc-cache -f "$F" >/dev/null 2>&1 || true
 echo "OK : 9 jeux de couleurs et 9 styles Plasma, 9 curseurs, 9 thèmes globaux et le fond animé installés."
 echo "Ils apparaissent dans Paramètres système > Couleurs et thèmes > Thème global."

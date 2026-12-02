@@ -67,4 +67,5 @@ data = json.load(open("/home/claude/ambiances/data/ambiances.json"))["ambiances"
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
 for a in data:
+    B.SIZES = [24, 30, 32, 36, 40, 48, 56, 64, 72, 96]
     print(B.build_cursors(a, out), len(os.listdir(os.path.join(out, "Ambiance-" + a["id"].capitalize(), "cursors"))))

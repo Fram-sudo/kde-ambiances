@@ -11,7 +11,7 @@ Item {
     function menu() {
         return [{ sec: r.cc.tr("Sortie", "Output") }]
             .concat(r.sinks.map(s => ({ label: Audio.label(s), icon: Audio.deviceIcon(s), checked: s === Audio.sink, action: () => Audio.setDefaultSink(s) })))
-            .concat([{ sep: true }, { label: r.cc.tr("Configurer le son…", "Configure audio…"), icon: "gear", action: () => Quickshell.execDetached(["systemsettings", "kcm_pulseaudio"]) }])
+            .concat([{ sep: true }, { label: r.cc.tr("Configurer le son…", "Configure audio…"), icon: "gear", action: () => ShellState.runFromCC(["systemsettings", "kcm_pulseaudio"]) }])
     }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: (m) => r.cc.openMenu(r.menu(), r, m.x, m.y) }
     Item { id: head; visible: !r.compact; width: parent.width; height: visible ? 18 : 0

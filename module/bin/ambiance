@@ -13,10 +13,15 @@ case "${1:-current}" in
         kwriteconfig6 --file plasma-localerc --group Translations --key LANGUAGE "$L"
         gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript \
           "desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; d.writeConfig('Lang', '$l') })" >/dev/null 2>&1 || true
-        if [ "$l" = en ]; then t="Language: English"; b="KDE and your apps switch fully at next login."; act="Log out now"
-        else t="Langue : français"; b="KDE et tes logiciels passent entièrement en français à la prochaine connexion."; act="Se déconnecter maintenant"; fi
-        r=$(notify-send -a Ambiances -i preferences-desktop-locale -A "logout=$act" --wait "$t" "$b" 2>/dev/null || true)
-        [ "$r" = logout ] && gdbus call --session --dest org.kde.LogoutPrompt --object-path /LogoutPrompt --method org.kde.LogoutPrompt.promptLogout >/dev/null 2>&1
+        # tout ce qui démarre ensuite prend la nouvelle langue ; on relance le bureau et la coque tout de suite
+        systemctl --user set-environment LANGUAGE="$L"
+        dbus-update-activation-environment --systemd LANGUAGE="$L" 2>/dev/null || true
+        kquitapp6 krunner >/dev/null 2>&1 || true
+        systemctl --user restart plasma-plasmashell.service 2>/dev/null || true
+        if [ "$l" = en ]; then t="Language: English"; b="Desktop and new apps are in English. Restart apps that were already open."
+        else t="Langue : français"; b="Le bureau et les nouveaux logiciels sont en français. Relance les logiciels déjà ouverts."; fi
+        notify-send -a Ambiances -i preferences-desktop-locale "$t" "$b" 2>/dev/null || true
+        systemctl --user restart --no-block ambiances-shell.service
         exit 0 ;;
   default) cat "$HOME/.config/ambiances/default" 2>/dev/null || echo sakura ;;
   *) echo "usage : ambiance set <nom> | next | current"; exit 1 ;;

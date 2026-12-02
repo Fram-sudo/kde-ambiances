@@ -19,7 +19,10 @@ PanelWindow {
     // on garde la fenêtre vivante pendant l'animation de fermeture
     readonly property bool shown: ShellState.ccOpen
     visible: shown || closing.running
-    mask: Region { item: win.shown ? catcher : null }
+    // le bas de l'écran reste au dock : il peut sortir et servir pendant que le centre est ouvert
+    mask: Region { item: win.shown ? catcher : null
+        Region { item: dockZone; intersection: Intersection.Subtract } }
+    Item { id: dockZone; anchors.bottom: parent.bottom; width: parent.width; height: 150 }
 
     MouseArea {
         id: catcher

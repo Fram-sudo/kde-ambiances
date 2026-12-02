@@ -30,5 +30,5 @@ Item {
         }
     }
     function run(cmd, cb) { procC.createObject(be, { command: ["sh", "-c", "export PATH=\"$HOME/.local/bin:$PATH\"; " + cmd], cb: cb || null }) }
-    function spawn(cmd) { Quickshell.execDetached(["sh", "-c", "export PATH=\"$HOME/.local/bin:$PATH\"; " + cmd]) }
+    function spawn(cmd) { ShellState.runFromCC(["sh", "-c", "export PATH=\"$HOME/.local/bin:$PATH\"; " + cmd]) }
 }
