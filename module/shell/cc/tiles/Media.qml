@@ -43,42 +43,37 @@ Item {
         Item {
             id: art
             visible: !(r.compact && r.tile.cs < 3)
-            width: r.video ? (r.compact ? 82 : Math.min(150, r.width * 0.38)) : (r.compact ? 46 : Math.min(r.height, 148))
+            width: r.video ? (r.compact ? 82 : Math.min(150, r.width * 0.38)) : (r.compact ? 46 : Math.min(r.height, 120))
             height: r.video ? width * 9 / 16 : width
             anchors.verticalCenter: parent.verticalCenter
-            // couronne de la maquette : 44 barres qui partent du bord de la pochette et dansent avec le son
+            // anneau de barres autour de la pochette : il suit le son en direct (cava)
             Item {
                 id: ring
-                visible: !r.video && !r.compact && r.playing
+                visible: !r.video && !r.compact
                 anchors.fill: parent
-                readonly property int n: 44
-                readonly property real cover: width - 2 * 28
-                readonly property real rad: cover / 2 + 8
-                property real tick: 0
-                Timer { interval: 110; repeat: true; running: r.playing && !audio.live && r.cc.expanded; onTriggered: ring.tick += 1 }
+                readonly property int n: 48
                 Repeater {
                     model: ring.n
                     delegate: Item {
                         required property int index
-                        readonly property real sp: 0.55 + ((index * 37) % 11) / 11      // vitesses différentes, comme les animations CSS
-                        readonly property real ph: ((index * 53) % 17) / 17 * 6.28
-                        readonly property real lv: audio.live ? Math.min(1, (audio.levels[Math.floor(index * audio.levels.length / ring.n)] || 0) * 1.7)
-                                                              : 0.25 + 0.75 * Math.abs(Math.sin(ring.tick * 0.35 * sp + ph))
+                        readonly property real lv: audio.live ? (audio.levels[Math.floor(index * audio.levels.length / ring.n)] || 0)
+                                                               : (r.playing ? 0.15 + 0.15 * Math.sin((ring.phase + index) * 0.7) : 0)
                         width: ring.width; height: ring.height
                         rotation: index * 360 / ring.n
                         Rectangle {
-                            width: 4; radius: 2
-                            height: Math.max(3, 12 * parent.lv)
-                            x: ring.width / 2 - 2
-                            y: ring.height / 2 - ring.rad - height
-                            Behavior on height { NumberAnimation { duration: audio.live ? 60 : 120; easing.type: Easing.OutQuad } }
-                            color: r.cc.t.acc; opacity: 0.85
+                            x: ring.width / 2 - 1.5; y: 0
+                            width: 3; radius: 1.5
+                            height: 3 + 9 * Math.min(1, parent.lv * 1.6)
+                            Behavior on height { NumberAnimation { duration: audio.live ? 70 : 400 } }
+                            color: r.cc.t.acc; opacity: 0.35 + 0.65 * Math.min(1, parent.lv * 1.6)
                         }
                     }
                 }
+                property real phase: 0
+                Timer { interval: 300; repeat: true; running: r.playing && !audio.live && r.cc.expanded; onTriggered: ring.phase += 1 }
             }
             Rectangle {
-                anchors.fill: parent; anchors.margins: (!r.video && !r.compact) ? 28 : 0
+                anchors.fill: parent; anchors.margins: (!r.video && !r.compact) ? 10 : 0
                 radius: r.video || r.compact ? r.cc.t.radiusTile * 0.7 : width / 2
                 color: r.cc.t.tl
                 RoundArt {
@@ -112,7 +107,7 @@ Item {
                         model: 6
                         delegate: Rectangle {
                             required property int index
-                            readonly property real lv: audio.live ? Math.min(1, (audio.levels[index * 4] || 0) * 1.7) : 0.3 + 0.7 * Math.abs(Math.sin(ring.tick * (0.4 + index * 0.13) + index))
+                            readonly property real lv: audio.live ? Math.min(1, (audio.levels[index * 4] || 0) * 1.7) : 0.3 + 0.7 * Math.abs(Math.sin(ring.phase * (0.4 + index * 0.13) + index))
                             width: 3; radius: 1.5; height: Math.max(3, 16 * lv); anchors.bottom: parent.bottom
                             Behavior on height { NumberAnimation { duration: 90 } }
                             color: r.cc.t.acc

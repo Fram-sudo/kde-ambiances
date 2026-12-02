@@ -13,7 +13,10 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
+    // calque « Top » : au-dessus des fenêtres mais SOUS le dock et les pastilles (calque Overlay),
+    // donc le dock passe toujours devant. Au-dessus d'un plein écran (jeu, vidéo), on monte en Overlay.
+    readonly property bool overFullscreen: (Bridge.windows || []).some(w => w.fullScreen && !w.minimized && (Bridge.active === w.id || (Bridge.active && Bridge.active.id === w.id)))
+    WlrLayershell.layer: overFullscreen ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.namespace: "ambiances-cc"
     WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     // on garde la fenêtre vivante pendant l'animation de fermeture
