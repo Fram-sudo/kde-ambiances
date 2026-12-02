@@ -9,6 +9,7 @@ Item {
     readonly property var p: Media.player
     readonly property bool has: !!p
     readonly property bool playing: has && p.isPlaying
+    AudioLevels { id: audio; enabled: r.cc.expanded && r.has && !r.video }
     readonly property string art: has ? String(p.trackArtUrl || "") : ""
     readonly property bool video: /ytimg|youtube|vimeo|twitch/i.test(art) || /mpv|vlc|celluloid|haruna/i.test(has ? (p.identity || "") : "")
     readonly property string source: {
@@ -45,13 +46,31 @@ Item {
             width: r.video ? (r.compact ? 82 : Math.min(150, r.width * 0.38)) : (r.compact ? 46 : Math.min(r.height, 120))
             height: r.video ? width * 9 / 16 : width
             anchors.verticalCenter: parent.verticalCenter
-            Rectangle {   // anneau qui tourne pendant la lecture (musique)
+            // anneau de barres autour de la pochette : il suit le son en direct (cava)
+            Item {
+                id: ring
                 visible: !r.video && !r.compact
-                anchors.fill: parent; radius: width / 2; color: "transparent"
-                border.width: 3; border.color: r.cc.t.acc
-                opacity: 0.6
-                RotationAnimation on rotation { running: r.playing; loops: Animation.Infinite; from: 0; to: 360; duration: 8000 }
-                Rectangle { width: 8; height: 8; radius: 4; color: r.cc.t.acc; x: parent.width / 2 - 4; y: -2 }
+                anchors.fill: parent
+                readonly property int n: 48
+                Repeater {
+                    model: ring.n
+                    delegate: Item {
+                        required property int index
+                        readonly property real lv: audio.live ? (audio.levels[Math.floor(index * audio.levels.length / ring.n)] || 0)
+                                                               : (r.playing ? 0.15 + 0.15 * Math.sin((ring.phase + index) * 0.7) : 0)
+                        width: ring.width; height: ring.height
+                        rotation: index * 360 / ring.n
+                        Rectangle {
+                            x: ring.width / 2 - 1.5; y: 0
+                            width: 3; radius: 1.5
+                            height: 3 + 9 * Math.min(1, parent.lv * 1.6)
+                            Behavior on height { NumberAnimation { duration: audio.live ? 70 : 400 } }
+                            color: r.cc.t.acc; opacity: 0.35 + 0.65 * Math.min(1, parent.lv * 1.6)
+                        }
+                    }
+                }
+                property real phase: 0
+                Timer { interval: 300; repeat: true; running: r.playing && !audio.live && r.cc.expanded; onTriggered: ring.phase += 1 }
             }
             Rectangle {
                 anchors.fill: parent; anchors.margins: (!r.video && !r.compact) ? 10 : 0
