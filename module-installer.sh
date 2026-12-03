@@ -11,7 +11,7 @@ echo "1/6 Paquets nécessaires (snap-pac fait un snapshot automatiquement)"
 sudo pacman -S --needed --noconfirm quickshell cava python-gobject qt6-websockets wl-clipboard libnotify kde-cli-tools ddcutil
 
 # luminosité des écrans externes (DDC/CI)
-echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null; sudo modprobe i2c-dev || true
+echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null; sudo modprobe i2c-dev 2>/dev/null || true   # déjà intégré au noyau, ou chargé au prochain démarrage
 # polices des ambiances pour tout le système (écran de connexion compris)
 if [ -d "$HOME/.local/share/fonts/ambiances" ]; then sudo mkdir -p /usr/local/share/fonts/ambiances; sudo cp -f "$HOME"/.local/share/fonts/ambiances/*.ttf /usr/local/share/fonts/ambiances/ 2>/dev/null; sudo fc-cache -f /usr/local/share/fonts/ambiances >/dev/null; fi
 
@@ -29,7 +29,7 @@ fi
 echo "3/6 Copie des fichiers"
 rm -rf "$S/shell" "$S/bridge"; cp -r module/shell module/bridge "$S/"
 cp -f appliquer.sh "$S/appliquer.sh"
-cp -f module/bin/* "$B/"; ln -sf "$S/bridge/ambiance-bridge" "$B/ambiance-bridge"
+find module/bin -maxdepth 1 -type f -exec cp -f {} "$B/" ;; ln -sf "$S/bridge/ambiance-bridge" "$B/ambiance-bridge"
 chmod +x "$B"/ambiance* "$S/bridge/ambiance-bridge" "$S/appliquer.sh"
 cp -f module/systemd/*.service "$U/"
 [ -f "$HOME/.config/ambiances/current" ] || { mkdir -p "$HOME/.config/ambiances"; echo sakura > "$HOME/.config/ambiances/current"; }
