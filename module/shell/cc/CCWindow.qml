@@ -44,6 +44,10 @@ PanelWindow {
     }
     BackgroundEffect.blurRegion: Region { item: win.alive ? dim : null }
 
+    // Échap ferme le centre, où que soit le focus dans la fenêtre
+    Shortcut { sequences: ["Escape"]; enabled: win.shown; context: Qt.WindowShortcut; onActivated: ShellState.ccOpen = false }
+    Item { focus: win.shown; Keys.onEscapePressed: ShellState.ccOpen = false }
+
     Backend { id: be }
 
     Rectangle {
@@ -72,12 +76,13 @@ PanelWindow {
     Connections {
         target: ShellState
         function onCcOpenChanged() {
-            if (ShellState.ccOpen) { closing.stop(); win.alive = true; opening.restart(); box.forceActiveFocus() }
+            if (ShellState.ccOpen) { closing.stop(); win.alive = true; opening.restart(); focusLater.restart() }
             else { opening.stop(); closing.restart() }
         }
         function onCcPageChanged() { cc.page = ShellState.ccPage; cc.settingsOpen = false; cc.edit = false }
     }
     // ouverture : il descend du haut ; fermeture : il remonte. Une seule animation, sans saut.
+    Timer { id: focusLater; interval: 30; onTriggered: { win.contentItem.forceActiveFocus(); box.forceActiveFocus() } }
     ParallelAnimation { id: opening
         NumberAnimation { target: box; property: "opacity"; to: 1; duration: 220; easing.type: Easing.OutCubic }
         NumberAnimation { target: shift; property: "y"; from: -40; to: 0; duration: 260; easing.type: Easing.OutCubic } }
