@@ -39,6 +39,10 @@ K=(--file kscreenlockerrc --group Greeter)
   kwriteconfig6 "${K[@]}" --group Wallpaper --group org.kde.image --group General --key PreviewImage "file://$img" ) & pids+=($!)
 mkdir -p "$HOME/.config/ambiances"; echo "$a" > "$HOME/.config/ambiances/current"
 wait "${pids[@]}"
+# curseur : KWin le relit tout de suite, et tout ce qui démarre ensuite le reçoit aussi
+systemctl --user set-environment XCURSOR_THEME="Ambiance-$n" 2>/dev/null || true
+dbus-update-activation-environment --systemd XCURSOR_THEME="Ambiance-$n" 2>/dev/null || true
+gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure >/dev/null 2>&1 || true
 # kdeglobals seulement après les outils KDE (ils réécrivent ce fichier en entier)
 kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage "com.framana.ambiances.$a"
 fams=$(fc-list : family 2>/dev/null)
@@ -47,4 +51,4 @@ if [[ "${fams,,}" == *"${police,,}"* ]]; then
   kwriteconfig6 --notify --file kdeglobals --group General --key smallestReadableFont "$police,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
   kwriteconfig6 --notify --file kdeglobals --group WM --key activeFont "$police,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1"
 fi
-echo "Ambiance $n appliquée. Le curseur change complètement après une reconnexion."
+echo "Ambiance $n appliquée."

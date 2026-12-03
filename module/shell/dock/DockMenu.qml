@@ -18,6 +18,16 @@ PopupWindow {
     anchor.gravity: Edges.Top
     anchor.margins.bottom: 10
 
+    signal pickApps()
+    // clic droit sur le dock lui-même (hors icône) : juste « Épingler un logiciel »
+    function openForDock(item) {
+        show(item, [{ sec: "Dock" }, { label: Config.tr("Épingler un logiciel…", "Pin an app…"), icon: "pin", act: () => pm.pickApps() }])
+    }
+    function show(item, e) {
+        entries = e
+        if (visible) { visible = false; Qt.callLater(() => { anchor.item = item; visible = true; pop.restart() }) }
+        else { anchor.item = item; visible = true; pop.restart() }
+    }
     function openFor(item, it) {
         app = it
         const e = []
@@ -36,10 +46,9 @@ PopupWindow {
             e.push({ label: it.windows.length > 1 ? Config.tr("Fermer les " + it.windows.length + " fenêtres", "Close " + it.windows.length + " windows") : Config.tr("Fermer", "Close"),
                      icon: "x", danger: true, act: () => { for (const w of it.windows) Bridge.close(w.id) } })
         }
-        entries = e
-        anchor.item = item
-        visible = true
-        pop.restart()
+        e.push({ sep: true })
+        e.push({ label: Config.tr("Épingler un logiciel…", "Pin an app…"), icon: "plus", act: () => pm.pickApps() })
+        show(item, e)
     }
 
     Rectangle {

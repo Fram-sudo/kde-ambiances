@@ -28,7 +28,7 @@ PanelWindow {
     // grossissement comme sur macOS : chaque icône grandit selon sa distance à la souris,
     // calculée sur la position « au repos » (pas de va-et-vient quand les icônes s'écartent)
     property real mouseX: -1          // position de la souris, repère de la rangée au repos
-    property real hoverK: area.containsMouse && dock.shown && Config.dockMagnify ? 1 : 0
+    property real hoverK: (area.containsMouse || dock.menuOpen) && dock.shown && Config.dockMagnify ? 1 : 0
     Behavior on hoverK { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
     readonly property real restW: items.length * tile + Math.max(0, items.length - 1) * gap
     function grow(i) {
@@ -82,7 +82,8 @@ PanelWindow {
     }
 
     Tip { id: tipper }
-    DockMenu { id: menu; onVisibleChanged: dock.menuOpen = visible }
+    DockMenu { id: menu; onVisibleChanged: dock.menuOpen = visible || picker.visible; onPickApps: picker.openOn(pill) }
+    AppPicker { id: picker; onVisibleChanged: dock.menuOpen = visible || menu.visible }
 
     // bande invisible tout en bas : y toucher fait remonter le dock
     MouseArea {
@@ -102,7 +103,7 @@ PanelWindow {
         height: dock.height
         hoverEnabled: true
         acceptedButtons: Qt.NoButton
-        onPositionChanged: (m) => dock.mouseX = m.x - (width - dock.restW) / 2
+        onPositionChanged: (m) => { if (!dock.menuOpen) dock.mouseX = m.x - (width - dock.restW) / 2 }
 
         Item {
             anchors.fill: parent
@@ -119,6 +120,11 @@ PanelWindow {
                 radius: Math.min(dock.t.radius, height / 2)
                 color: Theme.solid
                 border.width: 0
+            }
+            MouseArea {   // clic droit sur le dock, hors icône
+                anchors.fill: pill
+                acceptedButtons: Qt.RightButton
+                onClicked: menu.openForDock(pill)
             }
             Row {
                 id: row
@@ -183,11 +189,11 @@ PanelWindow {
                             hoverEnabled: true
                             acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
-                            onContainsMouseChanged: containsMouse ? tipper.show(sq, slot.label, false) : tipper.hide(sq)
+                            onContainsMouseChanged: (containsMouse && !dock.menuOpen) ? tipper.show(sq, slot.label, false) : tipper.hide(sq)
                             onClicked: (ev) => {
                                 tipper.hide(sq)
                                 const it = slot.modelData
-                                if (ev.button === Qt.RightButton) { menu.openFor(sq, it); return }
+                                if (ev.button === Qt.RightButton) { tipper.hide(sq); menu.openFor(sq, it); return }
                                 if (ev.button === Qt.MiddleButton || !slot.running) {
                                     if (it.entry) { dock.launch(it.entry); bounce.restart() }
                                     return

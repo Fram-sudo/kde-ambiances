@@ -50,5 +50,9 @@ Singleton {
     // voile de transition entre deux ambiances
     property real veil: 0
     property color veilColor: "black"
+    property color veilAcc: "white"
+    property color veilText: "white"
+    property string veilName: ""
+    property string veilFont: ""
     function setMode(m) { st.mode = m; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/ambiance-mode", m]) }
 }

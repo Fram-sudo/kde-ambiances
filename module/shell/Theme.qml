@@ -31,11 +31,13 @@ Singleton {
     function apply(newId) {
         if (applyProc.running || newId === th.id) return
         th.pending = newId
-        ShellState.veilColor = Amb.byId(newId).bg
+        const nt = Amb.byId(newId)
+        ShellState.veilColor = nt.bg; ShellState.veilAcc = nt.acc; ShellState.veilText = nt.tx
+        ShellState.veilName = nt.name; ShellState.veilFont = nt.fontDisplay
         ShellState.veil = 1
         startTimer.restart()
     }
-    Timer { id: startTimer; interval: 170; onTriggered: { applyProc.running = true; safety.restart() } }
+    Timer { id: startTimer; interval: 330; onTriggered: { applyProc.running = true; safety.restart() } }
     Process {
         id: applyProc
         command: [Quickshell.env("HOME") + "/.local/bin/ambiance", "set", th.pending]
