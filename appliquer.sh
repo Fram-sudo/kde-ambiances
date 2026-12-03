@@ -44,6 +44,5 @@ if [[ "${fams,,}" == *"${police,,}"* ]]; then
   for k in font menuFont toolBarFont; do kwriteconfig6 --notify --file kdeglobals --group General --key "$k" "$police,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; done
   kwriteconfig6 --notify --file kdeglobals --group General --key smallestReadableFont "$police,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
   kwriteconfig6 --notify --file kdeglobals --group WM --key activeFont "$police,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1"
-  dbus-send --session --type=signal /KGlobalSettings org.kde.KGlobalSettings.notifyChange int32:1 int32:0 2>/dev/null || true
 fi
 echo "Ambiance $n appliquée. Le curseur change complètement après une reconnexion."
