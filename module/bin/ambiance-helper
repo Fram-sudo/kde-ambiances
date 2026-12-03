@@ -425,6 +425,68 @@ def ics():
     out({"configured": True, "events": events[:300]})
 
 
+def _fetch(url, timeout=15):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 ambiances"})
+    return urllib.request.urlopen(req, timeout=timeout).read()
+
+
+def agenda_check(url=""):
+    """Vérifie une adresse iCal (ou celle enregistrée) : la télécharge, compte les événements, donne le prochain.
+    Une adresse donnée n'est enregistrée que si elle marche."""
+    saved = read(os.path.join(CONF, "agenda.url")).strip()
+    url = (url or saved).strip()
+    if not url:
+        return out({"ok": False, "configured": False})
+    try:
+        data = _fetch(url).decode("utf-8", "ignore")
+    except Exception as e:
+        return out({"ok": False, "configured": bool(saved), "error": str(e)})
+    if "BEGIN:VCALENDAR" not in data:
+        return out({"ok": False, "configured": bool(saved), "error": "not-ical"})
+    data = re.sub(r"\r?\n[ \t]", "", data)
+    name = (re.search(r"^X-WR-CALNAME:(.*)$", data, re.M) or [None, ""])[1].strip()
+    now = datetime.datetime.now()
+    nxt = None
+    n = 0
+    for block in re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", data, re.S):
+        n += 1
+        m = re.search(r"^DTSTART(?:;[^:\n]*)?:(\d{8})(T(\d{6}))?", block, re.M)
+        if not m:
+            continue
+        try:
+            dt = datetime.datetime.strptime(m.group(1) + (m.group(3) or "000000"), "%Y%m%d%H%M%S")
+        except ValueError:
+            continue
+        if dt >= now and (nxt is None or dt < nxt[0]):
+            t = (re.search(r"^SUMMARY(?:;[^:\n]*)?:(.*)$", block, re.M) or [None, ""])[1].strip().replace("\\,", ",")
+            nxt = (dt, t)
+    if url != saved:
+        os.makedirs(CONF, exist_ok=True)
+        f = os.path.join(CONF, "agenda.url"); open(f, "w").write(url + "\n"); os.chmod(f, 0o600)
+    out({"ok": True, "configured": True, "name": name, "count": n,
+         "next": {"title": nxt[1], "start": nxt[0].isoformat()} if nxt else None})
+
+
+def rss_check(url):
+    """Vérifie un flux RSS/Atom : titre du flux, nombre d'articles, dernier titre."""
+    import xml.etree.ElementTree as ET
+    try:
+        root = ET.fromstring(_fetch(url.strip()))
+    except Exception as e:
+        return out({"ok": False, "error": str(e)})
+    tag = lambda el: el.tag.split("}")[-1]
+    items = [e for e in root.iter() if tag(e) in ("item", "entry")]
+    def text_of(el, name):
+        for c in el:
+            if tag(c) == name and (c.text or "").strip():
+                return c.text.strip()
+        return ""
+    chan = next((e for e in root.iter() if tag(e) == "channel"), root)
+    if not items:
+        return out({"ok": False, "error": "not-feed"})
+    out({"ok": True, "title": text_of(chan, "title"), "count": len(items), "latest": text_of(items[0], "title")})
+
+
 def state():
     def j(p, d):
         try:
@@ -603,7 +665,7 @@ CMDS = {
     "bt-connect": lambda mac: out({"ok": "successful" in run("bluetoothctl", "connect", mac, timeout=20)}),
     "bt-disconnect": lambda mac: out({"ok": "Successful" in run("bluetoothctl", "disconnect", mac, timeout=20)}),
     "profile-set": lambda p: (run("powerprofilesctl", "set", p), out({"ok": True})),
-    "agenda-url": agenda_url, "modes-save": modes_save, "avatar": avatar, "volume": volume, "pa": pa, "nosleep": nosleep, "vpn": vpn,
+    "agenda-url": agenda_url, "agenda-check": agenda_check, "rss-check": rss_check, "modes-save": modes_save, "avatar": avatar, "volume": volume, "pa": pa, "nosleep": nosleep, "vpn": vpn,
     "vpn-set": lambda name, on: (run("nmcli", "connection", "up" if on == "on" else "down", name, timeout=30), out({"ok": True})),
     "dnd": dnd, "dnd-set": dnd_set, "app-notif": app_notif, "app-notif-get": app_notif_get,
     "ddc-input": lambda code: (run("ddcutil", "setvcp", "60", code, "--noverify", timeout=8), out({"ok": True})),
