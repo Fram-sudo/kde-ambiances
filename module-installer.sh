@@ -17,7 +17,9 @@ if [ -d "$HOME/.local/share/fonts/ambiances" ]; then sudo mkdir -p /usr/local/sh
 
 # image de l'écran de connexion, mise à jour à chaque changement d'ambiance
 sudo install -d -m 755 /usr/local/share/ambiances
-sudo install -m 644 -o "$USER" "$HOME/.local/share/wallpapers/Ambiances/ambiance-sakura.png" /usr/local/share/ambiances/connexion.png
+[ -f /usr/local/share/ambiances/connexion.png ] || sudo install -m 644 -o "$USER" "$HOME/.local/share/wallpapers/Ambiances/ambiance-sakura.png" /usr/local/share/ambiances/connexion.png
+# l'écran de connexion lit directement cette image (ses réglages copient sinon une image figée ailleurs)
+[ -f /etc/plasmalogin.conf ] && sudo kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file:///usr/local/share/ambiances/connexion.png"
 
 echo "2/6 Sauvegarde de ta disposition actuelle"
 mkdir -p "$SAVE" "$B" "$U" "$A"
