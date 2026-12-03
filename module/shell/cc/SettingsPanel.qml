@@ -29,7 +29,7 @@ Rectangle {
         property alias text: inp.text
         property string placeholder: ""
         signal done(string v)
-        width: 330; height: 32; radius: 16; color: st.cc.t.surf; border.width: 1; border.color: st.cc.t.bd
+        width: 330; height: 32; radius: 16; color: st.cc.t.surf; border.width: 1; border.color: Qt.rgba(Qt.color(st.cc.t.tx).r, Qt.color(st.cc.t.tx).g, Qt.color(st.cc.t.tx).b, 0.12)
         TextInput { id: inp; anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; verticalAlignment: TextInput.AlignVCenter
             color: st.cc.t.tx; font.family: st.cc.t.fontBody; font.pixelSize: 12; clip: true; selectByMouse: true
             onEditingFinished: parent.done(text)
@@ -127,7 +127,7 @@ Rectangle {
                 width: parent.width; spacing: 8
                 Label { cc: st.cc; muted: true; px: 12; width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3
                     text: st.cc.tr("Crée autant de dispositions que tu veux. Sans disposition, le sélecteur disparaît. Lie une disposition à un mode pour qu'elle s'applique toute seule.", "Create as many layouts as you like. With none, the selector disappears. Link a layout to a mode so it applies by itself.") }
-                Rectangle { visible: !(st.cc.store.lays || []).length; width: parent.width; height: 44; radius: st.cc.t.radiusTile; color: "transparent"; border.width: 1; border.color: st.cc.t.bd
+                Rectangle { visible: !(st.cc.store.lays || []).length; width: parent.width; height: 44; radius: st.cc.t.radiusTile; color: "transparent"; border.width: 1; border.color: Qt.rgba(Qt.color(st.cc.t.tx).r, Qt.color(st.cc.t.tx).g, Qt.color(st.cc.t.tx).b, 0.12)
                     Label { anchors.centerIn: parent; cc: st.cc; muted: true; px: 12; text: st.cc.tr("Aucune disposition : le centre de contrôle utilise sa disposition de base.", "No layout: the control centre uses its base layout.") } }
                 Repeater {
                     model: { st.cc.dataRev; return st.cc.store.lays || [] }
@@ -170,7 +170,7 @@ Rectangle {
                     delegate: Row2 {
                         required property var modelData
                         title: st.cc.fr ? modelData[0] : modelData[1]
-                        Rectangle { width: 170; height: 32; radius: 16; color: st.cc.t.surf; border.width: 1; border.color: st.cc.t.bd
+                        Rectangle { width: 170; height: 32; radius: 16; color: st.cc.t.surf; border.width: 1; border.color: Qt.rgba(Qt.color(st.cc.t.tx).r, Qt.color(st.cc.t.tx).g, Qt.color(st.cc.t.tx).b, 0.12)
                             Row { anchors.centerIn: parent; spacing: 6; Icon { name: "kbd"; size: 15; color: st.cc.t.acc; anchors.verticalCenter: parent.verticalCenter }
                                 Label { cc: st.cc; bold: true; px: 12; text: modelData[2]; anchors.verticalCenter: parent.verticalCenter } } }
                     }
@@ -180,7 +180,7 @@ Rectangle {
                     hint: st.cc.tr("Les raccourcis sont ceux de KDE : tu les changes dans Raccourcis clavier", "These are KDE shortcuts: change them in Keyboard shortcuts")
                     Chip { cc: st.cc; h: 32; active: true; icon: "kbd"; text: st.cc.tr("Ouvrir Raccourcis clavier", "Open Keyboard shortcuts"); onClicked: st.cc.sh("systemsettings kcm_keys") }
                 }
-                Rectangle { width: parent.width; height: 46; radius: st.cc.t.radiusTile; color: "transparent"; border.width: 1; border.color: st.cc.t.bd
+                Rectangle { width: parent.width; height: 46; radius: st.cc.t.radiusTile; color: "transparent"; border.width: 1; border.color: Qt.rgba(Qt.color(st.cc.t.tx).r, Qt.color(st.cc.t.tx).g, Qt.color(st.cc.t.tx).b, 0.12)
                     Row { x: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 10
                         Icon { name: "shieldlock"; size: 16; color: st.cc.t.acc; anchors.verticalCenter: parent.verticalCenter }
                         Label { cc: st.cc; muted: true; px: 12; width: body.width - 60; anchors.verticalCenter: parent.verticalCenter

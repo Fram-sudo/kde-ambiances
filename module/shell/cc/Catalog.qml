@@ -11,7 +11,7 @@ Rectangle {
     width: 470
     radius: cc.t.radius
     color: Qt.tint(cc.t.bg, Qt.rgba(Qt.color(cc.t.surf).r, Qt.color(cc.t.surf).g, Qt.color(cc.t.surf).b, 0.6))
-    border.width: 1; border.color: cc.t.bd
+    border.width: 0
     z: 20
     MouseArea { anchors.fill: parent }   // bloque les clics vers la grille
     readonly property var items: {

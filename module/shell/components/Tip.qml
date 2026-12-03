@@ -45,7 +45,7 @@ PopupWindow {
         height: lbl.implicitHeight + 10
         radius: 9
         color: Theme.solid
-        border.width: 1; border.color: Theme.t.bd
+        border.width: 0
         opacity: 0; scale: 0.92
         transformOrigin: tip.below ? Item.Top : Item.Bottom
         Text {

@@ -48,7 +48,7 @@ PopupWindow {
         anchors.margins: 4
         radius: 14
         color: Theme.solid
-        border.width: 1; border.color: Qt.rgba(Qt.color(Theme.t.acc).r, Qt.color(Theme.t.acc).g, Qt.color(Theme.t.acc).b, 0.3)
+        border.width: 0
         transformOrigin: Item.Bottom
         Column {
             id: col

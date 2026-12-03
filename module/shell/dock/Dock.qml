@@ -108,6 +108,7 @@ PanelWindow {
             anchors.fill: parent
             transform: Translate { y: dock.offset }
 
+            SoftShadow { target: pill; lift: 1.5 }
             Rectangle {
                 id: pill
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -117,7 +118,7 @@ PanelWindow {
                 height: dock.tile + 22
                 radius: Math.min(dock.t.radius, height / 2)
                 color: Theme.solid
-                border.width: 1; border.color: dock.t.bd
+                border.width: 0
             }
             Row {
                 id: row
@@ -148,7 +149,7 @@ PanelWindow {
                             anchors.horizontalCenter: parent.horizontalCenter
                             radius: dock.t.radiusTile
                             color: ma.pressed ? Qt.tint(Theme.solid, Qt.rgba(Qt.color(dock.t.acc).r, Qt.color(dock.t.acc).g, Qt.color(dock.t.acc).b, 0.26)) : Qt.tint(Theme.solid, Qt.rgba(Qt.color(dock.t.acc).r, Qt.color(dock.t.acc).g, Qt.color(dock.t.acc).b, 0.14))
-                            border.width: 1; border.color: Qt.rgba(Qt.color(dock.t.acc).r, Qt.color(dock.t.acc).g, Qt.color(dock.t.acc).b, 0.24)
+                            border.width: 0
                             transform: [
                                 Scale { origin.x: dock.tile / 2; origin.y: dock.tile; xScale: slot.s; yScale: slot.s },
                                 Translate { y: slot.lift + slot.hop }

@@ -16,7 +16,7 @@ PanelWindow {
     property var modelData
     screen: modelData
     anchors { top: true; left: true; right: true }
-    implicitHeight: 62
+    implicitHeight: 72   // place pour l'ombre douce sous les pastilles
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "ambiances-bar"
@@ -59,8 +59,12 @@ PanelWindow {
         y: 10 + bar.slide
         radius: bar.pr
         color: Theme.solid
-        border.width: 1; border.color: bar.t.bd
+        border.width: 0
     }
+
+    SoftShadow { target: left }
+    SoftShadow { target: clock }
+    SoftShadow { target: right }
 
     // ------------------------------------------------ gauche : vue d'ensemble et bureaux virtuels
     Pill {
@@ -114,7 +118,7 @@ PanelWindow {
         x: Math.round((bar.width - width) / 2)
         width: crow.width + 36
         color: ShellState.ccOpen ? Theme.acc : (cma.containsMouse ? Qt.tint(Theme.solid, bar.t.tl) : Theme.solid)
-        border.color: ShellState.ccOpen ? Theme.acc : bar.t.bd
+        border.width: 0
         Behavior on color { ColorAnimation { duration: 150 } }
         property date now: new Date()
         Timer { interval: 1000; running: true; repeat: true; onTriggered: clock.now = new Date() }
