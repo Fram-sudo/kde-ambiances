@@ -69,6 +69,7 @@ echo "6/6 Démarrage des services"
 systemctl --user daemon-reload
 systemctl --user enable --now ambiances-bridge.service ambiances-audio.service ambiances-shell.service
 systemctl --user enable ambiances-detect.service
+systemctl --user restart ambiances-bridge.service ambiances-audio.service ambiances-shell.service   # prend tout de suite la nouvelle version
 "$S/appliquer.sh" "$(cat "$HOME/.config/ambiances/current")" >/dev/null || true
 "$B/ambiance-detect" >/dev/null 2>&1 || true   # matériel : écrans, luminosité, manettes...
 echo "OK. Déconnecte-toi puis reconnecte-toi pour activer les raccourcis."
