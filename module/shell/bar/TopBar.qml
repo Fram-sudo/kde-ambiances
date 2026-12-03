@@ -199,7 +199,7 @@ PanelWindow {
                 onRightClicked: if (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) Pipewire.defaultAudioSink.audio.muted = !Pipewire.defaultAudioSink.audio.muted
                 onWheel: (dy) => {
                     const a = Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio
-                    if (a) a.volume = Math.max(0, Math.min(1, a.volume + (dy > 0 ? 0.05 : -0.05)))
+                    if (a) { const c = Math.round(a.volume * 100); a.volume = Math.max(0, Math.min(100, dy > 0 ? (Math.floor(c / 5) + 1) * 5 : (Math.ceil(c / 5) - 1) * 5)) / 100 }
                 }
             }
             Item { width: 4; height: 1 }
