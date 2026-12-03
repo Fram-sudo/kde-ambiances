@@ -13,6 +13,8 @@ Singleton {
     readonly property var t: Amb.byId(id)
     // la surface des pastilles, rendue opaque (pas de flou derrière une surface au-dessus des fenêtres)
     readonly property color solid: Qt.tint(t.bg, t.surf)
+    readonly property bool dark: { const c = Qt.color(t.bg); return 0.299 * c.r + 0.587 * c.g + 0.114 * c.b < 0.5 }
+    readonly property color shadow: dark ? Qt.rgba(0, 0, 0, 0.35) : Qt.rgba(Qt.color(t.tx).r, Qt.color(t.tx).g, Qt.color(t.tx).b, 0.13)
     readonly property real accentK: Math.max(0.4, Math.min(1, (Config.accentIntensity || 100) / 100))
     readonly property color acc: Qt.tint(t.bg, Qt.rgba(Qt.color(t.acc).r, Qt.color(t.acc).g, Qt.color(t.acc).b, accentK))
 

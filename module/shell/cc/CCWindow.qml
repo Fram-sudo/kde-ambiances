@@ -4,6 +4,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import "../components"
 import ".."
 
 PanelWindow {
@@ -50,6 +51,7 @@ PanelWindow {
 
     Backend { id: be }
 
+    SoftShadow { target: box; lift: 2.5; dy: shift.y }
     Rectangle {
         id: box
         anchors.horizontalCenter: parent.horizontalCenter
@@ -58,7 +60,7 @@ PanelWindow {
         height: cc.height + 16
         radius: Theme.t.radius
         color: Theme.solid
-        border.width: 1; border.color: Theme.t.bd
+        border.width: 0
         focus: true
         Keys.onEscapePressed: ShellState.ccOpen = false
         // les clics dans le centre ne le ferment pas

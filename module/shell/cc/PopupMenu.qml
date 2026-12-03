@@ -25,7 +25,7 @@ Item {
         radius: 14
         transformOrigin: Item.TopLeft
         color: Qt.tint(pm.cc.t.bg, Qt.rgba(Qt.color(pm.cc.t.surf).r, Qt.color(pm.cc.t.surf).g, Qt.color(pm.cc.t.surf).b, 0.7))
-        border.width: 1; border.color: Qt.rgba(pm.cc.t.acc.r, pm.cc.t.acc.g, pm.cc.t.acc.b, 0.3)
+        border.width: 0
         Column {
             id: col
             x: 6; y: 6

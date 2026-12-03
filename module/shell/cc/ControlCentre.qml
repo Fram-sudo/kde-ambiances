@@ -224,7 +224,7 @@ Item {
                             required property var modelData
                             width: 17; height: 17; radius: 9
                             color: modelData.swatch[1]
-                            border.width: ctl.ambianceId === modelData.id ? 2 : 1
+                            border.width: ctl.ambianceId === modelData.id ? 2 : 0
                             border.color: ctl.ambianceId === modelData.id ? ctl.t.acc : ctl.t.bd
                             Rectangle { width: 8; height: 17; x: 8.5; radius: 0; color: modelData.swatch[0]; clip: true; anchors.verticalCenter: parent.verticalCenter; opacity: 0.95
                                 topRightRadius: 9; bottomRightRadius: 9 }
@@ -332,7 +332,7 @@ Item {
         Rectangle {
             anchors.centerIn: parent
             width: 360; height: 140; radius: ctl.t.radius
-            color: Qt.tint(ctl.t.bg, Qt.rgba(Qt.color(ctl.t.surf).r, Qt.color(ctl.t.surf).g, Qt.color(ctl.t.surf).b, 0.7)); border.width: 1; border.color: ctl.t.bd
+            color: Qt.tint(ctl.t.bg, Qt.rgba(Qt.color(ctl.t.surf).r, Qt.color(ctl.t.surf).g, Qt.color(ctl.t.surf).b, 0.7))
             Column {
                 anchors.centerIn: parent
                 spacing: 18
@@ -363,7 +363,7 @@ Item {
         }
         readonly property var parts: { const m = /^(.*) \(([^()]*(?:\+|Print|Entrée|Enter|F\d+)[^()]*)\)$/.exec(ctl.tipText); return m ? [m[1], m[2].split(" + ")] : [ctl.tipText, []] }
         width: tipRow.width + 22; height: 30; radius: 12
-        color: Qt.tint(ctl.t.bg, Qt.rgba(Qt.color(ctl.t.surf).r, Qt.color(ctl.t.surf).g, Qt.color(ctl.t.surf).b, 0.7)); border.width: 1; border.color: Qt.rgba(ctl.t.acc.r, ctl.t.acc.g, ctl.t.acc.b, 0.45)
+        color: Qt.tint(ctl.t.bg, Qt.rgba(Qt.color(ctl.t.surf).r, Qt.color(ctl.t.surf).g, Qt.color(ctl.t.surf).b, 0.7))
         onVisibleChanged: if (visible) { opacity = 0; tipIn.restart() }
         NumberAnimation { id: tipIn; target: tip; property: "opacity"; from: 0; to: 1; duration: 160 }
         Row {
@@ -377,7 +377,7 @@ Item {
                 delegate: Rectangle {
                     required property string modelData
                     anchors.verticalCenter: parent.verticalCenter
-                    width: kt.width + 12; height: 18; radius: 6; color: ctl.t.tl; border.width: 1; border.color: ctl.t.bd
+                    width: kt.width + 12; height: 18; radius: 6; color: ctl.t.tl
                     Label { id: kt; cc: ctl; anchors.centerIn: parent; text: modelData; px: 10; bold: true; muted: true }
                 }
             }
