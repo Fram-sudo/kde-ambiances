@@ -4,6 +4,7 @@ import QtQuick.Dialogs
 import QtCore
 import "../components"
 import "../Ambiances.js" as Amb
+import ".."
 
 Rectangle {
     id: st
@@ -24,6 +25,14 @@ Rectangle {
             Label { id: tl; cc: st.cc; px: 13; bold: true; width: parent.width }
             Label { id: hl; cc: st.cc; px: 11; muted: true; visible: text !== ""; width: parent.width } }
         Row { id: right; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 6 }
+    }
+    // ligne de preuve sous un champ : coche verte si c'est bon, croix sinon, et ce qui a été compris
+    component Status: Row {
+        property bool ok: false
+        property alias text: stl.text
+        visible: text !== ""; spacing: 6; width: 330
+        Icon { name: parent.ok ? "check" : "x"; size: 14; color: parent.ok ? "#22a06b" : "#e5484d"; anchors.verticalCenter: parent.verticalCenter }
+        Label { id: stl; cc: st.cc; px: 11; width: 310; wrapMode: Text.WordWrap; elide: Text.ElideNone; maximumLineCount: 4 }
     }
     component Field: Rectangle {
         property alias text: inp.text
@@ -107,17 +116,36 @@ Rectangle {
                 Row2 {
                     title: st.cc.tr("Ville de la météo", "Weather city")
                     hint: st.cc.tr("Données Open-Meteo, sans compte", "Open-Meteo data, no account")
-                    Field { text: st.cc.backend.config.city || ""; placeholder: "Pau"; onDone: (v) => st.cc.backend.saveConfig("city", v) }
+                    Column {
+                        spacing: 6
+                        Field { placeholder: Config.cityLabel || "Pau"; onDone: (v) => st.searchCity(v) }
+                        Flow {   // villes trouvées : on choisit la bonne
+                            width: 330; spacing: 6; visible: st.cityResults.length > 0
+                            Repeater {
+                                model: st.cityResults
+                                delegate: Chip { required property var modelData; cc: st.cc; h: 26; text: modelData.label; onClicked: st.pickCity(modelData) }
+                            }
+                        }
+                        Status { ok: st.cityOk; text: st.cityStatus }
+                    }
                 }
                 Row2 {
                     title: st.cc.tr("Agenda Google", "Google Calendar")
                     hint: st.cc.tr("Colle l'« adresse secrète au format iCal » (Google Agenda > Paramètres de l'agenda)", "Paste the \"secret address in iCal format\"")
-                    Field { placeholder: st.cc.agendaConfigured ? st.cc.tr("Adresse enregistrée (colle pour remplacer)", "Saved (paste to replace)") : "https://calendar.google.com/…/basic.ics"
-                        onDone: (v) => { if (v) st.cc.helper("agenda-url " + st.cc.q(v), function () { st.cc.refreshState() }) } }
+                    Column {
+                        spacing: 6
+                        Field { placeholder: st.cc.agendaConfigured ? st.cc.tr("Adresse enregistrée (colle pour remplacer)", "Saved (paste to replace)") : "https://calendar.google.com/…/basic.ics"
+                            onDone: (v) => { if (v) st.checkAgenda(v) } }
+                        Status { ok: st.agendaOk; text: st.agendaStatus }
+                    }
                 }
                 Row2 {
                     title: st.cc.tr("Flux RSS", "RSS feed")
-                    Field { text: st.cc.store.rss || ""; onDone: (v) => { st.cc.store.rss = v; st.cc.saveData() } }
+                    Column {
+                        spacing: 6
+                        Field { text: st.cc.store.rss || ""; onDone: (v) => st.checkRss(v) }
+                        Status { ok: st.rssOk; text: st.rssStatus }
+                    }
                 }
             }
 
@@ -260,7 +288,62 @@ Rectangle {
 
     // ------------------------------------------------------------------ logique
     property string defaultAmb: ""
-    Component.onCompleted: cc.backend.run('ambiance default', function (o) { st.defaultAmb = String(o).trim() })
+    // --- météo : on cherche, on montre les villes trouvées, on garde celle choisie avec ses coordonnées
+    property var cityResults: []
+    property bool cityOk: false
+    property string cityStatus: ""
+    function xhr(url, cb) { const x = new XMLHttpRequest(); x.onreadystatechange = () => { if (x.readyState === 4) { let o = null; try { o = x.status === 200 ? JSON.parse(x.responseText) : null } catch (e) {} cb(o) } }; x.open("GET", url); x.send() }
+    function searchCity(name) {
+        name = (name || "").trim(); if (!name) return
+        st.cityStatus = st.cc.tr("Recherche…", "Searching…"); st.cityOk = false
+        xhr("https://geocoding-api.open-meteo.com/v1/search?count=5&language=" + (st.cc.fr ? "fr" : "en") + "&name=" + encodeURIComponent(name), g => {
+            const res = ((g && g.results) || []).map(c => ({ name: c.name, lat: c.latitude, lon: c.longitude, label: [c.name, c.admin1, c.country].filter(x => x).join(", ") }))
+            st.cityResults = res
+            st.cityStatus = res.length ? st.cc.tr("Choisis la bonne ville ci-dessus", "Pick the right city above") : st.cc.tr("Aucune ville trouvée pour « " + name + " » : vérifie l'orthographe", "No city found for \"" + name + "\": check the spelling")
+        })
+    }
+    function pickCity(c) {
+        Config.city = c.name; Config.cityLat = c.lat; Config.cityLon = c.lon; Config.cityLabel = c.label
+        st.cityResults = []; st.showCity()
+    }
+    function showCity() {
+        if (!Config.cityLat && !Config.cityLon) { st.cityStatus = Config.city ? st.cc.tr("Ville tapée sans vérification : retape-la et choisis-la", "Unverified city: type it again and pick it") : ""; st.cityOk = false; return }
+        xhr("https://api.open-meteo.com/v1/forecast?latitude=" + Config.cityLat + "&longitude=" + Config.cityLon + "&current=temperature_2m", w => {
+            st.cityOk = !!(w && w.current)
+            st.cityStatus = st.cityOk ? st.cc.tr("Météo de ", "Weather for ") + Config.cityLabel + st.cc.tr(" : " , ": ") + Math.round(w.current.temperature_2m) + st.cc.tr(" °C en ce moment", " °C right now")
+                                      : st.cc.tr("Ville enregistrée (", "City saved (") + Config.cityLabel + st.cc.tr("), mais la météo ne répond pas : connexion ?", "), but the weather service isn't answering")
+        })
+    }
+    // --- agenda : on télécharge l'adresse, on compte les événements, on montre le prochain
+    property bool agendaOk: false
+    property string agendaStatus: ""
+    function agendaText(o) {
+        if (!o) return st.cc.tr("Vérification impossible", "Couldn't check")
+        if (!o.ok) return o.error === "not-ical" ? st.cc.tr("Cette adresse ne renvoie pas un agenda iCal : prends l'« adresse secrète au format iCal »", "This address isn't an iCal calendar")
+                         : o.configured === false ? "" : st.cc.tr("Agenda inaccessible : ", "Calendar unreachable: ") + (o.error || "")
+        const nx = o.next ? new Date(o.next.start) : null
+        return st.cc.tr("Agenda connecté", "Calendar connected") + (o.name ? " (" + o.name + ")" : "") + " : " + o.count + st.cc.tr(" événements", " events")
+             + (nx ? st.cc.tr(". Prochain : ", ". Next: ") + o.next.title + ", " + nx.toLocaleString(Qt.locale(st.cc.fr ? "fr_FR" : "en_GB"), "ddd d MMM HH:mm") : "")
+    }
+    function checkAgenda(url) {
+        st.agendaStatus = st.cc.tr("Vérification…", "Checking…"); st.agendaOk = false
+        st.cc.helper("agenda-check" + (url ? " " + st.cc.q(url) : ""), o => { st.agendaOk = !!(o && o.ok); st.agendaStatus = st.agendaText(o); if (st.agendaOk) st.cc.refreshState() })
+    }
+    // --- RSS : on lit le flux, on montre son titre et le dernier article
+    property bool rssOk: false
+    property string rssStatus: ""
+    function checkRss(url) {
+        url = (url || "").trim(); if (!url) return
+        st.rssStatus = st.cc.tr("Vérification…", "Checking…"); st.rssOk = false
+        st.cc.helper("rss-check " + st.cc.q(url), o => {
+            st.rssOk = !!(o && o.ok)
+            if (st.rssOk) { st.cc.store.rss = url; st.cc.saveData() }
+            st.rssStatus = st.rssOk ? st.cc.tr("Flux lu", "Feed OK") + (o.title ? " (" + o.title + ")" : "") + " : " + o.count + st.cc.tr(" articles. Dernier : ", " items. Latest: ") + o.latest
+                                    : st.cc.tr("Ce n'est pas un flux RSS valide (rien n'a été changé) : ", "Not a valid RSS feed (nothing changed): ") + ((o && o.error) || "")
+        })
+    }
+    Component.onCompleted: { cc.backend.run('ambiance default', function (o) { st.defaultAmb = String(o).trim() }); st.showCity(); st.checkAgenda(""); if (st.cc.store.rss) st.checkRss(st.cc.store.rss) }
+
     function setH12(on) {
         cc.backend.saveConfig("use12h", on)
         cc.sh("gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript "

@@ -1,6 +1,7 @@
 // Météo Open-Meteo (sans compte). Ville réglable dans Réglages > Général.
 import QtQuick
 import "../../components"
+import "../.."
 Item {
     id: r
     property var cc; property var tile
@@ -11,6 +12,13 @@ Item {
     function icon(code) { return code <= 1 ? "sun" : code <= 3 ? "sunset" : code >= 95 ? "zap" : code >= 51 ? "rss" : "moon" }
     function get(url, cb) { const x = new XMLHttpRequest(); x.onreadystatechange = () => { if (x.readyState === 4 && x.status === 200) { try { cb(JSON.parse(x.responseText)) } catch (e) {} } }; x.open("GET", url); x.send() }
     function refresh() {
+        if (Config.cityLat || Config.cityLon) {
+            r.place = r.city
+            get("https://api.open-meteo.com/v1/forecast?latitude=" + Config.cityLat + "&longitude=" + Config.cityLon + "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max&forecast_days=4&timezone=auto", w => {
+                r.cur = w.current; r.days = (w.daily.time || []).slice(1).map((d, i) => ({ d: d, code: w.daily.weather_code[i + 1], t: Math.round(w.daily.temperature_2m_max[i + 1]) }))
+            })
+            return
+        }
         get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&name=" + encodeURIComponent(r.city), g => {
             const c = (g.results || [])[0]; if (!c) return
             r.place = c.name
@@ -20,6 +28,7 @@ Item {
         })
     }
     onCityChanged: refresh()
+    Connections { target: Config; function onCityLatChanged() { r.refresh() } }
     Timer { interval: 1800000; repeat: true; running: true; triggeredOnStart: true; onTriggered: r.refresh() }
     readonly property bool tiny: tile.cs === 1
     Row {

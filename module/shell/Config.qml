@@ -9,6 +9,9 @@ Singleton {
     readonly property string dir: Quickshell.env("HOME") + "/.config/ambiances"
     property alias lang: a.lang
     property alias use12h: a.use12h
+    property alias cityLat: a.cityLat
+    property alias cityLon: a.cityLon
+    property alias cityLabel: a.cityLabel
     property alias accentIntensity: a.accentIntensity
     property alias city: a.city
     property alias launchers: a.launchers
@@ -31,6 +34,9 @@ Singleton {
             property bool use12h: false
             property int accentIntensity: 100
             property string city: ""
+            property real cityLat: 0
+            property real cityLon: 0
+            property string cityLabel: ""
             property bool dockMagnify: true
             // applis gardées dans le dock (identifiants .desktop)
             property var launchers: ["firefox", "org.kde.dolphin", "org.kde.konsole", "discord", "steam", "com.obsproject.Studio", "spotify", "systemsettings"]
@@ -45,6 +51,9 @@ Singleton {
         function onUse12hChanged() { cfg.save() }
         function onAccentIntensityChanged() { cfg.save() }
         function onCityChanged() { cfg.save() }
+        function onCityLatChanged() { cfg.save() }
+        function onCityLonChanged() { cfg.save() }
+        function onCityLabelChanged() { cfg.save() }
         function onLaunchersChanged() { cfg.save() }
         function onStoreChanged() { cfg.save() }
         function onDockMagnifyChanged() { cfg.save() }
