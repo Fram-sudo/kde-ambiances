@@ -12,7 +12,7 @@ Item {
         url: "ws://127.0.0.1:47800"
         active: true
         onTextMessageReceived: (m) => as.frame(m)
-        onStatusChanged: if (status === WebSocket.Error || status === WebSocket.Closed) { as.disconnected(); retry.restart() }
+        onStatusChanged: if (ws.status === WebSocket.Error || ws.status === WebSocket.Closed) { as.disconnected(); retry.restart() }
     }
     Timer { id: retry; interval: 3000; onTriggered: { ws.active = false; ws.active = true } }
 }
