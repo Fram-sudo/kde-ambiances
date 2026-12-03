@@ -48,10 +48,7 @@ Plus tard, pour récupérer une mise à jour : `cd ~/ambiances-v3 && git pull`, 
 - [ ] Meta+L verrouille : fond de l'ambiance, le mot de passe marche
 - [ ] après déconnexion/reconnexion : écran de démarrage de l'ambiance, bon curseur
 
-Écran de connexion (à faire une fois), dans Paramètres système > Écran de connexion, boutons en haut à droite :
-1. **Appliquer la configuration de Plasma...** : copie tes couleurs, ta police et ton curseur sur l'écran de connexion. Confirme avec ton mot de passe.
-2. **Configurer l'apparence** : type de fond = **Image**, puis **Ajouter une image...**, tape Ctrl+L, choisis `/usr/local/share/ambiances/connexion.png` (après l'installation du module ; avant, prends `ambiance-sakura.png`), puis Appliquer. Cette image suit ensuite l'ambiance toute seule.
-3. Déconnecte-toi pour voir le résultat.
+Écran de connexion : rien à faire, le module le règle pour qu'il suive l'ambiance. Ne change pas son fond dans les Paramètres, sinon il resterait figé.
 
 **Valide la base avant de passer au module.**
 
