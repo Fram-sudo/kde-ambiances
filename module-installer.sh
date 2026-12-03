@@ -21,6 +21,21 @@ sudo install -d -m 755 /usr/local/share/ambiances
 # l'écran de connexion lit directement cette image (ses réglages copient sinon une image figée ailleurs)
 [ -f /etc/plasmalogin.conf ] && sudo kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file:///usr/local/share/ambiances/connexion.png"
 
+# écran de connexion : couleurs, police et style de l'ambiance (règle sudo limitée à un seul script)
+C=/usr/local/share/ambiances/connexion; T=$(mktemp -d)
+declare -A POL=([sakura]=Quicksand [foret]=Nunito [neon]="Chakra Petch" [encre]="Zen Kaku Gothic New" [lofi]=Nunito [golden]=Nunito [course]=Inter [abysses]=Nunito [aurore]=Outfit)
+for f in color-schemes/Ambiance*.colors; do
+  id=$(basename "$f" .colors); id=${id#Ambiance}; id=${id,,}
+  { cat "$f"; printf '\n[General]\nfont=%s,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\n' "${POL[$id]}"; } > "$T/$id.kdeglobals"
+done
+sudo install -d -m 755 "$C" /usr/local/share/plasma/desktoptheme
+sudo install -m 644 "$T"/*.kdeglobals "$C/"; rm -rf "$T"
+sudo cp -r desktoptheme/ambiance-* /usr/local/share/plasma/desktoptheme/
+sudo install -m 755 module/ambiance-connexion /usr/local/bin/ambiance-connexion
+echo "$USER ALL=(root) NOPASSWD: /usr/local/bin/ambiance-connexion" | sudo tee /etc/sudoers.d/ambiances >/dev/null
+sudo chmod 440 /etc/sudoers.d/ambiances
+sudo visudo -cf /etc/sudoers.d/ambiances >/dev/null || sudo rm -f /etc/sudoers.d/ambiances
+
 echo "2/6 Sauvegarde de ta disposition actuelle"
 mkdir -p "$SAVE" "$B" "$U" "$A"
 if [ ! -f "$SAVE/plasma-org.kde.plasma.desktop-appletsrc" ]; then

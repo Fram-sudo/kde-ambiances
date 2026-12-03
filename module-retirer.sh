@@ -17,5 +17,6 @@ if [ -f "$SAVE/plasma-org.kde.plasma.desktop-appletsrc" ]; then
   cp -f "$SAVE/plasma-org.kde.plasma.desktop-appletsrc" "$HOME/.config/"
   systemctl --user start plasma-plasmashell.service
 fi
+sudo rm -f /etc/sudoers.d/ambiances /usr/local/bin/ambiance-connexion
 rm -rf "$S/shell" "$S/bridge" "$SAVE"
 echo "OK : module retiré, barre des tâches remise. Reconnecte-toi pour remettre les raccourcis d'origine."

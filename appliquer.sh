@@ -29,6 +29,8 @@ acc="${X[$a]%%|*}"; police="${X[$a]#*|}"
 # Écran de connexion : l'image partagée choisie une fois dans ses réglages prend l'ambiance en cours
 [ -w /usr/local/share/ambiances/connexion.png ] && cp -f "$HOME/.local/share/wallpapers/Ambiances/ambiance-$a.png" /usr/local/share/ambiances/connexion.png
 
+( sudo -n /usr/local/bin/ambiance-connexion "$a" >/dev/null 2>&1 ) & pids+=($!)
+
 # Écran de verrouillage KDE : image de l'ambiance en pleine définition
 img="$HOME/.local/share/wallpapers/Ambiances/ambiance-$a.png"
 K=(--file kscreenlockerrc --group Greeter)
