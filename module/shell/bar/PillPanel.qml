@@ -25,7 +25,7 @@ PopupWindow {
     readonly property var tr: Config.tr
 
     function openFor(item, k) {
-        if (visible && kind === k) { visible = false; return }
+        if (visible && kind === k && anchor.item === item) { visible = false; return }
         anchor.item = item
         kind = k
         visible = true
@@ -63,7 +63,7 @@ PopupWindow {
         property alias extra: slot.data
         width: parent.width; height: 30
         Text { anchors.verticalCenter: parent.verticalCenter; text: parent.title; color: pp.t.tx
-            font.family: pp.t.fontDisplay; font.pixelSize: 15; font.weight: Font.ExtraBold; renderType: Text.CurveRendering }
+            font.family: pp.t.fontDisplay; font.pixelSize: 15; font.weight: Font.ExtraBold }
         Item { id: slot; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: childrenRect.width; height: childrenRect.height }
     }
     component Line: Rectangle {
@@ -109,13 +109,41 @@ PopupWindow {
             spacing: 8
             Loader {
                 width: parent.width
-                sourceComponent: ({ wifi: wifiC, sound: soundC, media: mediaC, notifs: notifC })[pp.kind] || null
+                sourceComponent: ({ wifi: wifiC, sound: soundC, media: mediaC, notifs: notifC, desktop: deskC })[pp.kind] || null
             }
         }
     }
     ParallelAnimation { id: pop
         NumberAnimation { target: box; property: "opacity"; from: 0; to: 1; duration: 130 }
         NumberAnimation { target: box; property: "scale"; from: 0.96; to: 1; duration: 150; easing.type: Easing.OutCubic } }
+
+    // ------------------------------------------------------------------ un bureau virtuel : renommer, supprimer
+    property var desk: null
+    Component { id: deskC
+        Column {
+            spacing: 8
+            Head { title: pp.tr("Bureau ", "Desktop ") + (Bridge.desktops.findIndex(d => pp.desk && d.id === pp.desk.id) + 1) }
+            Rectangle {
+                width: parent.width; height: 34; radius: 10; color: pp.t.track
+                TextInput {
+                    id: dn
+                    anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
+                    verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true; selectionColor: Theme.acc; selectedTextColor: pp.t.af
+                    color: pp.t.tx; font.family: pp.t.fontBody; font.pixelSize: 13
+                    text: pp.desk ? pp.desk.name : ""
+                    Component.onCompleted: { forceActiveFocus(); selectAll() }
+                    onAccepted: { if (pp.desk && text.trim()) Bridge.renameDesktop(pp.desk.id, text.trim()); pp.close() }
+                    Keys.onEscapePressed: pp.close()
+                }
+            }
+            Text { text: pp.tr("Entrée pour renommer", "Enter to rename"); color: pp.t.mu; font.family: pp.t.fontBody; font.pixelSize: 11 }
+            Sep {}
+            Row { spacing: 16
+                Link { visible: Bridge.desktops.length > 1; text: pp.tr("Supprimer ce bureau", "Delete this desktop")
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { if (pp.desk) Bridge.removeDesktop(pp.desk.id); pp.close() } } }
+                Link { text: pp.tr("Réglages des bureaux…", "Desktop settings…"); cmd: "systemsettings kcm_kwin_virtualdesktops" } }
+        }
+    }
 
     // ------------------------------------------------------------------ Wi-Fi
     Component { id: wifiC

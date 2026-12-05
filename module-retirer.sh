@@ -5,7 +5,13 @@ S="$HOME/.local/share/ambiances"; B="$HOME/.local/bin"; SAVE="$S/sauvegarde"
 systemctl --user disable --now ambiances-shell.service ambiances-bridge.service ambiances-audio.service ambiances-detect.service ambiances-clip.service ambiances-usb.service 2>/dev/null
 rm -f "$HOME"/.config/systemd/user/ambiances-*.service; systemctl --user daemon-reload
 rm -f "$B"/ambiance "$B"/ambiance-{helper,mode,detect,audio,bridge,open,usb}
-rm -f "$HOME"/.local/share/applications/ambiances-{cc,next,clip,apps}.desktop
+rm -f "$HOME"/.local/share/applications/ambiances-{cc,next,clip,apps,launcher}.desktop "$HOME"/.local/share/applications/ambiances-capture-*.desktop
+kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-launcher.desktop --key _launch --delete
+for m in lancer zone fenetre ecran video; do kwriteconfig6 --file kglobalshortcutsrc --group services --group "ambiances-capture-$m.desktop" --key _launch --delete; done
+# Spectacle retrouve ses raccourcis d'origine
+for k in _launch ActiveWindowScreenShot FullScreenScreenShot RectangularRegionScreenShot RecordRegion; do
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.spectacle.desktop --key "$k" --delete
+done
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-clip.desktop --key _launch --delete
 kwriteconfig6 --file kglobalshortcutsrc --group plasmashell --key "show-on-mouse-pos" --delete
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-cc.desktop --key _launch --delete

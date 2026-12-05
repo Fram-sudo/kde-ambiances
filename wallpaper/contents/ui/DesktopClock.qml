@@ -1,5 +1,6 @@
 // Grande horloge du bureau, comme sur la maquette : les deux-points dans la couleur de l'ambiance,
 // la date en dessous. Tailles proportionnelles à l'écran (maquette : 140 px sur un écran de 900 px).
+// Rendu de texte normal de Qt (le rendu « vectoriel » abîmait les polices variables : encoches).
 import QtQuick
 
 Column {
@@ -11,31 +12,50 @@ Column {
     property date now: new Date()
     spacing: 6 * k
     Timer { interval: 1000; running: true; repeat: true; onTriggered: c.now = new Date() }
+    // chaque chiffre a sa propre case, de la largeur du chiffre le plus large : rien ne se
+    // chevauche, et l'heure ne bouge pas d'une minute à l'autre. Les deux-points ont leur case,
+    // avec un petit espace de chaque côté.
+    FontMetrics { id: fm; font: big0.font }
+    readonly property real px: 140 * k
+    readonly property real digitW: {
+        let w = 0
+        for (const d of "0123456789") w = Math.max(w, fm.tightBoundingRect(d).width)
+        return Math.ceil(w + px * 0.03)
+    }
+    readonly property real colonW: Math.ceil(fm.tightBoundingRect(":").width + px * 0.14)
+    readonly property string hh: use12h ? String((now.getHours() + 11) % 12 + 1) : String(now.getHours()).padStart(2, "0")
+    readonly property string mm: String(now.getMinutes()).padStart(2, "0")
+    Text { id: big0; visible: false; text: "0"; font.family: c.t.fontDisplay; font.pixelSize: c.px; font.weight: Font.Bold }
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
-        spacing: 14 * c.k
-        Text {
-            renderType: Text.CurveRendering   // vectoriel : net à toute taille et densité
-            id: big
-            textFormat: Text.StyledText
-            text: {
-                const H = c.now.getHours(), h = c.use12h ? String((H + 11) % 12 + 1) : Qt.formatTime(c.now, "HH"), m = Qt.formatTime(c.now, "mm")
-                return h + '<font color="' + c.t.acc + '">:</font>' + m
+        spacing: 0
+        Repeater {
+            model: (c.hh + ":" + c.mm).split("")
+            delegate: Item {
+                required property string modelData
+                readonly property bool colon: modelData === ":"
+                width: colon ? c.colonW : c.digitW
+                height: ch.height
+                Text {
+                    id: ch
+                    // centré dans sa case selon l'encre réelle du glyphe (pas sa chasse)
+                    x: (parent.width - fm.tightBoundingRect(parent.modelData).width) / 2 - fm.tightBoundingRect(parent.modelData).x
+                    text: parent.modelData
+                    font: big0.font
+                    color: parent.colon ? c.t.acc : c.t.tx
+                }
             }
-            font.family: c.t.fontDisplay; font.pixelSize: 140 * c.k; font.weight: Font.Bold
-            font.letterSpacing: -4 * c.k
-            color: c.t.tx
         }
+        Item { width: c.use12h ? 14 * c.k : 0; height: 1 }
         Text {
-            renderType: Text.CurveRendering   // vectoriel : net à toute taille et densité
+            id: ampm
             visible: c.use12h
-            anchors.baseline: big.baseline
+            y: big0.baselineOffset - baselineOffset
             text: c.now.getHours() < 12 ? "AM" : "PM"
             font.family: c.t.fontDisplay; font.pixelSize: 38 * c.k; font.weight: Font.Bold; color: c.t.acc
         }
     }
     Text {
-            renderType: Text.CurveRendering   // vectoriel : net à toute taille et densité
         anchors.horizontalCenter: parent.horizontalCenter
         text: c.now.toLocaleDateString(Qt.locale(c.lang || String(Qt.locale().uiLanguages[0] || Qt.locale().name).replace("-", "_")), "dddd d MMMM yyyy").replace(/(^|\s)(\S)/g, (a, s, l) => s + l.toUpperCase())
         font.family: c.t.fontBody; font.pixelSize: 21 * c.k

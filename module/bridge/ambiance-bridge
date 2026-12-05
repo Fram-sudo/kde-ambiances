@@ -22,6 +22,8 @@ IFACE_XML = """
     <method name="windows"><arg type="s" name="json" direction="in"/></method>
     <method name="active"><arg type="s" name="json" direction="in"/></method>
     <method name="desktops"><arg type="s" name="json" direction="in"/></method>
+    <method name="launcher"/>
+    <method name="prepareCapture"/>
   </interface>
 </node>"""
 HERE = os.path.dirname(os.path.realpath(__file__))
@@ -173,7 +175,17 @@ def run_command(cmd):
         run_kwin_script(f"const d = workspace.desktops.find(x => String(x.id) === {js(wid)}); if (d) workspace.currentDesktop = d;",
                         "ambiances-cmd")
     elif c == "addDesktop":
-        run_kwin_script("workspace.createDesktop(workspace.desktops.length, 'Bureau ' + (workspace.desktops.length + 1));", "ambiances-cmd")
+        run_kwin_script("workspace.createDesktop(workspace.desktops.length, " + js(cmd.get("name") or "") + " || ('Bureau ' + (workspace.desktops.length + 1)));"
+                        " workspace.currentDesktop = workspace.desktops[workspace.desktops.length - 1];", "ambiances-cmd")
+    elif c == "removeDesktop":
+        run_kwin_script(f"const d = workspace.desktops.find(x => String(x.id) === {js(wid)}); if (d && workspace.desktops.length > 1) workspace.removeDesktop(d);",
+                        "ambiances-cmd")
+    elif c == "renameDesktop":
+        try:
+            bus.call_sync("org.kde.KWin", "/VirtualDesktopManager", "org.kde.KWin.VirtualDesktopManager", "setDesktopName",
+                          GLib.Variant("(ss)", (wid, cmd.get("name", ""))), None, Gio.DBusCallFlags.NONE, 2000, None)
+        except GLib.Error as e:
+            log("renommer le bureau", e.message)
     elif c == "resync":
         load_watcher()
     return False
@@ -187,7 +199,22 @@ def load_watcher():
 
 
 # ------------------------------------------------------------------ D-Bus : ce que KWin nous envoie
+def send_event(ev):
+    data = (json.dumps({"type": ev}) + "\n").encode()
+    with lock:
+        for c in list(clients):
+            try:
+                c.sendall(data)
+            except OSError:
+                clients.remove(c)
+
+
 def on_method(conn, sender, path, iface, method, params, invocation):
+    # ordres sans données : touche Meta seule (lanceur), capture d'écran (tout ranger avant)
+    if method in ("launcher", "prepareCapture"):
+        invocation.return_value(None)
+        send_event(method)
+        return
     try:
         data = json.loads(params.unpack()[0])
     except (ValueError, IndexError):

@@ -10,7 +10,22 @@ Singleton {
     id: th
     property string id: Amb.defaultId
     readonly property var list: Amb.list
-    readonly property var t: Amb.byId(id)
+    // ambiances claires passées en sombre (réglage dans le centre) : même fond d'écran, reste sombre.
+    // « frozen » garde l'ancien état le temps que le voile couvre l'écran : tout change d'un coup dessous.
+    property var frozen: null
+    readonly property var darkIds: frozen || Config.darkLight || []
+    function merged(i, ids) { const b = Amb.byId(i); return b.dark && ids.indexOf(i) >= 0 ? Object.assign({}, b, b.dark) : b }
+    readonly property var t: merged(id, darkIds)
+    readonly property bool hasDark: !!Amb.byId(id).dark
+    readonly property bool isDark: hasDark && darkIds.indexOf(id) >= 0
+    function setDark(on) {
+        if (!hasDark || applyProc.running || on === isDark) return
+        frozen = (Config.darkLight || []).slice()
+        const l = (Config.darkLight || []).filter(x => x !== id)
+        if (on) l.push(id)
+        Config.darkLight = l
+        go(id)
+    }
     // la surface des pastilles, rendue opaque (pas de flou derrière une surface au-dessus des fenêtres)
     readonly property color solid: Qt.tint(t.bg, t.surf)
     readonly property bool dark: { const c = Qt.color(t.bg); return 0.299 * c.r + 0.587 * c.g + 0.114 * c.b < 0.5 }
@@ -31,8 +46,11 @@ Singleton {
     property double t0: 0
     function apply(newId) {
         if (applyProc.running || newId === th.id) return
+        go(newId)
+    }
+    function go(newId) {
         th.pending = newId
-        const nt = Amb.byId(newId)
+        const nt = merged(newId, Config.darkLight || [])
         ShellState.veilColor = nt.bg; ShellState.veilAcc = nt.acc; ShellState.veilText = nt.tx
         ShellState.veilName = nt.name; ShellState.veilFont = nt.fontDisplay
         ShellState.veil = 1
@@ -42,9 +60,11 @@ Singleton {
     Timer { id: startTimer; interval: 560; onTriggered: { applyProc.running = true; safety.restart() } }
     Process {
         id: applyProc
-        command: [Quickshell.env("HOME") + "/.local/bin/ambiance", "set", th.pending]
-        onExited: { th.id = th.pending; lift.interval = Math.max(200, th.t0 + 1500 - 380 - Date.now()); lift.restart() }
+        // la liste des ambiances en sombre est écrite pour appliquer.sh, puis on applique
+        command: ["sh", "-c", 'mkdir -p "$HOME/.config/ambiances" && printf "%s\\n" "$@" > "$HOME/.config/ambiances/sombre" && exec "$HOME/.local/bin/ambiance" set "$0"',
+                  th.pending].concat(Config.darkLight || [])
+        onExited: { th.id = th.pending; th.frozen = null; lift.interval = Math.max(200, th.t0 + 1500 - 380 - Date.now()); lift.restart() }
     }
     Timer { id: lift; interval: 380; onTriggered: { safety.stop(); ShellState.veil = 0 } }
-    Timer { id: safety; interval: 6000; onTriggered: ShellState.veil = 0 }   // jamais d'écran bloqué
+    Timer { id: safety; interval: 6000; onTriggered: { ShellState.veil = 0; th.frozen = null } }   // jamais d'écran bloqué
 }

@@ -67,10 +67,13 @@ Puis déconnecte-toi et reconnecte-toi.
 - [ ] le dock se cache en bas et revient quand le curseur reste sur le bord
 - [ ] les icônes grossissent sous le curseur, Firefox se lance depuis le dock
 - [ ] Meta+C ouvre le centre de contrôle, Échap le ferme
-- [ ] Meta+V : historique du presse-papiers ; Meta+A : tous les logiciels
+- [ ] Meta+V : historique du presse-papiers
 - [ ] une clé USB branchée propose Ouvrir / Éjecter
 - [ ] changer d'ambiance depuis le centre de contrôle change tout
-- [ ] Meta seul ouvre la recherche
+- [ ] Meta seul (ou Meta+Espace, Meta+A, le bouton de la pastille de gauche) ouvre le lanceur : épinglés, plus utilisés, tous ; taper cherche ; 12*7 donne 84 ; « Chercher partout » passe à KRunner
+- [ ] pastille de gauche : clic sur un numéro = changer de bureau, « + » = nouveau bureau, clic droit = renommer / supprimer
+- [ ] capture depuis le centre (ou Impr, Meta+Maj+S) : le centre n'apparaît pas sur l'image
+- [ ] Sakura, Encre, Golden hour : le bouton lune/soleil du centre passe en version sombre, même fond d'écran
 - [ ] vidéo plein écran : rien ne gêne, le bord du haut ou du bas fait quand même descendre pastilles et dock
 - [ ] en jeu plein écran, rien ne descend ; Meta+C, Meta+V, Alt+Tab marchent ; Échap ferme d'abord le centre s'il est ouvert
 - [ ] horloges du monde (page Agenda) : heures différentes ; clic droit > Choisir les villes
@@ -82,7 +85,7 @@ Puis déconnecte-toi et reconnecte-toi.
 |---|---|
 | Le module ne te plaît pas ou bugue | `cd ~/ambiances-v3 && ./module-retirer.sh` : ta barre des tâches revient |
 | La base ne te plaît pas | `./desinstaller.sh` : retour à Breeze sombre |
-| Bureau vide, plus de barre ni de dock | Alt+Espace ouvre la recherche, tape `konsole`, puis `~/ambiances-v3/module-retirer.sh` |
+| Bureau vide, plus de barre ni de dock | Alt+F2 ouvre la recherche KDE, tape `konsole`, puis `~/ambiances-v3/module-retirer.sh` |
 | Écran verrouillé qui n'accepte pas le mot de passe | Ctrl+Alt+F3, connecte-toi en texte, `loginctl unlock-sessions`, puis Ctrl+Alt+F1 (ou F2) |
 | Session graphique cassée | Ctrl+Alt+F3, connecte-toi, `bash ~/ambiances-v3/module-retirer.sh; bash ~/ambiances-v3/desinstaller.sh; sudo reboot` |
 | Système qui ne démarre plus | menu Limine au démarrage > Snapshots > "avant test ambiances", puis Btrfs Assistant > Restore |

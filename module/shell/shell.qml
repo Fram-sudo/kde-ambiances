@@ -29,8 +29,9 @@ ShellRoot {
 
     // presse-papiers (Meta+V)
     ClipWindow { id: clipWin; modelData: Quickshell.screens[0] }
-    AppGrid { id: appGrid; modelData: Quickshell.screens[0] }
-    IpcHandler { target: "apps"; function toggle(): void { appGrid.toggle() } }
+    Launcher { id: launcher; modelData: Quickshell.screens[0] }
+    IpcHandler { target: "apps"; function toggle(): void { launcher.toggle() } }   // ancien nom, gardé
+    IpcHandler { target: "launcher"; function toggle(): void { launcher.toggle() } }
     IpcHandler {
         target: "clip"
         function toggle(): void { clipWin.toggle() }

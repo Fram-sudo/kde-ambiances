@@ -9,8 +9,13 @@ a="${1:-sakura}"; n="${N[$a]:-}"
 [ -n "$n" ] || { echo "Ambiance inconnue : $a (choix : ${!N[*]})"; exit 1; }
 pids=()
 icons=breeze; case "$a" in foret|neon|lofi|course|abysses|aurore) icons=breeze-dark ;; esac
-plasma-apply-colorscheme "Ambiance$n" >/dev/null 2>&1 & pids+=($!)
-plasma-apply-desktoptheme "ambiance-$a" >/dev/null 2>&1 & pids+=($!)
+# ambiance claire passée en sombre (interrupteur du centre) : mêmes fond, curseur et police, reste sombre
+v="$a"; vn="$n"
+if [ -f "$HOME/.local/share/color-schemes/Ambiance${n}Sombre.colors" ] && grep -qx "$a" "$HOME/.config/ambiances/sombre" 2>/dev/null; then
+  v="${a}sombre"; vn="${n}Sombre"; icons=breeze-dark
+fi
+plasma-apply-colorscheme "Ambiance$vn" >/dev/null 2>&1 & pids+=($!)
+plasma-apply-desktoptheme "ambiance-$v" >/dev/null 2>&1 & pids+=($!)
 ( plasma-apply-cursortheme "Ambiance-$n" >/dev/null 2>&1 || echo "curseur Ambiance-$n refusé par KDE" ) & pids+=($!)
 ( [ -x /usr/lib/plasma-changeicons ] && /usr/lib/plasma-changeicons "$icons" >/dev/null 2>&1 ) & pids+=($!)
 gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript "
@@ -30,7 +35,7 @@ acc="${X[$a]%%|*}"; police="${X[$a]#*|}"
 # Écran de connexion : l'image partagée choisie une fois dans ses réglages prend l'ambiance en cours
 [ -w /usr/local/share/ambiances/connexion.png ] && cp -f "$HOME/.local/share/wallpapers/Ambiances/ambiance-$a.png" /usr/local/share/ambiances/connexion.png
 
-( sudo -n /usr/local/bin/ambiance-connexion "$a" >/dev/null 2>&1 ) & pids+=($!)
+( sudo -n /usr/local/bin/ambiance-connexion "$v" >/dev/null 2>&1 ) & pids+=($!)
 
 # Écran de verrouillage KDE : image de l'ambiance en pleine définition
 img="$HOME/.local/share/wallpapers/Ambiances/ambiance-$a.png"

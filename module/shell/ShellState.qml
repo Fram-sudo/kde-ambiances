@@ -17,6 +17,12 @@ Singleton {
     // pendant un jeu, le raccourci peut quand même ouvrir le centre de contrôle (par-dessus) ;
     // en plein écran hors jeu (vidéo, navigateur), pastilles et dock restent rangés et descendent au survol du bord
 
+    // tout ranger (centre, panneaux, menus, lanceur, presse-papiers) : avant une capture d'écran
+    signal hideAllRequested()
+    function hideAll() { ccOpen = false; hideAllRequested() }
+    // capture : on range tout, la coque attend la fin des animations, puis Spectacle (ambiance-capture)
+    function capture(mode) { hideAll(); Quickshell.execDetached([bin + "ambiance-capture", mode, "--deja-range"]) }
+
     function toggleCC(page) {
         if (page && page !== ccPage) { ccPage = page; ccOpen = true; return }
         ccOpen = !ccOpen
@@ -45,6 +51,7 @@ Singleton {
     function openApp(id, fallback) {
         ccOpen = false
         const e = DesktopEntries.byId(id) || DesktopEntries.heuristicLookup(id)
+        if (e) { const u = Object.assign({}, Config.appUsage || {}); u[e.id] = (u[e.id] || 0) + 1; Config.appUsage = u }   // « les plus utilisés » du lanceur
         const keys = [appKey(id)]; if (e) keys.push(appKey(e.id))
         if (e && e.startupClass) keys.push(appKey(e.startupClass))
         const w = (Bridge.windows || []).find(w => { const a = appKey(w.appId || w.cls); return keys.some(k => a === k || a.endsWith("." + k) || k.endsWith("." + a)) })
