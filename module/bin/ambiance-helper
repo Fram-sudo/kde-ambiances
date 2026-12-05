@@ -363,13 +363,11 @@ def phone_ring():
 
 
 def clipboard():
-    items = []
-    for i in range(5):
-        o = gdbus("org.kde.klipper", "/klipper", "org.kde.klipper.klipper.getClipboardHistoryItem", str(i))
-        m = re.match(r"^\('(.*)',\)$", o, re.S)
-        if m and m.group(1):
-            items.append(m.group(1).encode().decode("unicode_escape", "ignore")[:120])
-    out(items)
+    """Historique du presse-papiers (cliphist), les 20 derniers textes."""
+    if shutil.which("cliphist"):
+        lines = run("sh", "-c", "cliphist list | head -20").splitlines()
+        return out([l.split("\t", 1)[1] for l in lines if "\t" in l])
+    out([])
 
 
 def pick():

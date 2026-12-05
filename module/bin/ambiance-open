@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# ambiance-open <id d'appli | commande> [commande de secours]
+# Lance un logiciel comme le menu de KDE le ferait (jeton d'activation, Flatpak, groupe systemd à part),
+# et note ce qui s'est passé dans ~/.cache/ambiances/ouvrir.log pour pouvoir déboguer.
+id="${1:?}"; fb="${2:-$1}"
+log="$HOME/.cache/ambiances/ouvrir.log"; mkdir -p "${log%/*}"
+exec 2>>"$log"; echo "$(date '+%F %T') ouvrir: $id (secours: $fb)" >>"$log"
+export PATH="$HOME/.local/bin:$PATH"
+# 1. une entrée .desktop (y compris Flatpak, ex. com.discordapp.Discord)
+cand=("$id" "${id%.desktop}")
+case "${id,,}" in discord) cand+=(com.discordapp.Discord vesktop dev.vencord.Vesktop) ;; steam) cand+=(com.valvesoftware.Steam) ;; obs) cand+=(com.obsproject.Studio) ;; esac
+for c in "${cand[@]}"; do
+  c="${c%.desktop}"
+  if gio_path=$(find "${XDG_DATA_HOME:-$HOME/.local/share}/applications" /usr/local/share/applications /usr/share/applications /var/lib/flatpak/exports/share/applications "$HOME/.local/share/flatpak/exports/share/applications" -maxdepth 1 -iname "$c.desktop" 2>/dev/null | head -1) && [ -n "$gio_path" ]; then
+    echo "  -> entrée $gio_path" >>"$log"
+    kstart --application "$(basename "$gio_path" .desktop)" >>"$log" 2>&1 && exit 0
+    gtk-launch "$(basename "$gio_path" .desktop)" >>"$log" 2>&1 && exit 0
+  fi
+done
+# 2. sinon la commande, dans son propre groupe (elle survit à la coque)
+echo "  -> commande: $fb" >>"$log"
+exec systemd-run --user --scope --quiet --collect -- sh -c "$fb"

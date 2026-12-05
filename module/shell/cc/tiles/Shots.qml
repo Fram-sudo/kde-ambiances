@@ -14,7 +14,7 @@ Row {
             required property var modelData
             cc: r.cc; height: 40; width: r.tile.cs >= 4 ? 48 : (r.width - 24) / 4; anchors.verticalCenter: parent.verticalCenter
             icon: modelData[0]; tip: r.cc.fr ? modelData[1] : modelData[2]
-            onClicked: { r.cc.requestClose(); r.cc.sh(modelData[3]) }
+            onClicked: { r.cc.open(modelData[3]) }
         }
     }
 }

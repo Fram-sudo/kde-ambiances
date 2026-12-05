@@ -91,6 +91,7 @@ PopupWindow {
                             onClicked: {
                                 if (!en.modelData.enabled) return
                                 if (en.modelData.hasChildren) { pm.stack = pm.stack.concat([en.modelData]); return }
+                                ShellState.ccOpen = false   // l'action peut ouvrir une fenêtre
                                 en.modelData.triggered()
                                 pm.visible = false
                             }

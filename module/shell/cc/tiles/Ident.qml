@@ -1,6 +1,7 @@
 import QtQuick
 import QtCore
 import "../../components"
+import "../.."
 Item {
     id: r
     property var cc; property var tile
@@ -13,7 +14,7 @@ Item {
         Rectangle {
             width: Math.min(48, r.height - 4); height: width; radius: width / 2; color: r.cc.t.acc
             border.width: 2; border.color: r.cc.t.surf
-            RoundArt { id: face; anchors.fill: parent; anchors.margins: 2; source: "file://" + r.home + "/.face.icon" }
+            RoundArt { id: face; anchors.fill: parent; anchors.margins: 2; source: ShellState.avatarUrl }
             Label { anchors.centerIn: parent; visible: !face.ready; cc: r.cc; display: true; bold: true; px: 20; color: r.cc.t.af; text: ((r.cc.hw.user || {}).firstName || "?").charAt(0) }
         }
         Column {
