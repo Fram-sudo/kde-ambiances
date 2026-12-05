@@ -108,8 +108,8 @@ PanelWindow {
     }
 
     // ------------------------------------------------------------------ actions
-    function toggle() { if (open) close(); else show() }
-    function show() {
+    function toggle() { if (open) close(); else reveal() }
+    function reveal() {
         ShellState.hideAll()
         field.text = ""; query = ""; selR = 0; selC = 0; flick.contentY = 0
         open = true; box.opacity = 0; fade.to = 1; fade.restart(); focusT.restart()
