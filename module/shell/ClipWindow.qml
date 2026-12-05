@@ -22,6 +22,7 @@ PanelWindow {
     property string query: ""
     property int sel: 0
     readonly property var shown: items.filter(x => !query || x.text.toLowerCase().indexOf(query.toLowerCase()) >= 0).slice(0, 60)
+    Connections { target: ShellState; function onHideAllRequested() { cw.open = false } }
     function toggle() { if (open) open = false; else { query = ""; sel = 0; list.running = true; open = true; focusT.restart() } }
     function pick(it) {
         if (!it) return

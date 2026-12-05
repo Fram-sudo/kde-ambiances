@@ -42,7 +42,21 @@ var list = [
   "wallLinear": null,
   "cursor": "#be185d",
   "light": true,
-  "motif": "petals"
+  "motif": "petals",
+  "dark": {
+   "bg": "#1d0e14",
+   "tx": "#f9e7ea",
+   "mu": "#ae9da1",
+   "acc": "#e84a8c",
+   "af": "#1b0e13",
+   "surf": "#db2b171f",
+   "tl": "#0fffffff",
+   "track": "#1affffff",
+   "bd": "#33e84a8c",
+   "tint": "#8011090c",
+   "cursor": "#e84a8c",
+   "light": false
+  }
  },
  {
   "id": "foret",
@@ -182,7 +196,21 @@ var list = [
   "wallLinear": null,
   "cursor": "#1d1b18",
   "light": true,
-  "motif": "ink"
+  "motif": "ink",
+  "dark": {
+   "bg": "#1d0f0f",
+   "tx": "#f6f2ea",
+   "mu": "#aca5a0",
+   "acc": "#e25c55",
+   "af": "#1b0f0e",
+   "surf": "#db2b1918",
+   "tl": "#0fffffff",
+   "track": "#1affffff",
+   "bd": "#33e25c55",
+   "tint": "#80110909",
+   "cursor": "#e25c55",
+   "light": false
+  }
  },
  {
   "id": "lofi",
@@ -292,7 +320,21 @@ var list = [
   ],
   "cursor": "#d9506f",
   "light": true,
-  "motif": "clouds"
+  "motif": "clouds",
+  "dark": {
+   "bg": "#1c0f12",
+   "tx": "#f9f3e7",
+   "mu": "#aea59f",
+   "acc": "#db5876",
+   "af": "#1b0e11",
+   "surf": "#db2a191c",
+   "tl": "#0fffffff",
+   "track": "#1affffff",
+   "bd": "#33db5876",
+   "tint": "#8011090b",
+   "cursor": "#db5876",
+   "light": false
+  }
  },
  {
   "id": "course",

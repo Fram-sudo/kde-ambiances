@@ -23,7 +23,7 @@ sudo install -d -m 755 /usr/local/share/ambiances
 
 # écran de connexion : couleurs, police et style de l'ambiance (règle sudo limitée à un seul script)
 C=/usr/local/share/ambiances/connexion; T=$(mktemp -d)
-declare -A POL=([sakura]=Quicksand [foret]=Nunito [neon]="Chakra Petch" [encre]="Zen Kaku Gothic New" [lofi]=Nunito [golden]=Nunito [course]=Inter [abysses]=Nunito [aurore]=Outfit)
+declare -A POL=([sakura]=Quicksand [foret]=Nunito [neon]="Chakra Petch" [encre]="Zen Kaku Gothic New" [lofi]=Nunito [golden]=Nunito [course]=Inter [abysses]=Nunito [aurore]=Outfit [sakurasombre]=Quicksand [encresombre]="Zen Kaku Gothic New" [goldensombre]=Nunito)
 for f in color-schemes/Ambiance*.colors; do
   id=$(basename "$f" .colors); id=${id#Ambiance}; id=${id,,}
   { cat "$f"; printf '\n[General]\nfont=%s,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\n' "${POL[$id]}"; } > "$T/$id.kdeglobals"
@@ -71,14 +71,38 @@ Exec=qs -p $S/shell ipc call clip toggle
 X-KDE-Shortcuts=Meta+V
 NoDisplay=true
 D
-cat > "$A/ambiances-apps.desktop" <<D
+rm -f "$A/ambiances-apps.desktop"   # ancien « tous les logiciels », remplacé par le lanceur
+kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-apps.desktop --key _launch --delete
+# lanceur unique (Meta seul passe par KWin, voir plus bas) ; le pont le transmet à la coque sans délai
+cat > "$A/ambiances-launcher.desktop" <<D
 [Desktop Entry]
 Type=Application
-Name=Ambiances : tous les logiciels
-Exec=qs -p $S/shell ipc call apps toggle
-X-KDE-Shortcuts=Meta+A
+Name=Ambiances : lanceur
+Exec=gdbus call --session --dest fr.framana.Ambiances --object-path /Bridge --method fr.framana.Ambiances.Bridge.launcher
+X-KDE-Shortcuts=Meta+Space,Meta+A,Alt+Space
 NoDisplay=true
 D
+# captures : on range le centre et les panneaux avant que Spectacle prenne l'image
+cap() {   # cap <mode> <nom> <raccourcis séparés par des virgules>
+cat > "$A/ambiances-capture-$1.desktop" <<D
+[Desktop Entry]
+Type=Application
+Name=Ambiances : capture ($2)
+Exec=$B/ambiance-capture $1
+X-KDE-Shortcuts=$3
+NoDisplay=true
+D
+kwriteconfig6 --file kglobalshortcutsrc --group services --group "ambiances-capture-$1.desktop" --key _launch "$(printf '%s' "$3" | tr ',' '\t')"
+}
+cap lancer "Spectacle" "Print"
+cap zone "zone" "Meta+Shift+S,Meta+Shift+Print"
+cap fenetre "fenêtre" "Meta+Print"
+cap ecran "écran entier" "Shift+Print"
+cap video "vidéo" "Meta+Shift+R"
+# ces touches étaient à Spectacle : on les lui retire (module-retirer.sh les lui rend)
+for k in _launch ActiveWindowScreenShot FullScreenScreenShot RectangularRegionScreenShot RecordRegion; do
+    kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.spectacle.desktop --key "$k" none
+done
 cat > "$A/ambiances-next.desktop" <<D
 [Desktop Entry]
 Type=Application
@@ -90,11 +114,11 @@ D
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-cc.desktop --key _launch "Meta+C"
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-next.desktop --key _launch "Meta+Shift+A"
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-clip.desktop --key _launch "Meta+V"
-kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-apps.desktop --key _launch "Meta+A"
+kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-launcher.desktop --key _launch "$(printf 'Meta+Space\tMeta+A\tAlt+Space')"
 kwriteconfig6 --file kglobalshortcutsrc --group plasmashell --key "show-on-mouse-pos" "none,Meta+V,Afficher le presse-papiers à la position de la souris"   # Meta+V libéré pour le nôtre
-kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "org.kde.krunner,/App,org.kde.krunner.App,toggleDisplay"
+kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "fr.framana.Ambiances,/Bridge,fr.framana.Ambiances.Bridge,launcher"
 kwriteconfig6 --file krunnerrc --group General --key FreeFloating true
-kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.krunner.desktop --key _launch "$(printf 'Meta\tMeta+Space\tAlt+Space\tAlt+F2\tSearch')"
+kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.krunner.desktop --key _launch "$(printf 'Alt+F2\tSearch')"   # KRunner reste là pour « Chercher partout »
 kwriteconfig6 --file kglobalshortcutsrc --group plasmashell --key "activate application launcher" "$(printf 'Alt+F1,Meta\tAlt+F1,Activate Application Launcher')"
 kquitapp6 krunner >/dev/null 2>&1 || true
 gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure >/dev/null 2>&1 || true

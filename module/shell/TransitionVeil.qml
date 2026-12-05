@@ -47,7 +47,6 @@ PanelWindow {
                 text: ShellState.veilName
                 color: ShellState.veilText
                 font.family: ShellState.veilFont; font.pixelSize: 46; font.weight: Font.DemiBold
-                renderType: Text.CurveRendering      // texte vectoriel : net à toutes les densités d'écran
             }
         }
     }
@@ -60,7 +59,6 @@ PanelWindow {
             x: -4000; y: -4000
             text: modelData.name
             font.family: modelData.fontDisplay; font.pixelSize: 46; font.weight: Font.DemiBold
-            renderType: Text.CurveRendering
         }
     }
     Connections {

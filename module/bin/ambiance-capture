@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Capture d'écran sans le centre de contrôle ni les panneaux dessus.
+# Usage : ambiance-capture lancer|zone|fenetre|ecran|video [--deja-range]
+# 1. on demande à la coque de tout ranger (via le pont, instantané) ;
+# 2. on attend la fin de l'animation de fermeture (0,35 s) ;
+# 3. Spectacle prend la capture comme d'habitude.
+mode="${1:-lancer}"
+if [ "$2" != "--deja-range" ]; then
+    gdbus call --session --dest fr.framana.Ambiances --object-path /Bridge \
+        --method fr.framana.Ambiances.Bridge.prepareCapture >/dev/null 2>&1
+fi
+sleep 0.35
+case "$mode" in
+    zone)    args=(-r) ;;
+    fenetre) args=(-a) ;;
+    ecran)   args=(-f) ;;
+    video)   args=(-R region) ;;
+    *)       args=() ;;
+esac
+exec spectacle "${args[@]}"

@@ -89,7 +89,7 @@ PanelWindow {
     SoftShadow { target: clock; visible: bar.offC > -60 }
     SoftShadow { target: right; visible: bar.offR > -60 }
 
-    // ------------------------------------------------ gauche : tous les logiciels, bureaux virtuels (s'il y en a plusieurs)
+    // ------------------------------------------------ gauche : lanceur, bureaux virtuels
     Pill {
         id: left
         x: 12
@@ -110,12 +110,13 @@ PanelWindow {
             spacing: 4
             BarButton {
                 icon: "apps"; tipper: tipper
-                tip: Config.tr("Tous les logiciels (Meta+A) · clic droit : configuration du système", "All apps (Meta+A) · right-click: system settings")
-                onClicked: Quickshell.execDetached(["qs", "-p", Quickshell.shellDir, "ipc", "call", "apps", "toggle"])
+                tip: Config.tr("Lanceur (Meta) · clic droit : configuration du système", "Launcher (Meta) · right-click: system settings")
+                onClicked: { panel.close(); Bridge.launcherRequested() }
                 onRightClicked: ShellState.openCmd("systemsettings")
             }
+            Rectangle { width: 1; height: 18; color: bar.t.bd; anchors.verticalCenter: parent.verticalCenter }
             Repeater {
-                model: Bridge.desktops.length > 1 ? Bridge.desktops : []
+                model: Bridge.desktops
                 delegate: Rectangle {
                     required property var modelData
                     required property int index
@@ -136,11 +137,22 @@ PanelWindow {
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
-                        onEntered: tipper.show(parent, (modelData.name || (Config.tr("Bureau ", "Desktop ") + (index + 1))) + Config.tr(" · clic droit : bureaux virtuels", " · right-click: virtual desktops"))
+                        onEntered: tipper.show(parent, (modelData.name || (Config.tr("Bureau ", "Desktop ") + (index + 1))) + Config.tr(" · clic droit : renommer, supprimer", " · right-click: rename, delete"))
                         onExited: tipper.hide(parent)
-                        onClicked: (m) => { tipper.hide(parent); if (m.button === Qt.RightButton) bar.kcm("kcm_kwin_virtualdesktops"); else Bridge.setDesktop(modelData.id) }
+                        onClicked: (m) => {
+                            tipper.hide(parent)
+                            if (m.button === Qt.RightButton) { panel.desk = modelData; bar.openPanel(parent, "desktop", "l") }
+                            else { panel.close(); Bridge.setDesktop(modelData.id) }
+                        }
                     }
                 }
+            }
+            BarButton {   // nouveau bureau (et on y va)
+                id: bAdd
+                icon: "plus"; tipper: tipper; implicitWidth: 28
+                tip: Config.tr("Nouveau bureau · molette sur la pastille : changer de bureau", "New desktop · wheel on the pill: switch desktop")
+                onClicked: { panel.close(); Bridge.addDesktop() }
+                onRightClicked: bar.kcm("kcm_kwin_virtualdesktops")
             }
         }
     }
@@ -269,9 +281,6 @@ PanelWindow {
                     Audio.setVolume(Math.max(0, Math.min(100, up ? (Math.floor(c / 5) + 1) * 5 : (Math.ceil(c / 5) - 1) * 5)) / 100)
                 }
             }
-            BarButton { icon: "search"; tipper: tipper; tip: Config.tr("Rechercher (Meta) · clic droit : réglages de la recherche", "Search (Meta) · right-click: search settings")
-                onClicked: { panel.close(); ShellState.ccOpen = false; ShellState.quiet("gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.display || krunner") }
-                onRightClicked: bar.kcm("kcm_plasmasearch") }
             BarButton { icon: "monitor"; tipper: tipper; tip: Config.tr("Coup d'œil au bureau (Meta+D) · re-cliquer pour revenir · clic droit : écrans", "Peek at desktop (Meta+D) · click again to restore · right-click: displays")
                 onClicked: { panel.close(); ShellState.ccOpen = false; ShellState.toggleDesktop() }
                 onRightClicked: bar.kcm("kcm_kscreen") }
@@ -326,4 +335,5 @@ PanelWindow {
         }
     }
     TrayMenu { id: trayMenu }
+    Connections { target: ShellState; function onHideAllRequested() { panel.close(); trayMenu.visible = false } }
 }

@@ -17,6 +17,9 @@ Singleton {
     property alias launchers: a.launchers
     property alias store: a.store
     property alias dockMagnify: a.dockMagnify
+    property alias launcherPins: a.launcherPins
+    property alias appUsage: a.appUsage
+    property alias darkLight: a.darkLight
     readonly property bool fr: (a.lang || Quickshell.env("LANGUAGE") || Quickshell.env("LANG") || Qt.locale().name || "fr").indexOf("fr") === 0   // la langue du système
     onLangChanged: Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
         "--method", "org.kde.PlasmaShell.evaluateScript",
@@ -40,6 +43,11 @@ Singleton {
             property bool dockMagnify: true
             // applis gardées dans le dock (identifiants .desktop)
             property var launchers: ["firefox", "org.kde.dolphin", "org.kde.konsole", "discord", "steam", "com.obsproject.Studio", "spotify", "systemsettings"]
+            // lanceur : logiciels épinglés en haut, et combien de fois chacun a été ouvert
+            property var launcherPins: []
+            property var appUsage: ({})
+            // ambiances claires passées en version sombre (identifiants)
+            property var darkLight: []
             // centre de contrôle : dispositions, tâches, notes, horloges...
             property var store: ({})
         }
@@ -57,6 +65,9 @@ Singleton {
         function onLaunchersChanged() { cfg.save() }
         function onStoreChanged() { cfg.save() }
         function onDockMagnifyChanged() { cfg.save() }
+        function onLauncherPinsChanged() { cfg.save() }
+        function onAppUsageChanged() { cfg.save() }
+        function onDarkLightChanged() { cfg.save() }
     }
     // on regroupe les écritures (un curseur qu'on fait glisser en produit beaucoup)
     Timer { id: saveTimer; interval: 400; onTriggered: fv.writeAdapter() }

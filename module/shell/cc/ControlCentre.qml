@@ -53,7 +53,7 @@ Item {
     function hexToRgb(c) { const s = String(c).replace("#", ""); const o = s.length === 8 ? 2 : 0; return [parseInt(s.substr(o, 2), 16), parseInt(s.substr(o + 2, 2), 16), parseInt(s.substr(o + 4, 2), 16)] }
     function mix(a, b, k) { const A = hexToRgb(a), B = hexToRgb(b); return Qt.rgba((A[0] * k + B[0] * (1 - k)) / 255, (A[1] * k + B[1] * (1 - k)) / 255, (A[2] * k + B[2] * (1 - k)) / 255, 1) }
     readonly property var t: {
-        const base = Amb.byId(ambianceId)
+        const base = ambianceId === Theme.id ? Theme.t : Amb.byId(ambianceId)   // Theme.t : avec la version sombre si choisie
         const o = Object.assign({}, base)
         o.acc = mix(base.acc, base.mu, 0.35 + 0.65 * accInt / 100)
         return o
@@ -268,6 +268,11 @@ Item {
                     }
                 }
             }
+            // ambiance claire : version claire ou sombre (même fond d'écran), retenue pour chaque ambiance
+            IconButton { visible: Theme.hasDark; cc: ctl; size: 38; round: true; icon: Theme.isDark ? "moon" : "sun"; bg: ctl.t.tl
+                tip: Theme.isDark ? ctl.tr("Version sombre · cliquer pour la version claire", "Dark version · click for the light one")
+                                  : ctl.tr("Version claire · cliquer pour la version sombre (même fond d'écran)", "Light version · click for the dark one (same wallpaper)")
+                onClicked: Theme.setDark(!Theme.isDark) }
             IconButton { cc: ctl; size: 38; round: true; icon: "gear"; bg: ctl.t.tl; tip: ctl.tr("Réglages", "Settings"); active: ctl.settingsOpen; onClicked: { ctl.settingsOpen = !ctl.settingsOpen; ctl.catalogOpen = false } }
             IconButton { cc: ctl; size: 38; round: true; icon: "edit"; bg: ctl.edit ? ctl.t.acc : ctl.t.tl; active: ctl.edit; tip: ctl.edit ? ctl.tr("Terminé", "Done") : ctl.tr("Modifier la disposition", "Edit layout"); onClicked: { ctl.edit = !ctl.edit; ctl.catalogOpen = false; ctl.settingsOpen = false } }
         }

@@ -23,6 +23,8 @@ Singleton {
             onRead: (line) => {
                 let m
                 try { m = JSON.parse(line) } catch (e) { return }
+                if (m.type === "launcher") { br.launcherRequested(); return }
+                if (m.type === "prepareCapture") { ShellState.hideAll(); return }
                 if (m.type !== "state") return
                 br.windows = m.windows || []
                 br.active = m.active
@@ -38,10 +40,14 @@ Singleton {
     Timer { id: retry; interval: 2000; onTriggered: { sock.connected = false; sock.connected = true } }
 
     signal unlocked()
+    signal launcherRequested()
     function send(o) { if (sock.connected) { sock.write(JSON.stringify(o) + "\n"); sock.flush() } }
     function activate(id) { send({ cmd: "activate", id: id }) }
     function toggle(id) { send({ cmd: "toggle", id: id }) }
     function minimize(id) { send({ cmd: "minimize", id: id }) }
     function close(id) { send({ cmd: "close", id: id }) }
     function setDesktop(id) { br.currentDesktop = id; send({ cmd: "desktop", id: id }) }
+    function addDesktop() { send({ cmd: "addDesktop" }) }
+    function removeDesktop(id) { send({ cmd: "removeDesktop", id: id }) }
+    function renameDesktop(id, name) { send({ cmd: "renameDesktop", id: id, name: name }) }
 }

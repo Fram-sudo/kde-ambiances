@@ -53,6 +53,13 @@ workspace.windowAdded.connect(w => { wire(w); soon(); });
 workspace.windowRemoved.connect(soon);
 workspace.windowActivated.connect(soon);
 workspace.currentDesktopChanged.connect(sendDesktops);
-workspace.desktopsChanged.connect(sendDesktops);
+workspace.desktopsChanged.connect(() => { wireDesktops(); sendDesktops(); });
+// renommer un bureau ne change pas la liste : on suit le nom de chacun
+const wiredD = [];
+function wireDesktops() {
+    for (const d of workspace.desktops)
+        if (wiredD.indexOf(d) < 0 && d.nameChanged) { wiredD.push(d); d.nameChanged.connect(sendDesktops); }
+}
+wireDesktops();
 for (const w of workspace.windowList()) wire(w);
 sendWindows(); sendActive(); sendDesktops();
