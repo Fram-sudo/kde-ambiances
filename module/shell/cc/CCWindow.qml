@@ -47,9 +47,9 @@ PanelWindow {
 
     // Échap ferme le centre, où que soit le focus dans la fenêtre
     // Échap : ferme d'abord la fenêtre ouverte dans le centre (villes, réglages), puis le centre
-    function escape() { if (cc.clocksOpen) cc.clocksOpen = false; else if (cc.settingsOpen) cc.settingsOpen = false; else ShellState.ccOpen = false }
-    Shortcut { sequences: ["Escape"]; enabled: win.shown; context: Qt.WindowShortcut; onActivated: win.escape() }
-    Item { focus: win.shown; Keys.onEscapePressed: win.escape() }
+    function closeTop() { if (cc.clocksOpen) cc.clocksOpen = false; else if (cc.settingsOpen) cc.settingsOpen = false; else ShellState.ccOpen = false }
+    Shortcut { sequences: ["Escape"]; enabled: win.shown; context: Qt.WindowShortcut; onActivated: win.closeTop() }
+    Item { focus: win.shown; Keys.onEscapePressed: win.closeTop() }
 
     Backend { id: be }
 
@@ -64,7 +64,7 @@ PanelWindow {
         color: Theme.solid
         border.width: 0
         focus: true
-        Keys.onEscapePressed: win.escape()
+        Keys.onEscapePressed: win.closeTop()
         // les clics dans le centre ne le ferment pas
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
         ControlCentre {
