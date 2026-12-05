@@ -26,6 +26,7 @@ Item {
     property bool edit: false
     property bool catalogOpen: false
     property bool settingsOpen: false
+    property bool clocksOpen: false
     property string settingsTab: "gen"
     property var store: ({})
     property int dataRev: 0
@@ -135,6 +136,25 @@ Item {
     function setMode(m) { ShellState.setMode(m) }
     property int nowTick: 0
     Timer { interval: 1000; repeat: true; running: true; onTriggered: ctl.nowTick++ }
+
+    // --------------------------------------------------------------- horloges du monde
+    // l'heure de chaque fuseau vient du système (décalage UTC, heure d'été comprise), relu toutes les 10 min
+    property var tzOff: ({})
+    function refreshTz(extra) {
+        const zones = (store.clocks || []).map(c => c[1]).concat(extra || [])
+        if (!zones.length) return
+        helper("tz " + zones.map(q).join(" "), o => { if (o) tzOff = Object.assign({}, tzOff, o) })
+    }
+    Timer { interval: 600000; repeat: true; running: true; triggeredOnStart: true; onTriggered: ctl.refreshTz() }
+    function timeIn(tz) {
+        nowTick
+        const off = tzOff[tz]
+        if (off === undefined) return "--:--"
+        const d = new Date(Date.now() + off * 60000)
+        const h = d.getUTCHours(), m = String(d.getUTCMinutes()).padStart(2, "0")
+        return h12 ? ((h % 12) || 12) + ":" + m + (h < 12 ? " AM" : " PM") : String(h).padStart(2, "0") + ":" + m
+    }
+    function setClocks(list) { store.clocks = list.slice(0, 6); saveData(); refreshTz() }
 
     // --------------------------------------------------------------- infobulles (0,6 s, puis immédiates d'un bouton à l'autre)
     property var tipItem: null
@@ -321,7 +341,8 @@ Item {
     function modeName(m) { return ({ normal: "Normal", jeu: tr("Jeu", "Gaming"), video: tr("Vidéo", "Video"), travail: tr("Travail", "Work"), custom: "Custom" })[m] || m }
     function tileMenu(idx) {
         const x = pageList[idx]; if (!x) return []
-        return [{ sec: tileName(x.id) }].concat(Tiles.sizes[x.id].map(s => ({ label: s[0] + " × " + s[1], icon: "resize", checked: x.cs === s[0] && x.rs === s[1], action: () => resizeTile(idx, s[0], s[1]) })))
+        const extra = x.id === "clocks" ? [{ label: tr("Choisir les villes…", "Choose cities…"), icon: "globe", action: () => { clocksOpen = true } }, { sep: true }] : []
+        return [{ sec: tileName(x.id) }].concat(extra).concat(Tiles.sizes[x.id].map(s => ({ label: s[0] + " × " + s[1], icon: "resize", checked: x.cs === s[0] && x.rs === s[1], action: () => resizeTile(idx, s[0], s[1]) })))
             .concat([{ sep: true }, { label: tr("Modifier la disposition", "Edit layout"), icon: "edit", action: () => { edit = true } },
                      { label: tr("Retirer la tuile", "Remove tile"), icon: "trash", danger: true, action: () => removeTile(idx) }])
     }
@@ -329,6 +350,7 @@ Item {
     // --------------------------------------------------------------- surcouches
     Catalog { id: catalog; cc: ctl; visible: ctl.catalogOpen; x: parent.width - width - 12; y: header.y + header.height + 10; height: parent.height - y - 12 }
     SettingsPanel { cc: ctl; visible: ctl.settingsOpen; anchors.fill: parent }
+    ClockPicker { cc: ctl; visible: ctl.clocksOpen; anchors.fill: parent }
 
     Rectangle {
         id: confirmBox

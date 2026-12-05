@@ -31,19 +31,36 @@ PanelWindow {
             color: ShellState.veilColor
             antialiasing: true
         }
+        // le nom : dessiné une fois dans sa propre texture (layer), puis on ne bouge que l'opacité
+        // et un petit glissement vertical. Pas de mise à l'échelle : pas de flou, pas de saccade.
         Column {
             id: label
             anchors.centerIn: parent
             spacing: 14
             opacity: 0
-            scale: 0.94
-            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 14; height: 14; radius: 7; color: ShellState.veilAcc }
+            layer.enabled: true
+            layer.smooth: true
+            transform: Translate { id: lift; y: 10 }
+            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 14; height: 14; radius: 7; color: ShellState.veilAcc; antialiasing: true }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: ShellState.veilName
                 color: ShellState.veilText
                 font.family: ShellState.veilFont; font.pixelSize: 46; font.weight: Font.DemiBold
+                renderType: Text.CurveRendering      // texte vectoriel : net à toutes les densités d'écran
             }
+        }
+    }
+    // toutes les polices des ambiances sont chargées au démarrage (hors écran) : au moment du
+    // changement, le nom s'affiche sans attendre le chargement d'une police
+    Repeater {
+        model: Theme.list
+        delegate: Text {
+            required property var modelData
+            x: -4000; y: -4000
+            text: modelData.name
+            font.family: modelData.fontDisplay; font.pixelSize: 46; font.weight: Font.DemiBold
+            renderType: Text.CurveRendering
         }
     }
     Connections {
@@ -53,20 +70,23 @@ PanelWindow {
             else { enter.stop(); leave.restart() }
         }
     }
-    SequentialAnimation {
+    // cercle 420 ms ; le nom apparaît pendant la fin du cercle ; « ambiance set » part une fois le
+    // nom lisible (Theme.qml) ; le voile se lève au plus tôt 1,5 s après le clic
+    ParallelAnimation {
         id: enter
-        ScriptAction { script: { disc.r = 0; label.opacity = 0; label.scale = 0.94; stage.opacity = 1 } }
-        NumberAnimation { target: disc; property: "r"; to: v.far; duration: 420; easing.type: Easing.InOutCubic }
-        ParallelAnimation {
-            NumberAnimation { target: label; property: "opacity"; to: 1; duration: 220 }
-            NumberAnimation { target: label; property: "scale"; to: 1; duration: 280; easing.type: Easing.OutCubic }
+        ScriptAction { script: { disc.r = 0; label.opacity = 0; lift.y = 10; stage.opacity = 1 } }
+        NumberAnimation { target: disc; property: "r"; from: 0; to: v.far; duration: 420; easing.type: Easing.InOutCubic }
+        SequentialAnimation {
+            PauseAnimation { duration: 240 }
+            ParallelAnimation {
+                NumberAnimation { target: label; property: "opacity"; to: 1; duration: 260; easing.type: Easing.OutQuad }
+                NumberAnimation { target: lift; property: "y"; to: 0; duration: 320; easing.type: Easing.OutCubic }
+            }
         }
     }
-    SequentialAnimation {
+    ParallelAnimation {
         id: leave
-        ParallelAnimation {
-            NumberAnimation { target: stage; property: "opacity"; to: 0; duration: 360; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: label; property: "scale"; to: 1.05; duration: 360; easing.type: Easing.OutCubic }
-        }
+        NumberAnimation { target: stage; property: "opacity"; to: 0; duration: 380; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: lift; property: "y"; to: -8; duration: 380; easing.type: Easing.InCubic }
     }
 }

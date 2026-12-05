@@ -12,7 +12,7 @@ kwriteconfig6 --file kwinrc --group Plugins --key mouseclickEnabled --delete
 gdbus call --session --dest org.kde.KWin --object-path /Effects --method org.kde.kwin.Effects.unloadEffect mouseclick >/dev/null 2>&1 || true
 rm -f "$HOME"/.local/share/color-schemes/Ambiance*.colors
 rm -rf "$HOME"/.local/share/plasma/desktoptheme/ambiance-*
-rm -rf "$HOME"/.local/share/icons/Ambiance-*
+rm -rf "$HOME"/.local/share/icons/Ambiance-* "$HOME"/.icons/Ambiance-* "$HOME/.config/environment.d/90-ambiances-curseurs.conf"
 rm -rf "$HOME"/.local/share/plasma/look-and-feel/com.framana.ambiances.*
 rm -rf "$HOME"/.local/share/plasma/wallpapers/com.framana.ambiances.wallpaper
 rm -rf "$HOME"/.local/share/fonts/ambiances "$HOME"/.local/share/wallpapers/Ambiances

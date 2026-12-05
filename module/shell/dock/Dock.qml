@@ -18,12 +18,14 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "ambiances-dock"
+    WlrLayershell.namespace: "dock"   // KWin le traite comme un panneau : il reste là pendant « Afficher le bureau »
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     readonly property var t: Theme.t
     readonly property int tile: 54
     readonly property int gap: 8
+    readonly property real dpr: dock.screen && dock.screen.devicePixelRatio ? dock.screen.devicePixelRatio : 1
+    readonly property int iconPx: Math.ceil(34 * 1.55 * dpr)
     property bool menuOpen: false
     // grossissement comme sur macOS : chaque icône grandit selon sa distance à la souris,
     // calculée sur la position « au repos » (pas de va-et-vient quand les icônes s'écartent)
@@ -45,7 +47,12 @@ PanelWindow {
         Quickshell.execDetached([ShellState.bin + "ambiance-open", e.id, e.id])
     }
     // visible : souris sur le dock ou sur le bord du bas, ou menu ouvert
-    readonly property bool shown: !ShellState.hideForGame && (edge.containsMouse || area.containsMouse || menuOpen || peek)
+    // le bord appelle le dock après un court arrêt (un quart de seconde) : pas d'apparition par
+    // accident en visant la barre de lecture d'une vidéo en plein écran. Rien pendant un jeu.
+    property bool edgeHeld: false
+    Timer { id: edgeDwell; interval: 250; onTriggered: dock.edgeHeld = edge.containsMouse }
+    Connections { target: edge; function onContainsMouseChanged() { if (edge.containsMouse) edgeDwell.restart(); else { edgeDwell.stop(); dock.edgeHeld = false } } }
+    readonly property bool shown: !ShellState.hideForGame && (edgeHeld || area.containsMouse || menuOpen || peek)
     property bool peek: false   // le dock se montre un instant (au déverrouillage)
     Connections { target: Bridge; function onUnlocked() { dock.peek = true; peekOff.restart() } }
     Timer { id: peekOff; interval: 1800; onTriggered: dock.peek = false }
@@ -53,7 +60,7 @@ PanelWindow {
     Behavior on offset { NumberAnimation { duration: shown ? 220 : 320; easing.type: shown ? Easing.OutCubic : Easing.InOutCubic } }
 
     // la souris n'est captée que sur le dock (ou la fine bande du bas quand il est caché)
-    mask: Region { item: dock.shown ? area : edge }
+    mask: Region { item: ShellState.hideForGame ? null : (dock.shown ? area : edge) }
 
     // ------------------------------------------------------------------ liste : épinglées + ouvertes
     function keyOf(w) { return String(w.appId || w.cls || "").toLowerCase().replace(/\.desktop$/, "") }
@@ -161,12 +168,17 @@ PanelWindow {
                                 Scale { origin.x: dock.tile / 2; origin.y: dock.tile; xScale: slot.s; yScale: slot.s },
                                 Translate { y: slot.lift + slot.hop }
                             ]
-                            IconImage {
+                            // icône chargée à sa taille agrandie maximale × densité de l'écran : nette même
+                            // grossie au survol (sinon on étirait un petit carré de 34 px)
+                            Image {
                                 anchors.centerIn: parent
                                 visible: slot.iconSrc !== ""
-                                implicitSize: 34
+                                width: 34; height: 34
                                 source: slot.iconSrc
-                                mipmap: true
+                                sourceSize.width: dock.iconPx; sourceSize.height: dock.iconPx
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true; mipmap: true
+                                asynchronous: true
                             }
                             Icon {   // pas d'icône : pictogramme au trait de la maquette
                                 anchors.centerIn: parent

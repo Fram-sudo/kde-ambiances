@@ -11,6 +11,7 @@ Chaque commande affiche du JSON sur une ligne. Tu peux les lancer à la main pou
   ambiance-helper devices        batteries des périphériques (UPower)
   ambiance-helper battery        batterie du portable
   ambiance-helper wifi | wifi-set on|off | wifi-connect <ssid> | wifi-disconnect
+  ambiance-helper tz <Europe/Paris> [...]        (décalages UTC en minutes, pour les horloges du monde)
   ambiance-helper bt | bt-set on|off | bt-connect <mac> | bt-disconnect <mac>
   ambiance-helper night | night-set on|off
   ambiance-helper profile | profile-set power-saver|balanced|performance
@@ -189,6 +190,19 @@ def devices():
 def battery():
     b = next((d for d in upower_list() if d["system"] and d["kind"] == "battery"), None)
     out(b or {})
+
+
+def tz_offsets(*zones):
+    """Décalage UTC (en minutes) de chaque fuseau, calculé par le système (heure d'été comprise)."""
+    from zoneinfo import ZoneInfo
+    now = datetime.datetime.now(datetime.timezone.utc)
+    res = {}
+    for z in zones:
+        try:
+            res[z] = int(now.astimezone(ZoneInfo(z)).utcoffset().total_seconds() // 60)
+        except Exception:
+            pass
+    out(res)
 
 
 def wifi():
@@ -799,6 +813,7 @@ CMDS = {
     "ddc-get": ddc_get, "ddc-set": ddc_set, "backlight-set": backlight_set, "steam": steam, "obs": obs,
     "gamemode": gamemode, "gamemode-set": gamemode_set, "mangohud": mangohud, "mangohud-set": mangohud_set,
     "phone": phone, "phone-ring": phone_ring, "clipboard": clipboard, "pick": pick, "ics": ics, "state": state, "cc-open": cc_open, "lang-set": lambda l: (os.makedirs(CONF, exist_ok=True), open(os.path.join(CONF, "lang"), "w").write(l), out({"ok": True})),
+    "tz": tz_offsets,
     "wifi-set": lambda on: (run("nmcli", "radio", "wifi", on), out({"ok": True})),
     "wifi-connect": lambda ssid, pw="": out({"ok": "successfully" in run(*(["nmcli", "dev", "wifi", "connect", ssid] + (["password", pw] if pw else [])), timeout=40)}),
     "wifi-disconnect": lambda: (run("nmcli", "dev", "disconnect", next((l.split(":")[0] for l in run("nmcli", "-t", "-f", "DEVICE,TYPE", "dev").splitlines() if l.endswith(":wifi")), "")), out({"ok": True})),

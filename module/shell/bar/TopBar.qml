@@ -1,7 +1,8 @@
 // Barre du haut de la maquette : trois pastilles qui flottent, sur la couche « superposée » de
-// Wayland. Elles restent au-dessus de toutes les fenêtres, plein écran compris, sauf pendant un
-// jeu. Les fenêtres agrandies commencent juste en dessous (zone réservée), et la souris passe
-// entre les pastilles (le masque ne couvre qu'elles).
+// Wayland (au-dessus du plein écran). Les trois sont rangées en haut : elles descendent une par
+// une quand la souris reste un quart de seconde sur le bord, juste au-dessus. Pendant un jeu,
+// rien ne descend (les raccourcis clavier marchent toujours).
+// Clic gauche : petit panneau sous le bouton. Clic droit : réglages KDE. Molette : règle.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -19,77 +20,102 @@ PanelWindow {
     implicitHeight: 72   // place pour l'ombre douce sous les pastilles
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "ambiances-bar"
+    // « dock » : KWin la traite comme un panneau (elle reste là pendant « Afficher le bureau »)
+    WlrLayershell.namespace: "dock"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
-    exclusiveZone: 0    // les fenêtres gardent tout l'écran : elles passent sous les pastilles, la souris passe entre
+    exclusiveZone: 0
     visible: true
 
-    // pendant un jeu : on glisse hors de l'écran au lieu de disparaître d'un coup
-    readonly property bool hidden: (ShellState.hideForGame && !ShellState.ccOpen) || Bridge.locked
-    property real slide: hidden ? -70 : 0
-    // au déverrouillage, la barre descend en douceur (comme sur la maquette, une seule entrée)
-    Behavior on slide { NumberAnimation { duration: Bridge.locked ? 0 : 700; easing.type: Easing.OutCubic } }
+    // jeu en plein écran (sauf si on a ouvert le centre au clavier) ou session verrouillée : tout reste rangé
+    readonly property bool hidden: (Bridge.gameFullscreen && !ShellState.ccOpen) || Bridge.locked
+    readonly property bool forced: ShellState.ccOpen && !Bridge.locked
 
-    // pastilles gauche et droite : cachées en haut, elles descendent quand la souris touche le bord
-    readonly property bool sideShown: !hidden && (edgeL.hovered || edgeR.hovered || hl.hovered || hr.hovered || trayMenu.visible || ShellState.ccOpen)
-    property bool sideOpen: false
-    onSideShownChanged: if (sideShown) { sideTimer.stop(); sideOpen = true } else sideTimer.restart()
-    Timer { id: sideTimer; interval: 700; onTriggered: bar.sideOpen = bar.sideShown }
-    property real sideOff: sideOpen ? 0 : -62
-    Behavior on sideOff { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-    Item { x: 0; y: 0; width: left.x + left.width + 24; height: 3; HoverHandler { id: edgeL } }
-    Item { x: right.x - 24; y: 0; width: bar.width - x; height: 3; HoverHandler { id: edgeR } }
+    // une pastille descend : souris sur le bord au-dessus (après un court arrêt), sur la pastille,
+    // ou panneau/menu ouvert dessous. Elle remonte 0,7 s après.
+    component Rev: Item {
+        id: rv
+        property bool edge: false
+        property bool keep: false
+        property bool open: false
+        readonly property bool hold: edge || keep
+        onEdgeChanged: if (edge && !open) dwell.restart(); else dwell.stop()
+        onKeepChanged: if (keep) open = true
+        onHoldChanged: if (hold) leave.stop(); else leave.restart()
+        Timer { id: dwell; interval: 250; onTriggered: if (rv.edge) rv.open = true }
+        Timer { id: leave; interval: 700; onTriggered: if (!rv.hold) rv.open = false }
+    }
+    Rev { id: revL; edge: zL.hovered && !bar.hidden; keep: !bar.hidden && (hl.hovered || bar.forced || (panel.visible && bar.panelSide === "l")) }
+    Rev { id: revC; edge: zC.hovered && !bar.hidden; keep: !bar.hidden && (cma.containsMouse || bar.forced) }
+    Rev { id: revR; edge: zR.hovered && !bar.hidden; keep: !bar.hidden && (hr.hovered || bar.forced || trayMenu.visible || (panel.visible && bar.panelSide === "r")) }
+    function off(r) { return (r.open && !hidden) ? 0 : -66 }
+    property real offL: off(revL); Behavior on offL { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+    property real offC: off(revC); Behavior on offC { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+    property real offR: off(revR); Behavior on offR { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+
+    // bandes du bord : l'écran est partagé en trois, chaque morceau appelle la pastille en dessous
+    readonly property real cutL: Math.round((left.x + left.width + clock.x) / 2)
+    readonly property real cutR: Math.round((clock.x + clock.width + right.x) / 2)
+    Item { x: 0; y: 0; width: bar.cutL; height: revL.open ? 10 : 3; HoverHandler { id: zL } }
+    Item { x: bar.cutL; y: 0; width: bar.cutR - bar.cutL; height: revC.open ? 10 : 3; HoverHandler { id: zC } }
+    Item { x: bar.cutR; y: 0; width: bar.width - bar.cutR; height: revR.open ? 10 : 3; HoverHandler { id: zR } }
 
     mask: Region {
-        Region { x: 0; y: 0; width: hidden ? 0 : left.x + left.width + 24; height: 3 }
-        Region { x: right.x - 24; y: 0; width: hidden ? 0 : bar.width - right.x + 24; height: 3 }
-        Region { item: hidden ? null : left }
-        Region { item: hidden ? null : clock }
-        Region { item: hidden ? null : right }
+        Region { x: 0; y: 0; width: bar.hidden ? 0 : bar.cutL; height: revL.open ? 10 : 3 }
+        Region { x: bar.cutL; y: 0; width: bar.hidden ? 0 : bar.cutR - bar.cutL; height: revC.open ? 10 : 3 }
+        Region { x: bar.cutR; y: 0; width: bar.hidden ? 0 : bar.width - bar.cutR; height: revR.open ? 10 : 3 }
+        Region { item: bar.hidden || !revL.open ? null : left }
+        Region { item: bar.hidden || !revC.open ? null : clock }
+        Region { item: bar.hidden || !revR.open ? null : right }
     }
 
     readonly property var t: Theme.t
     readonly property real pr: Math.min(t.radius, 21)
 
     Tip { id: tipper }
+    PillPanel { id: panel }
+    property string panelSide: ""
+    function openPanel(item, kind, side) { tipper.hide(item); panelSide = side; panel.openFor(item, kind) }
+    function kcm(name) { panel.close(); ShellState.openCmd("systemsettings " + name) }
 
     component Pill: Rectangle {
         height: 42
-        y: 10 + bar.slide
         radius: bar.pr
         color: Theme.solid
         border.width: 0
     }
 
-    SoftShadow { target: left }
-    SoftShadow { target: clock }
-    SoftShadow { target: right }
+    SoftShadow { target: left; visible: bar.offL > -60 }
+    SoftShadow { target: clock; visible: bar.offC > -60 }
+    SoftShadow { target: right; visible: bar.offR > -60 }
 
-    // ------------------------------------------------ gauche : vue d'ensemble et bureaux virtuels
+    // ------------------------------------------------ gauche : tous les logiciels, bureaux virtuels (s'il y en a plusieurs)
     Pill {
         id: left
         x: 12
-        y: 10 + bar.slide + bar.sideOff
+        y: 10 + bar.offL
         HoverHandler { id: hl }
         width: lrow.width + 12
+        WheelHandler {   // molette sur la pastille : bureau suivant / précédent
+            enabled: Bridge.desktops.length > 1
+            onWheel: (w) => {
+                const ds = Bridge.desktops, i = ds.findIndex(d => d.id === Bridge.currentDesktop)
+                const j = Math.max(0, Math.min(ds.length - 1, i + (w.angleDelta.y > 0 ? -1 : 1)))
+                if (j !== i) Bridge.setDesktop(ds[j].id)
+            }
+        }
         Row {
             id: lrow
             x: 6; anchors.verticalCenter: parent.verticalCenter
             spacing: 4
             BarButton {
-                icon: "grid"; tipper: tipper
-                tip: Config.tr("Vue d'ensemble (Meta+W) · clic droit : tous les logiciels (Meta+A)", "Overview (Meta+W) · right-click: all apps (Meta+A)")
-                onClicked: { ShellState.ccOpen = false; Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.kglobalaccel", "--object-path", "/component/kwin", "--method", "org.kde.kglobalaccel.Component.invokeShortcut", "Overview"]) }
-                onRightClicked: Quickshell.execDetached(["qs", "-p", Quickshell.shellDir, "ipc", "call", "apps", "toggle"])
-            }
-            BarButton {
                 icon: "apps"; tipper: tipper
-                tip: Config.tr("Tous les logiciels (Meta+A)", "All apps (Meta+A)")
+                tip: Config.tr("Tous les logiciels (Meta+A) · clic droit : configuration du système", "All apps (Meta+A) · right-click: system settings")
                 onClicked: Quickshell.execDetached(["qs", "-p", Quickshell.shellDir, "ipc", "call", "apps", "toggle"])
+                onRightClicked: ShellState.openCmd("systemsettings")
             }
             Repeater {
-                model: Bridge.desktops
+                model: Bridge.desktops.length > 1 ? Bridge.desktops : []
                 delegate: Rectangle {
                     required property var modelData
                     required property int index
@@ -108,10 +134,11 @@ PanelWindow {
                         id: dma
                         anchors.fill: parent
                         hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
-                        onEntered: tipper.show(parent, modelData.name || (Config.tr("Bureau ", "Desktop ") + (index + 1)))
+                        onEntered: tipper.show(parent, (modelData.name || (Config.tr("Bureau ", "Desktop ") + (index + 1))) + Config.tr(" · clic droit : bureaux virtuels", " · right-click: virtual desktops"))
                         onExited: tipper.hide(parent)
-                        onClicked: Bridge.setDesktop(modelData.id)
+                        onClicked: (m) => { tipper.hide(parent); if (m.button === Qt.RightButton) bar.kcm("kcm_kwin_virtualdesktops"); else Bridge.setDesktop(modelData.id) }
                     }
                 }
             }
@@ -122,6 +149,7 @@ PanelWindow {
     Pill {
         id: clock
         x: Math.round((bar.width - width) / 2)
+        y: 10 + bar.offC
         width: crow.width + 36
         color: ShellState.ccOpen ? Theme.acc : (cma.containsMouse ? Qt.tint(Theme.solid, bar.t.tl) : Theme.solid)
         border.width: 0
@@ -160,10 +188,10 @@ PanelWindow {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onEntered: tipper.show(clock, Config.tr("Centre de contrôle (Meta+C)", "Control centre (Meta+C)"))
+            onEntered: tipper.show(clock, Config.tr("Centre de contrôle (Meta+C) · clic droit : agenda", "Control centre (Meta+C) · right-click: agenda"))
             onExited: tipper.hide(clock)
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: (m) => { tipper.hide(clock); ShellState.toggleCC(m.button === Qt.RightButton ? "agenda" : undefined) }
+            onClicked: (m) => { tipper.hide(clock); panel.close(); ShellState.toggleCC(m.button === Qt.RightButton ? "agenda" : undefined) }
         }
     }
 
@@ -175,57 +203,84 @@ PanelWindow {
     Pill {
         id: right
         x: bar.width - width - 12
-        y: 10 + bar.slide + bar.sideOff
+        y: 10 + bar.offR
         HoverHandler { id: hr }
         width: rrow.width + 16
         Row {
             id: rrow
             x: 12; anchors.verticalCenter: parent.verticalCenter
             spacing: 2
-            Row {   // trois petites barres qui suivent la musique
+            Item {   // trois petites barres qui suivent la musique : clic = commandes du lecteur
+                id: eq
                 visible: !!bar.player
+                width: visible ? 26 : 0; height: 30
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
-                height: 14
-                Repeater {
-                    model: 3
-                    delegate: Rectangle {
-                        required property int index
-                        property real fake: 0.4
-                        width: 3; radius: 1.5; color: Theme.acc
-                        anchors.bottom: parent.bottom
-                        height: 3 + 11 * (audio.live && audio.levels.length ? Math.min(1, audio.levels[[2, 10, 22][index]] * 1.3) : fake)
-                        Behavior on height { NumberAnimation { duration: audio.live ? 60 : 300 } }
-                        Timer { interval: [790, 530, 310][index]; repeat: true; running: !!bar.player && !audio.live; onTriggered: parent.fake = 0.15 + Math.random() * 0.85 }
+                Rectangle { anchors.fill: parent; radius: 15; color: ema.containsMouse ? bar.t.track : "transparent" }
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 2
+                    height: 14
+                    Repeater {
+                        model: 3
+                        delegate: Rectangle {
+                            required property int index
+                            property real fake: 0.4
+                            width: 3; radius: 1.5; color: Theme.acc
+                            anchors.bottom: parent.bottom
+                            height: 3 + 11 * (audio.live && audio.levels.length ? Math.min(1, audio.levels[[2, 10, 22][index]] * 1.3) : fake)
+                            Behavior on height { NumberAnimation { duration: audio.live ? 60 : 300 } }
+                            Timer { interval: [790, 530, 310][index]; repeat: true; running: !!bar.player && !audio.live; onTriggered: parent.fake = 0.15 + Math.random() * 0.85 }
+                        }
                     }
                 }
-            }
-            Item { width: bar.player ? 8 : 0; height: 1 }
-            BarButton { icon: "wifi"; tipper: tipper; tip: Config.tr("Réseau (clic droit : réglages)", "Network (right-click: settings)"); onClicked: ShellState.toggleCC("home")
-                onRightClicked: ShellState.openCmd("systemsettings kcm_networkmanagement") }
-            BarButton {
-                icon: Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted ? "volx" : "vol"
-                tipper: tipper
-                tip: Config.tr("Son ", "Sound ") + (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio ? Math.round(Pipewire.defaultAudioSink.audio.volume * 100) + " %" : "")
-                onClicked: ShellState.toggleCC("audio")
-                onRightClicked: if (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) Pipewire.defaultAudioSink.audio.muted = !Pipewire.defaultAudioSink.audio.muted
-                onWheel: (dy) => {
-                    const a = Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio
-                    if (a) { const c = Math.round(a.volume * 100); a.volume = Math.max(0, Math.min(100, dy > 0 ? (Math.floor(c / 5) + 1) * 5 : (Math.ceil(c / 5) - 1) * 5)) / 100 }
+                MouseArea {
+                    id: ema
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    cursorShape: Qt.PointingHandCursor
+                    onEntered: tipper.show(eq, (bar.player ? (bar.player.trackTitle || bar.player.identity) : "") + Config.tr(" · clic droit : ouvrir le lecteur", " · right-click: open player"))
+                    onExited: tipper.hide(eq)
+                    onClicked: (m) => {
+                        tipper.hide(eq)
+                        if (m.button === Qt.RightButton) { panel.close(); if (bar.player && bar.player.canRaise) bar.player.raise() }
+                        else bar.openPanel(eq, "media", "r")
+                    }
+                    onWheel: (w) => { const p = bar.player; if (p && p.volumeSupported) p.volume = Math.max(0, Math.min(1, Math.round(p.volume * 20 + (w.angleDelta.y > 0 ? 1 : -1)) / 20)) }
                 }
             }
-            Item { width: 4; height: 1 }
-            BarButton { icon: "search"; tipper: tipper; tip: Config.tr("Rechercher (Meta+Espace)", "Search (Meta+Space)")
-                onClicked: { ShellState.ccOpen = false; ShellState.quiet("gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.display || krunner") }
-                onRightClicked: ShellState.openCmd("systemsettings kcm_plasmasearch") }
-            BarButton { icon: "monitor"; tipper: tipper; tip: Config.tr("Afficher le bureau (re-cliquer pour revenir)", "Show desktop (click again to restore)")
-                onClicked: { ShellState.ccOpen = false; ShellState.toggleDesktop() } }
+            Item { width: bar.player ? 4 : 0; height: 1 }
+            BarButton { id: bWifi; icon: "wifi"; tipper: tipper; tip: Config.tr("Réseau · clic droit : réglages", "Network · right-click: settings")
+                onClicked: bar.openPanel(bWifi, "wifi", "r")
+                onRightClicked: bar.kcm("kcm_networkmanagement") }
+            BarButton {
+                id: bVol
+                icon: Audio.muted ? "volx" : "vol"
+                tipper: tipper
+                tip: Config.tr("Son ", "Sound ") + Math.round(Audio.volume * 100) + Config.tr(" % · molette : volume · clic droit : réglages", " % · wheel: volume · right-click: settings")
+                onClicked: bar.openPanel(bVol, "sound", "r")
+                onRightClicked: bar.kcm("kcm_pulseaudio")
+                property real acc: 0
+                onWheel: (dy) => {
+                    acc += dy; if (Math.abs(acc) < 120 && Math.abs(dy) >= 120) acc = dy
+                    if (Math.abs(acc) < 120) return
+                    const up = acc > 0; acc = 0
+                    const c = Math.round(Audio.volume * 100)
+                    Audio.setVolume(Math.max(0, Math.min(100, up ? (Math.floor(c / 5) + 1) * 5 : (Math.ceil(c / 5) - 1) * 5)) / 100)
+                }
+            }
+            BarButton { icon: "search"; tipper: tipper; tip: Config.tr("Rechercher (Meta) · clic droit : réglages de la recherche", "Search (Meta) · right-click: search settings")
+                onClicked: { panel.close(); ShellState.ccOpen = false; ShellState.quiet("gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.display || krunner") }
+                onRightClicked: bar.kcm("kcm_plasmasearch") }
+            BarButton { icon: "monitor"; tipper: tipper; tip: Config.tr("Coup d'œil au bureau (Meta+D) · re-cliquer pour revenir · clic droit : écrans", "Peek at desktop (Meta+D) · click again to restore · right-click: displays")
+                onClicked: { panel.close(); ShellState.ccOpen = false; ShellState.toggleDesktop() }
+                onRightClicked: bar.kcm("kcm_kscreen") }
             BarButton {
                 id: bell
                 icon: Notifs.dnd ? "belloff" : "bell"; tipper: tipper
-                tip: Notifs.dnd ? Config.tr("Ne pas déranger", "Do not disturb") : Config.tr("Notifications", "Notifications")
-                onClicked: { Notifs.markRead(); ShellState.toggleCC("agenda") }
-                onRightClicked: Notifs.setDnd(Notifs.dnd ? 0 : -1)   // clic droit : ne pas déranger
+                tip: (Notifs.dnd ? Config.tr("Ne pas déranger", "Do not disturb") : Config.tr("Notifications", "Notifications")) + Config.tr(" · clic droit : réglages", " · right-click: settings")
+                onClicked: bar.openPanel(bell, "notifs", "r")
+                onRightClicked: bar.kcm("kcm_notifications")
                 Rectangle {
                     visible: Notifs.unread > 0 && !Notifs.dnd
                     x: 18; y: 1
@@ -258,9 +313,9 @@ PanelWindow {
                         onClicked: (m) => {
                             tipper.hide(ti)
                             if ((m.button === Qt.RightButton || (m.button === Qt.LeftButton && ti.modelData.onlyMenu)) && ti.modelData.hasMenu) {
-                                trayMenu.openFor(ti, ti.modelData.menu)
+                                panel.close(); trayMenu.openFor(ti, ti.modelData.menu)
                             } else {
-                                ShellState.ccOpen = false
+                                ShellState.ccOpen = false; panel.close()
                                 if (m.button === Qt.MiddleButton) ti.modelData.secondaryActivate(); else ti.modelData.activate()
                             }
                         }
