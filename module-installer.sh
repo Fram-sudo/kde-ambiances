@@ -79,7 +79,7 @@ cat > "$A/ambiances-launcher.desktop" <<D
 Type=Application
 Name=Ambiances : lanceur
 Exec=gdbus call --session --dest fr.framana.Ambiances --object-path /Bridge --method fr.framana.Ambiances.Bridge.launcher
-X-KDE-Shortcuts=Meta+Space,Meta+A,Alt+Space
+X-KDE-Shortcuts=Meta,Meta+Space,Meta+A,Alt+Space
 NoDisplay=true
 D
 # captures : on range le centre et les panneaux avant que Spectacle prenne l'image
@@ -114,9 +114,14 @@ D
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-cc.desktop --key _launch "Meta+C"
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-next.desktop --key _launch "Meta+Shift+A"
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-clip.desktop --key _launch "Meta+V"
-kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-launcher.desktop --key _launch "$(printf 'Meta+Space\tMeta+A\tAlt+Space')"
+kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-launcher.desktop --key _launch "$(printf 'Meta\tMeta+Space\tMeta+A\tAlt+Space')"
 kwriteconfig6 --file kglobalshortcutsrc --group plasmashell --key "show-on-mouse-pos" "none,Meta+V,Afficher le presse-papiers à la position de la souris"   # Meta+V libéré pour le nôtre
-kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "fr.framana.Ambiances,/Bridge,fr.framana.Ambiances.Bridge,launcher"
+kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "fr.framana.Ambiances,/Bridge,fr.framana.Ambiances.Bridge,launcher"   # Meta seul, aussi déclaré plus haut (le lanceur ignore le double appel)
+# bureaux virtuels au clavier : Meta+Ctrl+← / → (et Meta+Ctrl+1..4 pour aller droit à un bureau)
+kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "Switch One Desktop to the Left" "Meta+Ctrl+Left,Meta+Ctrl+Left,Switch One Desktop to the Left"
+kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "Switch One Desktop to the Right" "Meta+Ctrl+Right,Meta+Ctrl+Right,Switch One Desktop to the Right"
+for i in 1 2 3 4; do kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "Switch to Desktop $i" "Meta+Ctrl+$i,Ctrl+F$i,Switch to Desktop $i"; done
+kwriteconfig6 --file kwinrc --group Windows --key RollOverDesktops true   # du dernier bureau on revient au premier
 kwriteconfig6 --file krunnerrc --group General --key FreeFloating true
 kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.krunner.desktop --key _launch "$(printf 'Alt+F2\tSearch')"   # KRunner reste là pour « Chercher partout »
 kwriteconfig6 --file kglobalshortcutsrc --group plasmashell --key "activate application launcher" "$(printf 'Alt+F1,Meta\tAlt+F1,Activate Application Launcher')"

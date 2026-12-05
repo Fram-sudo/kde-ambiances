@@ -71,7 +71,7 @@ Puis déconnecte-toi et reconnecte-toi.
 - [ ] une clé USB branchée propose Ouvrir / Éjecter
 - [ ] changer d'ambiance depuis le centre de contrôle change tout
 - [ ] Meta seul (ou Meta+Espace, Meta+A, le bouton de la pastille de gauche) ouvre le lanceur : épinglés, plus utilisés, tous ; taper cherche ; 12*7 donne 84 ; « Chercher partout » passe à KRunner
-- [ ] pastille de gauche : clic sur un numéro = changer de bureau, « + » = nouveau bureau, clic droit = renommer / supprimer
+- [ ] pastille de gauche : clic sur un numéro = changer de bureau, « + » = nouveau bureau, clic droit = renommer / supprimer, molette = bureau suivant ; au clavier Meta+Ctrl+← → ou Meta+Ctrl+1..4
 - [ ] capture depuis le centre (ou Impr, Meta+Maj+S) : le centre n'apparaît pas sur l'image
 - [ ] Sakura, Encre, Golden hour : le bouton lune/soleil du centre passe en version sombre, même fond d'écran
 - [ ] vidéo plein écran : rien ne gêne, le bord du haut ou du bas fait quand même descendre pastilles et dock

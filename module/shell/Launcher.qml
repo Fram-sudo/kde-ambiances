@@ -108,7 +108,12 @@ PanelWindow {
     }
 
     // ------------------------------------------------------------------ actions
-    function toggle() { if (open) close(); else reveal() }
+    // Meta seul peut arriver par deux chemins (KWin et kglobalaccel) : un seul appui compte
+    property double lastToggle: 0
+    function toggle() {
+        const now = Date.now(); if (now - lastToggle < 300) return; lastToggle = now
+        if (open) close(); else reveal()
+    }
     function reveal() {
         ShellState.hideAll()
         field.text = ""; query = ""; selR = 0; selC = 0; flick.contentY = 0
