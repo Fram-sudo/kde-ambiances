@@ -51,7 +51,7 @@ PopupWindow {
             if (pp.busySsid && !ok) ShellState.quiet("notify-send -a Wi-Fi -i network-wireless " + pp.q(pp.tr("Connexion impossible à ", "Couldn't connect to ") + pp.busySsid) + " " + pp.q(pp.tr("Mot de passe incorrect ou réseau trop faible", "Wrong password or weak signal")))
             pp.busySsid = ""; wifiProc.running = true } } }
     function wifiDo(args, ssid) { busySsid = ssid || ""; wifiAct.command = helper(args); wifiAct.running = true }
-    function connect(n) {
+    function joinWifi(n) {
         if (n.active) return
         if (n.secure && !n.known) { askSsid = n.ssid; return }
         wifiDo("wifi-connect " + q(n.ssid), n.ssid)
@@ -131,7 +131,7 @@ PopupWindow {
                     width: parent.width
                     Line { icon: modelData.secure ? "lock" : "wifi"; text: modelData.ssid; on: modelData.active
                         side: pp.busySsid === modelData.ssid ? pp.tr("connexion…", "connecting…") : (modelData.active ? "" : modelData.signal + " %")
-                        onClicked: pp.connect(modelData) }
+                        onClicked: pp.joinWifi(modelData) }
                     Rectangle {   // mot de passe, sur place
                         visible: pp.askSsid === modelData.ssid
                         width: parent.width; height: visible ? 34 : 0; radius: 10
