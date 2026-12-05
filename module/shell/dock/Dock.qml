@@ -178,7 +178,7 @@ PanelWindow {
                                 sourceSize.width: dock.iconPx; sourceSize.height: dock.iconPx
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true; mipmap: true
-                                asynchronous: true
+                                asynchronous: false   // icônes KDE : chargées dans le fil principal (KIconLoader plante sinon)
                             }
                             Icon {   // pas d'icône : pictogramme au trait de la maquette
                                 anchors.centerIn: parent

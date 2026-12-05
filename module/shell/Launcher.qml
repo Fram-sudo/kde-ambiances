@@ -151,7 +151,7 @@ PanelWindow {
         Image {
             anchors.horizontalCenter: parent.horizontalCenter; y: 14
             width: 48; height: 48; sourceSize.width: 96; sourceSize.height: 96
-            fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true; asynchronous: true
+            fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
             source: at.e ? Quickshell.iconPath(at.e.icon || "application-x-executable", "application-x-executable") : ""
         }
         Text { anchors.horizontalCenter: parent.horizontalCenter; y: 68; width: parent.width - 12; horizontalAlignment: Text.AlignHCenter
@@ -254,7 +254,7 @@ PanelWindow {
                         width: content.width; height: 52; radius: 14
                         color: sel ? Qt.tint(Theme.solid, Qt.rgba(Qt.color(Theme.acc).r, Qt.color(Theme.acc).g, Qt.color(Theme.acc).b, 0.16)) : (rma.containsMouse ? ln.t.tl : "transparent")
                         Item { x: 12; width: 32; height: 32; anchors.verticalCenter: parent.verticalCenter
-                            Image { anchors.fill: parent; visible: rl.it.kind === "app"; sourceSize.width: 64; sourceSize.height: 64; smooth: true; mipmap: true; asynchronous: true
+                            Image { anchors.fill: parent; visible: rl.it.kind === "app"; sourceSize.width: 64; sourceSize.height: 64; smooth: true; mipmap: true
                                 source: rl.it.kind === "app" ? Quickshell.iconPath(rl.it.e.icon || "application-x-executable", "application-x-executable") : "" }
                             Icon { anchors.centerIn: parent; visible: rl.it.kind !== "app"; size: 18; color: Theme.acc
                                 name: rl.it.kind === "calc" ? "calc" : "globe" } }

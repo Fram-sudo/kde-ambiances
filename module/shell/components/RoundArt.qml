@@ -14,7 +14,7 @@ ClippingRectangle {
         anchors.fill: parent
         source: ra.source
         fillMode: Image.PreserveAspectCrop
-        asynchronous: true
+        asynchronous: !String(ra.source).startsWith("image://")   // jamais pour les icônes KDE (KIconLoader plante hors du fil principal)
         smooth: true
         mipmap: true
         sourceSize: Qt.size(ra.width * 2, ra.height * 2)
