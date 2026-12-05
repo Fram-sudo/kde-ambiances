@@ -17,6 +17,9 @@ kwriteconfig6 --file kglobalshortcutsrc --group plasmashell --key "show-on-mouse
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-cc.desktop --key _launch --delete
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-next.desktop --key _launch --delete
 kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta --delete
+for k in "Switch One Desktop to the Left" "Switch One Desktop to the Right" "Switch to Desktop 1" "Switch to Desktop 2" "Switch to Desktop 3" "Switch to Desktop 4"; do
+    kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "$k" --delete
+done
 kwriteconfig6 --file kglobalshortcutsrc --group plasmashell --key "activate application launcher" --delete
 kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.krunner.desktop --key _launch --delete
 kwriteconfig6 --file krunnerrc --group General --key FreeFloating --delete

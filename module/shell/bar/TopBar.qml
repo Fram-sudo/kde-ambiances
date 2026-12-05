@@ -76,6 +76,15 @@ PanelWindow {
     PillPanel { id: panel }
     property string panelSide: ""
     function openPanel(item, kind, side) { tipper.hide(item); panelSide = side; panel.openFor(item, kind) }
+    property real deskAcc: 0
+    function wheelDesk(dy) {
+        deskAcc += dy; if (Math.abs(deskAcc) < 120 && Math.abs(dy) >= 120) deskAcc = dy
+        if (Math.abs(deskAcc) < 120) return
+        const up = deskAcc > 0; deskAcc = 0
+        const ds = Bridge.desktops, i = ds.findIndex(d => d.id === Bridge.currentDesktop)
+        const j = Math.max(0, Math.min(ds.length - 1, i + (up ? -1 : 1)))
+        if (ds.length > 1 && j !== i) Bridge.setDesktop(ds[j].id)
+    }
     function kcm(name) { panel.close(); ShellState.openCmd("systemsettings " + name) }
 
     component Pill: Rectangle {
@@ -96,14 +105,8 @@ PanelWindow {
         y: 10 + bar.offL
         HoverHandler { id: hl }
         width: lrow.width + 12
-        WheelHandler {   // molette sur la pastille : bureau suivant / précédent
-            enabled: Bridge.desktops.length > 1
-            onWheel: (w) => {
-                const ds = Bridge.desktops, i = ds.findIndex(d => d.id === Bridge.currentDesktop)
-                const j = Math.max(0, Math.min(ds.length - 1, i + (w.angleDelta.y > 0 ? -1 : 1)))
-                if (j !== i) Bridge.setDesktop(ds[j].id)
-            }
-        }
+        // molette n'importe où sur la pastille (boutons compris) : bureau précédent / suivant
+        WheelHandler { onWheel: (w) => bar.wheelDesk(w.angleDelta.y) }
         Row {
             id: lrow
             x: 6; anchors.verticalCenter: parent.verticalCenter
@@ -113,6 +116,7 @@ PanelWindow {
                 tip: Config.tr("Lanceur (Meta) · clic droit : configuration du système", "Launcher (Meta) · right-click: system settings")
                 onClicked: { panel.close(); Bridge.launcherRequested() }
                 onRightClicked: ShellState.openCmd("systemsettings")
+                onWheel: (dy) => bar.wheelDesk(dy)
             }
             Rectangle { width: 1; height: 18; color: bar.t.bd; anchors.verticalCenter: parent.verticalCenter }
             Repeater {
@@ -139,6 +143,7 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         onEntered: tipper.show(parent, (modelData.name || (Config.tr("Bureau ", "Desktop ") + (index + 1))) + Config.tr(" · clic droit : renommer, supprimer", " · right-click: rename, delete"))
                         onExited: tipper.hide(parent)
+                        onWheel: (w) => bar.wheelDesk(w.angleDelta.y)
                         onClicked: (m) => {
                             tipper.hide(parent)
                             if (m.button === Qt.RightButton) { panel.desk = modelData; bar.openPanel(parent, "desktop", "l") }
@@ -150,9 +155,10 @@ PanelWindow {
             BarButton {   // nouveau bureau (et on y va)
                 id: bAdd
                 icon: "plus"; tipper: tipper; implicitWidth: 28
-                tip: Config.tr("Nouveau bureau · molette sur la pastille : changer de bureau", "New desktop · wheel on the pill: switch desktop")
+                tip: Config.tr("Nouveau bureau · molette : changer de bureau (Meta+Ctrl+← →)", "New desktop · wheel: switch desktop (Meta+Ctrl+← →)")
                 onClicked: { panel.close(); Bridge.addDesktop() }
                 onRightClicked: bar.kcm("kcm_kwin_virtualdesktops")
+                onWheel: (dy) => bar.wheelDesk(dy)
             }
         }
     }
