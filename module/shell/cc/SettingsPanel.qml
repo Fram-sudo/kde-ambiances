@@ -133,8 +133,8 @@ Rectangle {
                                 }
                             }
                         }
-                        Status { ok: !!st.sleep && st.sleep.blockers.length === 0
-                            text: !st.sleep ? "" : st.sleep.blockers.length === 0 ? st.cc.tr("Rien n'empêche la veille en ce moment", "Nothing is blocking sleep right now")
+                        Status { ok: !!st.sleep && (st.sleep.blockers || []).length === 0
+                            text: !st.sleep ? "" : (st.sleep.blockers || []).length === 0 ? st.cc.tr("Rien n'empêche la veille en ce moment", "Nothing is blocking sleep right now")
                                   : st.cc.tr("Bloqué par : ", "Blocked by: ") + st.sleep.blockers.join(" · ") }
                     }
                 }

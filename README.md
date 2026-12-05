@@ -64,6 +64,8 @@ Puis déconnecte-toi et reconnecte-toi.
 - [ ] le dock se cache en bas et revient quand le curseur touche le bord
 - [ ] les icônes grossissent sous le curseur, Firefox se lance depuis le dock
 - [ ] Meta+C ouvre le centre de contrôle, Échap le ferme
+- [ ] Meta+V : historique du presse-papiers ; Meta+A : tous les logiciels
+- [ ] une clé USB branchée propose Ouvrir / Éjecter
 - [ ] changer d'ambiance depuis le centre de contrôle change tout
 - [ ] Meta seul ouvre la recherche
 - [ ] en jeu plein écran, rien ne passe par-dessus
