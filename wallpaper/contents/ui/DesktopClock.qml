@@ -15,6 +15,7 @@ Column {
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 14 * c.k
         Text {
+            renderType: Text.CurveRendering   // vectoriel : net à toute taille et densité
             id: big
             textFormat: Text.StyledText
             text: {
@@ -26,6 +27,7 @@ Column {
             color: c.t.tx
         }
         Text {
+            renderType: Text.CurveRendering   // vectoriel : net à toute taille et densité
             visible: c.use12h
             anchors.baseline: big.baseline
             text: c.now.getHours() < 12 ? "AM" : "PM"
@@ -33,6 +35,7 @@ Column {
         }
     }
     Text {
+            renderType: Text.CurveRendering   // vectoriel : net à toute taille et densité
         anchors.horizontalCenter: parent.horizontalCenter
         text: c.now.toLocaleDateString(Qt.locale(c.lang || String(Qt.locale().uiLanguages[0] || Qt.locale().name).replace("-", "_")), "dddd d MMMM yyyy").replace(/(^|\s)(\S)/g, (a, s, l) => s + l.toUpperCase())
         font.family: c.t.fontBody; font.pixelSize: 21 * c.k

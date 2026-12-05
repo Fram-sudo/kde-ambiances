@@ -13,8 +13,9 @@ Singleton {
     // toute fenêtre active en plein écran (vidéo, jeu, présentation...) cache pastilles et dock
     readonly property var activeWin: (Bridge.windows || []).find(w => Bridge.active && (w.id === Bridge.active || w.id === Bridge.active.id)) || null
     readonly property bool fullscreenActive: !!activeWin && !!activeWin.fullScreen && !activeWin.minimized
-    readonly property bool hideForGame: Bridge.gameFullscreen || fullscreenActive
-    // pendant un jeu, le raccourci peut quand même ouvrir le centre de contrôle (par-dessus)
+    readonly property bool hideForGame: Bridge.gameFullscreen
+    // pendant un jeu, le raccourci peut quand même ouvrir le centre de contrôle (par-dessus) ;
+    // en plein écran hors jeu (vidéo, navigateur), pastilles et dock restent rangés et descendent au survol du bord
 
     function toggleCC(page) {
         if (page && page !== ccPage) { ccPage = page; ccOpen = true; return }
@@ -27,22 +28,11 @@ Singleton {
         onFileChanged: reload()
         onLoaded: st.mode = text().trim() || "normal"
     }
-    // « Afficher le bureau » fait maison : réduit les fenêtres du bureau courant, puis les remet.
-    // (celui de KWin cache aussi les pastilles et le dock)
-    property var peekIds: []
-    readonly property bool desktopShown: peekIds.length > 0
+    // « Coup d'œil au bureau » : celui de KWin (les fenêtres s'écartent, on re-clique pour les remettre).
+    // Pastilles et dock sont des « dock » pour KWin : ils restent affichés.
     function toggleDesktop() {
-        if (peekIds.length) {
-            const back = peekIds; peekIds = []
-            for (let i = back.length - 1; i >= 0; i--) Bridge.activate(back[i])
-            return
-        }
-        const cur = Bridge.currentDesktop
-        const act = (Bridge.active && Bridge.active.id !== undefined) ? Bridge.active.id : Bridge.active
-        const ws = (Bridge.windows || []).filter(w => !w.minimized && (!cur || !w.desktops || w.desktops.length === 0 || w.desktops.indexOf(cur) >= 0))
-        ws.sort((a, b) => (b.id === act) - (a.id === act))
-        peekIds = ws.map(w => w.id)
-        ws.forEach(w => Bridge.minimize(w.id))
+        Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.kglobalaccel", "--object-path", "/component/kwin",
+                                 "--method", "org.kde.kglobalaccel.Component.invokeShortcut", "Show Desktop"])
     }
     // ---------------------------------------------------------------- lancer / ouvrir
     // Règle unique pour tout le thème (centre, pastilles, dock, zone de notification) :

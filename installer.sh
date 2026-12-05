@@ -8,6 +8,11 @@ mkdir -p "$C" "$P" "$I"
 cp -f color-schemes/Ambiance*.colors "$C/"
 for d in desktoptheme/ambiance-*; do rm -rf "$P/$(basename "$d")"; cp -r "$d" "$P/"; done
 for d in cursors/Ambiance-*; do rm -rf "$I/$(basename "$d")"; cp -a "$d" "$I/"; done
+# KDE ne cherche les curseurs que dans les dossiers de XCURSOR_PATH s'il est défini (CachyOS le définit) :
+# on y ajoute les dossiers de l'utilisateur, et on les copie aussi dans ~/.icons (cherché partout)
+mkdir -p "$HOME/.icons"; for d in cursors/Ambiance-*; do rm -rf "$HOME/.icons/$(basename "$d")"; cp -a "$d" "$HOME/.icons/"; done
+mkdir -p "$HOME/.config/environment.d"
+printf 'XCURSOR_PATH=${XCURSOR_PATH:-/usr/share/icons}:%s/.local/share/icons:%s/.icons\n' "$HOME" "$HOME" > "$HOME/.config/environment.d/90-ambiances-curseurs.conf"
 L="$HOME/.local/share/plasma/look-and-feel"; W="$HOME/.local/share/plasma/wallpapers"; F="$HOME/.local/share/fonts/ambiances"
 mkdir -p "$L" "$W" "$F"
 for d in lookandfeel/com.framana.ambiances.*; do rm -rf "$L/$(basename "$d")"; cp -r "$d" "$L/"; done

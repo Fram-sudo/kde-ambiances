@@ -39,11 +39,11 @@ Singleton {
         th.t0 = Date.now()
         startTimer.restart()
     }
-    Timer { id: startTimer; interval: 420; onTriggered: { applyProc.running = true; safety.restart() } }
+    Timer { id: startTimer; interval: 560; onTriggered: { applyProc.running = true; safety.restart() } }
     Process {
         id: applyProc
         command: [Quickshell.env("HOME") + "/.local/bin/ambiance", "set", th.pending]
-        onExited: { th.id = th.pending; lift.interval = Math.max(180, th.t0 + 420 + 650 - Date.now()); lift.restart() }
+        onExited: { th.id = th.pending; lift.interval = Math.max(200, th.t0 + 1500 - 380 - Date.now()); lift.restart() }
     }
     Timer { id: lift; interval: 380; onTriggered: { safety.stop(); ShellState.veil = 0 } }
     Timer { id: safety; interval: 6000; onTriggered: ShellState.veil = 0 }   // jamais d'écran bloqué

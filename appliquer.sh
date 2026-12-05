@@ -3,6 +3,7 @@
 set -uo pipefail
 mkdir -p "$HOME/.cache/ambiances"; exec > >(tee "$HOME/.cache/ambiances/appliquer.log") 2>&1
 export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-KDE}" KDE_FULL_SESSION=true
+export XCURSOR_PATH="/usr/share/icons:$HOME/.local/share/icons:$HOME/.icons:${XCURSOR_PATH:-}"
 declare -A N=([sakura]=Sakura [foret]=Foret [neon]=Neon [encre]=Encre [lofi]=Lofi [golden]=Golden [course]=Course [abysses]=Abysses [aurore]=Aurore)
 a="${1:-sakura}"; n="${N[$a]:-}"
 [ -n "$n" ] || { echo "Ambiance inconnue : $a (choix : ${!N[*]})"; exit 1; }
@@ -10,7 +11,7 @@ pids=()
 icons=breeze; case "$a" in foret|neon|lofi|course|abysses|aurore) icons=breeze-dark ;; esac
 plasma-apply-colorscheme "Ambiance$n" >/dev/null 2>&1 & pids+=($!)
 plasma-apply-desktoptheme "ambiance-$a" >/dev/null 2>&1 & pids+=($!)
-plasma-apply-cursortheme "Ambiance-$n" >/dev/null 2>&1 & pids+=($!)
+( plasma-apply-cursortheme "Ambiance-$n" >/dev/null 2>&1 || echo "curseur Ambiance-$n refusé par KDE" ) & pids+=($!)
 ( [ -x /usr/lib/plasma-changeicons ] && /usr/lib/plasma-changeicons "$icons" >/dev/null 2>&1 ) & pids+=($!)
 gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript "
 desktops().forEach(d => {

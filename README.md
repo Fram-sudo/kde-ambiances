@@ -60,15 +60,21 @@ Plus tard, pour récupérer une mise à jour : `cd ~/ambiances-v3 && git pull`, 
 Puis déconnecte-toi et reconnecte-toi.
 
 À vérifier :
-- [ ] 3 pastilles en haut, la barre des tâches Plasma a disparu
-- [ ] le dock se cache en bas et revient quand le curseur touche le bord
+- [ ] la barre des tâches Plasma a disparu ; les 3 pastilles sont rangées en haut
+- [ ] souris un quart de seconde sur le bord du haut : seule la pastille au-dessus descend
+- [ ] clic gauche sur Wi-Fi, son, musique, cloche : petit panneau ; clic droit : réglages KDE ; molette sur le son : volume par 5
+- [ ] l'écran (pastille de droite) écarte les fenêtres, un re-clic les remet ; pastilles et dock restent là
+- [ ] le dock se cache en bas et revient quand le curseur reste sur le bord
 - [ ] les icônes grossissent sous le curseur, Firefox se lance depuis le dock
 - [ ] Meta+C ouvre le centre de contrôle, Échap le ferme
 - [ ] Meta+V : historique du presse-papiers ; Meta+A : tous les logiciels
 - [ ] une clé USB branchée propose Ouvrir / Éjecter
 - [ ] changer d'ambiance depuis le centre de contrôle change tout
 - [ ] Meta seul ouvre la recherche
-- [ ] en jeu plein écran, rien ne passe par-dessus
+- [ ] vidéo plein écran : rien ne gêne, le bord du haut ou du bas fait quand même descendre pastilles et dock
+- [ ] en jeu plein écran, rien ne descend ; Meta+C, Meta+V, Alt+Tab marchent ; Échap ferme d'abord le centre s'il est ouvert
+- [ ] horloges du monde (page Agenda) : heures différentes ; clic droit > Choisir les villes
+- [ ] le curseur change avec l'ambiance
 
 ## Revenir en arrière
 

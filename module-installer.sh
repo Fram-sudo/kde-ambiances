@@ -31,6 +31,8 @@ done
 sudo install -d -m 755 "$C" /usr/local/share/plasma/desktoptheme
 sudo install -m 644 "$T"/*.kdeglobals "$C/"; rm -rf "$T"
 sudo cp -r desktoptheme/ambiance-* /usr/local/share/plasma/desktoptheme/
+# curseurs dans le dossier système : KWin et l'outil de KDE les trouvent tout de suite, quel que soit XCURSOR_PATH
+for d in cursors/Ambiance-*; do sudo rm -rf "/usr/share/icons/$(basename "$d")"; sudo cp -a "$d" /usr/share/icons/; done
 sudo install -m 755 module/ambiance-connexion /usr/local/bin/ambiance-connexion
 echo "$USER ALL=(root) NOPASSWD: /usr/local/bin/ambiance-connexion" | sudo tee /etc/sudoers.d/ambiances >/dev/null
 sudo chmod 440 /etc/sudoers.d/ambiances
