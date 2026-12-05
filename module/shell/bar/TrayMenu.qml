@@ -18,12 +18,25 @@ PopupWindow {
     anchor.gravity: Edges.Bottom
     anchor.margins.top: 8
 
+    // On n'ouvre pas dans le même instant : l'infobulle (ou un autre menu) doit d'abord avoir
+    // disparu, sinon Wayland refuse le nouveau menu et rien ne s'affiche (il fallait recliquer).
+    property Item pendItem: null
+    property var pendMenu: null
     function openFor(item, menu) {
-        anchor.item = item
-        rootMenu = menu
-        stack = [menu]
-        visible = true
-        pop.restart()
+        pendItem = item; pendMenu = menu
+        if (visible) visible = false
+        openT.restart()
+    }
+    Timer {
+        id: openT; interval: 70
+        onTriggered: {
+            if (!pm.pendItem) return
+            pm.anchor.item = pm.pendItem
+            pm.rootMenu = pm.pendMenu
+            pm.stack = [pm.pendMenu]
+            pm.visible = true
+            pop.restart()
+        }
     }
     QsMenuOpener { id: opener; menu: pm.stack.length ? pm.stack[pm.stack.length - 1] : null }
 
