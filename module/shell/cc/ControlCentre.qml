@@ -67,6 +67,12 @@ Item {
             d.lays = [{ id: "def", name: tr("Défaut", "Default"), mode: "none" }, { id: "game", name: tr("Jeu", "Gaming"), mode: "jeu" }, { id: "work", name: tr("Travail", "Work"), mode: "travail" }]
             d.laySel = "def"
         }
+        // mise à jour : l'ancienne page Audio (sortie sur une seule ligne) passe à la nouvelle liste des sorties
+        for (const k in d.sets) {
+            const a = d.sets[k] && d.sets[k].audio
+            if (a && JSON.stringify(a.map(t => [t.id, t.cs, t.rs])) === JSON.stringify([["mixer", 3, 3], ["output", 3, 1], ["mic", 3, 2]]))
+                d.sets[k].audio = Tiles.defaultPages().audio
+        }
         d.tasks = d.tasks || []
         d.notes = d.notes || ""
         d.clocks = d.clocks || [["Paris", "Europe/Paris"], ["Tokyo", "Asia/Tokyo"], ["New York", "America/New_York"], ["Bamako", "Africa/Bamako"]]
@@ -149,7 +155,9 @@ Item {
         menu.items = items
         menu.open(p.x, p.y)
     }
-    function confirm(text, action) { confirmBox.text = text; confirmBox.action = action; confirmBox.visible = true }
+    function confirm(text, action) { confirmBox.ask = false; confirmBox.text = text; confirmBox.action = action; confirmBox.visible = true }
+    // demande un mot de passe (Wi-Fi...) : action(motDePasse)
+    function askPassword(text, action) { confirmBox.ask = true; pwField.text = ""; confirmBox.text = text; confirmBox.action = action; confirmBox.visible = true; pwField.forceActiveFocus() }
 
     implicitWidth: 1000
     implicitHeight: Math.min(826, 16 + header.height + 12 + gridArea.contentHeight + 16)
@@ -326,6 +334,8 @@ Item {
         id: confirmBox
         property string text: ""
         property var action: null
+        property bool ask: false
+        function accept() { confirmBox.visible = false; if (confirmBox.action) confirmBox.action(pwField.text) }
         visible: false
         anchors.fill: parent
         color: "#59000000"
@@ -333,17 +343,26 @@ Item {
         MouseArea { anchors.fill: parent; onClicked: confirmBox.visible = false }
         Rectangle {
             anchors.centerIn: parent
-            width: 360; height: 140; radius: ctl.t.radius
+            width: 380; height: confirmBox.ask ? 190 : 140; radius: ctl.t.radius
             color: Qt.tint(ctl.t.bg, Qt.rgba(Qt.color(ctl.t.surf).r, Qt.color(ctl.t.surf).g, Qt.color(ctl.t.surf).b, 0.7))
             Column {
                 anchors.centerIn: parent
                 spacing: 18
                 Label { cc: ctl; text: confirmBox.text; px: 15; bold: true; anchors.horizontalCenter: parent.horizontalCenter }
+                Rectangle {
+                    visible: confirmBox.ask
+                    width: 300; height: 36; radius: 18; color: ctl.t.tl; anchors.horizontalCenter: parent.horizontalCenter
+                    TextInput { id: pwField; anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; verticalAlignment: TextInput.AlignVCenter
+                        echoMode: TextInput.Password; color: ctl.t.tx; font.family: ctl.t.fontBody; font.pixelSize: 13; clip: true
+                        Keys.onReturnPressed: confirmBox.accept(); Keys.onEnterPressed: confirmBox.accept()
+                        Keys.onEscapePressed: confirmBox.visible = false
+                        Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: ctl.tr("Mot de passe", "Password"); color: ctl.t.mu; font: parent.font } }
+                }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 10
                     Chip { cc: ctl; h: 34; text: ctl.tr("Annuler", "Cancel"); onClicked: confirmBox.visible = false }
-                    Chip { cc: ctl; h: 34; text: ctl.tr("Confirmer", "Confirm"); active: true; onClicked: { confirmBox.visible = false; if (confirmBox.action) confirmBox.action() } }
+                    Chip { cc: ctl; h: 34; text: confirmBox.ask ? ctl.tr("Se connecter", "Connect") : ctl.tr("Confirmer", "Confirm"); active: true; onClicked: confirmBox.accept() }
                 }
             }
         }

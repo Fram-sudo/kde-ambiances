@@ -31,7 +31,7 @@ Chaque commande affiche du JSON sur une ligne. Tu peux les lancer à la main pou
   ambiance-helper dnd | dnd-set on|off [minutes] | vpn | vpn-set <nom> on|off | nosleep [on|off]
   ambiance-helper avatar <image> | agenda-url <adresse iCal> | modes-save <json>
 """
-import datetime, glob, json, os, time, re, shutil, signal, subprocess, sys, urllib.request
+import base64, datetime, glob, json, os, time, re, shutil, signal, subprocess, sys, urllib.request
 os.environ["LC_ALL"] = "C.UTF-8"  # sorties des outils non traduites (top, ping...)
 
 HOME = os.path.expanduser("~")
@@ -194,13 +194,14 @@ def battery():
 def wifi():
     on = run("nmcli", "radio", "wifi") == "enabled"
     nets = []
+    known = set(run("nmcli", "-t", "-f", "NAME", "con", "show").splitlines())
     if on:
         for line in run("nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list", "--rescan", "no").splitlines():
             p = line.split(":")
             if len(p) >= 4 and p[1] and not any(n["ssid"] == p[1] for n in nets):
-                nets.append({"active": p[0] == "*", "ssid": p[1], "signal": int(p[2] or 0), "secure": bool(p[3])})
+                nets.append({"active": p[0] == "*", "ssid": p[1], "signal": int(p[2] or 0), "secure": bool(p[3]), "known": p[1] in known})
     wired = any(l.split(":")[1] == "ethernet" and l.split(":")[2] == "connected" for l in run("nmcli", "-t", "-f", "DEVICE,TYPE,STATE", "dev").splitlines() if l.count(":") >= 2)
-    out({"on": on, "wired": wired, "networks": sorted(nets, key=lambda n: (-n["active"], -n["signal"]))[:6]})
+    out({"on": on, "wired": wired, "networks": sorted(nets, key=lambda n: (-n["active"], -n["signal"]))[:10]})
 
 
 def bt():
@@ -283,26 +284,115 @@ def steam():
     out(res)
 
 
+OBS_WS_CONF = os.path.expanduser("~/.config/obs-studio/plugin_config/obs-websocket/config.json")
+
+
+def _obs_conf():
+    try:
+        return json.load(open(OBS_WS_CONF))
+    except (OSError, ValueError):
+        return {}
+
+
+def _obs_enable():
+    """Active le serveur WebSocket intégré à OBS (OBS l'écrase en quittant : on ne touche que si OBS est fermé)."""
+    if run("pgrep", "-x", "obs"):
+        return False
+    c = _obs_conf()
+    if c.get("server_enabled"):
+        return True
+    c.update({"server_enabled": True, "server_port": c.get("server_port", 4455), "alerts_enabled": False,
+              "auth_required": True, "server_password": c.get("server_password") or base64.b64encode(os.urandom(12)).decode()})
+    os.makedirs(os.path.dirname(OBS_WS_CONF), exist_ok=True)
+    json.dump(c, open(OBS_WS_CONF, "w"), indent=2)
+    return True
+
+
+class _ObsWS:
+    """Petit client obs-websocket v5 (bibliothèque standard seulement)."""
+    def __init__(self, port, password):
+        import socket, hashlib
+        self.s = socket.create_connection(("127.0.0.1", port), timeout=3)
+        key = base64.b64encode(os.urandom(16)).decode()
+        self.s.sendall(("GET / HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                        "Sec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: obswebsocket.json\r\n\r\n" % (port, key)).encode())
+        resp = b""
+        while b"\r\n\r\n" not in resp:
+            resp += self.s.recv(4096)
+        hello = self.recv()["d"]
+        ident = {"rpcVersion": 1}
+        auth = hello.get("authentication")
+        if auth:
+            secret = base64.b64encode(hashlib.sha256((password + auth["salt"]).encode()).digest()).decode()
+            ident["authentication"] = base64.b64encode(hashlib.sha256((secret + auth["challenge"]).encode()).digest()).decode()
+        self.send({"op": 1, "d": ident})
+        if self.recv().get("op") != 2:
+            raise OSError("auth")
+        self.n = 0
+
+    def send(self, obj):
+        data = json.dumps(obj).encode()
+        mask = os.urandom(4)
+        hdr = bytes([0x81]) + (bytes([0x80 | len(data)]) if len(data) < 126 else bytes([0x80 | 126]) + len(data).to_bytes(2, "big"))
+        self.s.sendall(hdr + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(data)))
+
+    def recv(self):
+        def rd(n):
+            b = b""
+            while len(b) < n:
+                c = self.s.recv(n - len(b))
+                if not c:
+                    raise OSError("closed")
+                b += c
+            return b
+        while True:
+            h = rd(2)
+            ln = h[1] & 0x7F
+            if ln == 126: ln = int.from_bytes(rd(2), "big")
+            elif ln == 127: ln = int.from_bytes(rd(8), "big")
+            payload = rd(ln)
+            if h[0] & 0x0F == 1:
+                return json.loads(payload)
+
+    def req(self, t, data=None):
+        self.n += 1
+        rid = str(self.n)
+        self.send({"op": 6, "d": {"requestType": t, "requestId": rid, "requestData": data or {}}})
+        while True:
+            m = self.recv()
+            if m.get("op") == 7 and m["d"].get("requestId") == rid:
+                return m["d"].get("responseData") or {}
+
+
 def obs(action, arg=""):
-    if not shutil.which("obs-cmd"):
-        out({"available": False})
-        return
+    """OBS sans outil à installer : on parle directement à son serveur WebSocket intégré."""
+    installed = bool(shutil.which("obs") or os.path.exists("/var/lib/flatpak/exports/bin/com.obsproject.Studio"))
     running = bool(run("pgrep", "-x", "obs"))
+    if not installed:
+        return out({"available": False, "installed": False})
+    enabled = _obs_enable() if not running else bool(_obs_conf().get("server_enabled"))
+    base = {"available": True, "installed": True, "running": running, "enabled": enabled}
+    if action == "status" and not running:
+        return out(base)
+    if not enabled:
+        return out(dict(base, needRestart=True))
+    c = _obs_conf()
+    try:
+        ws = _ObsWS(int(c.get("server_port", 4455)), c.get("server_password", "") if c.get("auth_required", True) else "")
+    except OSError:
+        return out(dict(base, connected=False))
     if action == "status":
-        rec = run("obs-cmd", "recording", "status")
-        st = run("obs-cmd", "streaming", "status")
-        sc = run("obs-cmd", "scene", "current")
-        scenes = [s.strip() for s in run("obs-cmd", "scene", "list").splitlines() if s.strip()]
-        out({"available": True, "running": running, "recording": "true" in rec.lower() or "active" in rec.lower(),
-             "streaming": "true" in st.lower() or "active" in st.lower(), "scene": sc, "scenes": scenes[:6]})
+        rec = ws.req("GetRecordStatus"); st = ws.req("GetStreamStatus"); sc = ws.req("GetSceneList")
+        out(dict(base, connected=True, recording=bool(rec.get("outputActive")), streaming=bool(st.get("outputActive")),
+                 scene=sc.get("currentProgramSceneName", ""), scenes=[x["sceneName"] for x in reversed(sc.get("scenes", []))][:6]))
     elif action == "record":
-        out({"ok": bool(run("obs-cmd", "recording", "toggle"))})
+        ws.req("ToggleRecord"); out({"ok": True})
     elif action == "stream":
-        out({"ok": bool(run("obs-cmd", "streaming", "toggle"))})
+        ws.req("ToggleStream"); out({"ok": True})
     elif action == "replay":
-        out({"ok": bool(run("obs-cmd", "replay", "save"))})
+        ws.req("SaveReplayBuffer"); out({"ok": True})
     elif action == "scene":
-        out({"ok": bool(run("obs-cmd", "scene", "switch", arg))})
+        ws.req("SetCurrentProgramScene", {"sceneName": arg}); out({"ok": True})
 
 
 GM_PID = os.path.join(CONF, "gamemode-hold.pid")
@@ -710,7 +800,7 @@ CMDS = {
     "gamemode": gamemode, "gamemode-set": gamemode_set, "mangohud": mangohud, "mangohud-set": mangohud_set,
     "phone": phone, "phone-ring": phone_ring, "clipboard": clipboard, "pick": pick, "ics": ics, "state": state, "cc-open": cc_open, "lang-set": lambda l: (os.makedirs(CONF, exist_ok=True), open(os.path.join(CONF, "lang"), "w").write(l), out({"ok": True})),
     "wifi-set": lambda on: (run("nmcli", "radio", "wifi", on), out({"ok": True})),
-    "wifi-connect": lambda ssid: out({"ok": "successfully" in run("nmcli", "dev", "wifi", "connect", ssid, timeout=30)}),
+    "wifi-connect": lambda ssid, pw="": out({"ok": "successfully" in run(*(["nmcli", "dev", "wifi", "connect", ssid] + (["password", pw] if pw else [])), timeout=40)}),
     "wifi-disconnect": lambda: (run("nmcli", "dev", "disconnect", next((l.split(":")[0] for l in run("nmcli", "-t", "-f", "DEVICE,TYPE", "dev").splitlines() if l.endswith(":wifi")), "")), out({"ok": True})),
     "bt-set": lambda on: (run("bluetoothctl", "power", on), out({"ok": True})),
     "bt-connect": lambda mac: out({"ok": "successful" in run("bluetoothctl", "connect", mac, timeout=20)}),

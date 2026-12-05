@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Clés USB et disques branchés : une notification « Ouvrir / Éjecter » aux couleurs du thème
+(remplace le « notificateur de périphériques » de la barre des tâches KDE)."""
+import subprocess
+from gi.repository import Gio, GLib
+
+BUS = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+UD = "org.freedesktop.UDisks2"
+
+
+def prop(path, iface, name):
+    try:
+        v = BUS.call_sync(UD, path, "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", (iface, name)),
+                          GLib.VariantType("(v)"), 0, 3000, None).unpack()[0]
+        return v
+    except GLib.Error:
+        return None
+
+
+def human(n):
+    for u in ("o", "Ko", "Mo", "Go", "To"):
+        if n < 1024:
+            return f"{n:.0f} {u}"
+        n /= 1024
+    return f"{n:.0f} Po"
+
+
+def ask(dev, label, size):
+    r = subprocess.run(["notify-send", "-a", "Périphériques", "-i", "drive-removable-media", "-A", "open=Ouvrir", "-A", "eject=Éjecter",
+                        "--wait", label, f"{size} branché"], stdout=subprocess.PIPE, text=True).stdout.strip()
+    if r == "open":
+        o = subprocess.run(["udisksctl", "mount", "-b", dev], stdout=subprocess.PIPE, text=True).stdout
+        mp = o.split(" at ", 1)[1].strip().rstrip(".") if " at " in o else (prop_mount(dev) or "")
+        if mp:
+            subprocess.Popen(["systemd-run", "--user", "--scope", "--quiet", "--collect", "--", "dolphin", mp])
+    elif r == "eject":
+        subprocess.run(["udisksctl", "unmount", "-b", dev])
+        subprocess.run(["udisksctl", "power-off", "-b", dev])
+        subprocess.run(["notify-send", "-a", "Périphériques", "-i", "media-eject", label, "Tu peux le débrancher"])
+
+
+def prop_mount(dev):
+    o = subprocess.run(["findmnt", "-no", "TARGET", dev], stdout=subprocess.PIPE, text=True).stdout.strip()
+    return o
+
+
+def added(conn, sender, path, iface, signal, params):
+    obj, ifaces = params.unpack()
+    if "org.freedesktop.UDisks2.Filesystem" not in ifaces or "org.freedesktop.UDisks2.Block" not in ifaces:
+        return
+    blk = ifaces["org.freedesktop.UDisks2.Block"]
+    if blk.get("HintIgnore") or blk.get("HintSystem"):
+        return
+    drive = blk.get("Drive", "/")
+    if drive == "/" or not (prop(drive, "org.freedesktop.UDisks2.Drive", "Removable") or prop(drive, "org.freedesktop.UDisks2.Drive", "ConnectionBus") == "usb"):
+        return
+    dev = bytes(blk.get("Device", b"")).rstrip(b"\0").decode()
+    label = blk.get("IdLabel") or prop(drive, "org.freedesktop.UDisks2.Drive", "Model") or "Clé USB"
+    import threading
+    threading.Thread(target=ask, args=(dev, label, human(blk.get("Size", 0))), daemon=True).start()
+
+
+BUS.signal_subscribe(UD, "org.freedesktop.DBus.ObjectManager", "InterfacesAdded", "/org/freedesktop/UDisks2", None, 0, added)
+GLib.MainLoop().run()
