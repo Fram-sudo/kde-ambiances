@@ -41,7 +41,8 @@ PanelWindow {
     // pas de la coque (si la coque redémarre, tes applis restent ouvertes)
     function launch(e) {
         if (!e) return
-        Quickshell.execDetached(["sh", "-c", 'kstart --application "$1" >/dev/null 2>&1 || gtk-launch "$1"', "sh", e.id])
+        ShellState.ccOpen = false
+        Quickshell.execDetached([ShellState.bin + "ambiance-open", e.id, e.id])
     }
     // visible : souris sur le dock ou sur le bord du bas, ou menu ouvert
     readonly property bool shown: !ShellState.hideForGame && (edge.containsMouse || area.containsMouse || menuOpen || peek)
@@ -192,6 +193,7 @@ PanelWindow {
                             onContainsMouseChanged: (containsMouse && !dock.menuOpen) ? tipper.show(sq, slot.label, false) : tipper.hide(sq)
                             onClicked: (ev) => {
                                 tipper.hide(sq)
+                                if (ev.button !== Qt.RightButton) ShellState.ccOpen = false
                                 const it = slot.modelData
                                 if (ev.button === Qt.RightButton) { tipper.hide(sq); menu.openFor(sq, it); return }
                                 if (ev.button === Qt.MiddleButton || !slot.running) {

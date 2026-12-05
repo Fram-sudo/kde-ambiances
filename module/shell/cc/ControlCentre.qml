@@ -44,6 +44,8 @@ Item {
         })
     }
     function sh(cmd) { backend.spawn(cmd) }
+    function open(cmd) { ShellState.openCmd(cmd) }      // ouvre une fenêtre : ferme le centre d'abord
+    function openApp(id, fb) { ShellState.openApp(id, fb) }
     function q(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'" }
 
     // --------------------------------------------------------------- thème (avec intensité de l'accent)

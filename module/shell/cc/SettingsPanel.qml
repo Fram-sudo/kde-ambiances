@@ -82,7 +82,7 @@ Rectangle {
                     hint: st.cc.tr("Centre de contrôle, écran de verrouillage et session KDE", "Control centre, lock screen and KDE session")
                     Rectangle {
                         width: 40; height: 40; radius: 20; color: st.cc.t.acc
-                        RoundArt { id: face; anchors.fill: parent; source: "file://" + st.home + "/.face.icon?" + st.avatarRev }
+                        RoundArt { id: face; anchors.fill: parent; source: ShellState.avatarUrl }
                         Label { anchors.centerIn: parent; visible: !face.ready; cc: st.cc; display: true; bold: true; px: 17; color: st.cc.t.af; text: ((st.cc.hw.user || {}).firstName || "?").charAt(0) }
                     }
                     Chip { cc: st.cc; h: 32; active: true; icon: "image"; text: st.cc.tr("Choisir une image", "Choose an image"); onClicked: avatarDlg.open() }
@@ -206,7 +206,7 @@ Rectangle {
                 Row2 {
                     title: st.cc.tr("Changer un raccourci", "Change a shortcut")
                     hint: st.cc.tr("Les raccourcis sont ceux de KDE : tu les changes dans Raccourcis clavier", "These are KDE shortcuts: change them in Keyboard shortcuts")
-                    Chip { cc: st.cc; h: 32; active: true; icon: "kbd"; text: st.cc.tr("Ouvrir Raccourcis clavier", "Open Keyboard shortcuts"); onClicked: st.cc.sh("systemsettings kcm_keys") }
+                    Chip { cc: st.cc; h: 32; active: true; icon: "kbd"; text: st.cc.tr("Ouvrir Raccourcis clavier", "Open Keyboard shortcuts"); onClicked: st.cc.open("systemsettings kcm_keys") }
                 }
                 Rectangle { width: parent.width; height: 46; radius: st.cc.t.radiusTile; color: "transparent"; border.width: 1; border.color: Qt.rgba(Qt.color(st.cc.t.tx).r, Qt.color(st.cc.t.tx).g, Qt.color(st.cc.t.tx).b, 0.12)
                     Row { x: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 10

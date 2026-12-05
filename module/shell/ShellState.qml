@@ -10,7 +10,10 @@ Singleton {
     property string ccPage: "home"
     property string mode: "normal"
     // la barre et le dock se cachent pendant un jeu en plein écran
-    readonly property bool hideForGame: Bridge.gameFullscreen
+    // toute fenêtre active en plein écran (vidéo, jeu, présentation...) cache pastilles et dock
+    readonly property var activeWin: (Bridge.windows || []).find(w => Bridge.active && (w.id === Bridge.active || w.id === Bridge.active.id)) || null
+    readonly property bool fullscreenActive: !!activeWin && !!activeWin.fullScreen && !activeWin.minimized
+    readonly property bool hideForGame: Bridge.gameFullscreen || fullscreenActive
     // pendant un jeu, le raccourci peut quand même ouvrir le centre de contrôle (par-dessus)
 
     function toggleCC(page) {
@@ -41,18 +44,33 @@ Singleton {
         peekIds = ws.map(w => w.id)
         ws.forEach(w => Bridge.minimize(w.id))
     }
-    // une action du centre qui ouvre une fenêtre : on ferme le centre pour qu'elle soit visible
-    readonly property var opensWindow: /systemsettings|kcmshell|kstart|gtk-launch|dolphin|konsole|xdg-open|bluedevil|blueman|plasma-|steam|discord|firefox|spectacle|kate|pavucontrol|nm-connection/
+    // ---------------------------------------------------------------- lancer / ouvrir
+    // Règle unique pour tout le thème (centre, pastilles, dock, zone de notification) :
+    // on ferme le centre (sinon la fenêtre s'ouvre derrière lui et son flou), puis
+    // - openApp : si le logiciel a déjà une fenêtre, on l'amène devant ; sinon on le lance ;
+    // - openCmd : commande qui ouvre une fenêtre (réglages, assistant Bluetooth...) ;
+    // - quiet   : commande en arrière-plan qui n'ouvre rien (le centre reste ouvert).
+    readonly property string bin: Quickshell.env("HOME") + "/.local/bin/"
+    function appKey(s) { return String(s || "").toLowerCase().replace(/\.desktop$/, "") }
+    function openApp(id, fallback) {
+        ccOpen = false
+        const e = DesktopEntries.byId(id) || DesktopEntries.heuristicLookup(id)
+        const keys = [appKey(id)]; if (e) keys.push(appKey(e.id))
+        if (e && e.startupClass) keys.push(appKey(e.startupClass))
+        const w = (Bridge.windows || []).find(w => { const a = appKey(w.appId || w.cls); return keys.some(k => a === k || a.endsWith("." + k) || k.endsWith("." + a)) })
+        if (w) { Bridge.activate(w.id); return }
+        Quickshell.execDetached([bin + "ambiance-open", e ? e.id : id, fallback || id])
+    }
+    function openCmd(cmd) {
+        ccOpen = false
+        Quickshell.execDetached(["systemd-run", "--user", "--scope", "--quiet", "--collect", "--", "sh", "-c", "export PATH=\"$HOME/.local/bin:$PATH\"; " + cmd])
+    }
+    function quiet(cmd) { Quickshell.execDetached(["sh", "-c", "export PATH=\"$HOME/.local/bin:$PATH\"; " + cmd]) }
+    // ancien nom, gardé pour les tuiles : ferme le centre si la commande ouvre une fenêtre
+    readonly property var opensWindow: /systemsettings|kcmshell|kstart|gtk-launch|dolphin|konsole|xdg-open|bluedevil|blueman|kdeconnect|plasma-systemmonitor|spectacle|steam|discord|vesktop|firefox|^obs\b|\bobs$|kate|pavucontrol|nm-connection|ambiance-open/
     function runFromCC(argv) {
         if (opensWindow.test(argv.join(" "))) ccOpen = false
-        Quickshell.execDetached(argv)
+        Quickshell.execDetached(["systemd-run", "--user", "--scope", "--quiet", "--collect", "--"].concat(argv))
     }
-    // voile de transition entre deux ambiances
-    property real veil: 0
-    property color veilColor: "black"
-    property color veilAcc: "white"
-    property color veilText: "white"
-    property string veilName: ""
-    property string veilFont: ""
     function setMode(m) { st.mode = m; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/ambiance-mode", m]) }
 }

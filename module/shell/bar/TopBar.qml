@@ -37,7 +37,7 @@ PanelWindow {
     onSideShownChanged: if (sideShown) { sideTimer.stop(); sideOpen = true } else sideTimer.restart()
     Timer { id: sideTimer; interval: 700; onTriggered: bar.sideOpen = bar.sideShown }
     property real sideOff: sideOpen ? 0 : -62
-    Behavior on sideOff { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+    Behavior on sideOff { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
     Item { x: 0; y: 0; width: left.x + left.width + 24; height: 3; HoverHandler { id: edgeL } }
     Item { x: right.x - 24; y: 0; width: bar.width - x; height: 3; HoverHandler { id: edgeR } }
 
@@ -156,7 +156,8 @@ PanelWindow {
             cursorShape: Qt.PointingHandCursor
             onEntered: tipper.show(clock, Config.tr("Centre de contrôle (Meta+C)", "Control centre (Meta+C)"))
             onExited: tipper.hide(clock)
-            onClicked: { tipper.hide(clock); ShellState.toggleCC() }
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: (m) => { tipper.hide(clock); ShellState.toggleCC(m.button === Qt.RightButton ? "agenda" : undefined) }
         }
     }
 
@@ -194,7 +195,8 @@ PanelWindow {
                 }
             }
             Item { width: bar.player ? 8 : 0; height: 1 }
-            BarButton { icon: "wifi"; tipper: tipper; tip: Config.tr("Réseau", "Network"); onClicked: ShellState.toggleCC("home") }
+            BarButton { icon: "wifi"; tipper: tipper; tip: Config.tr("Réseau (clic droit : réglages)", "Network (right-click: settings)"); onClicked: ShellState.toggleCC("home")
+                onRightClicked: ShellState.openCmd("systemsettings kcm_networkmanagement") }
             BarButton {
                 icon: Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted ? "volx" : "vol"
                 tipper: tipper
@@ -208,14 +210,16 @@ PanelWindow {
             }
             Item { width: 4; height: 1 }
             BarButton { icon: "search"; tipper: tipper; tip: Config.tr("Rechercher (Meta+Espace)", "Search (Meta+Space)")
-                onClicked: Quickshell.execDetached(["sh", "-c", "gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.display || krunner"]) }
+                onClicked: { ShellState.ccOpen = false; ShellState.quiet("gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.display || krunner") }
+                onRightClicked: ShellState.openCmd("systemsettings kcm_plasmasearch") }
             BarButton { icon: "monitor"; tipper: tipper; tip: Config.tr("Afficher le bureau (re-cliquer pour revenir)", "Show desktop (click again to restore)")
-                onClicked: ShellState.toggleDesktop() }
+                onClicked: { ShellState.ccOpen = false; ShellState.toggleDesktop() } }
             BarButton {
                 id: bell
                 icon: Notifs.dnd ? "belloff" : "bell"; tipper: tipper
                 tip: Notifs.dnd ? Config.tr("Ne pas déranger", "Do not disturb") : Config.tr("Notifications", "Notifications")
                 onClicked: { Notifs.markRead(); ShellState.toggleCC("agenda") }
+                onRightClicked: Notifs.setDnd(Notifs.dnd ? 0 : -1)   // clic droit : ne pas déranger
                 Rectangle {
                     visible: Notifs.unread > 0 && !Notifs.dnd
                     x: 18; y: 1
@@ -247,10 +251,12 @@ PanelWindow {
                         onExited: tipper.hide(ti)
                         onClicked: (m) => {
                             tipper.hide(ti)
-                            if (m.button === Qt.RightButton || (m.button === Qt.LeftButton && ti.modelData.onlyMenu)) {
-                                if (ti.modelData.hasMenu) trayMenu.openFor(ti, ti.modelData.menu)
-                            } else if (m.button === Qt.MiddleButton) ti.modelData.secondaryActivate()
-                            else ti.modelData.activate()
+                            if ((m.button === Qt.RightButton || (m.button === Qt.LeftButton && ti.modelData.onlyMenu)) && ti.modelData.hasMenu) {
+                                trayMenu.openFor(ti, ti.modelData.menu)
+                            } else {
+                                ShellState.ccOpen = false
+                                if (m.button === Qt.MiddleButton) ti.modelData.secondaryActivate(); else ti.modelData.activate()
+                            }
                         }
                         onWheel: (w) => ti.modelData.scroll(w.angleDelta.y, false)
                     }

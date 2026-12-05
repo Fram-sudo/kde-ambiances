@@ -16,7 +16,7 @@ Item {
                 width: r.width; height: 26; radius: 8; color: ma.containsMouse ? r.cc.t.track : r.cc.t.surf
                 Label { x: 8; anchors.verticalCenter: parent.verticalCenter; cc: r.cc; px: 12; text: modelData.replace(/\s+/g, " "); width: parent.width - 16 }
                 MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                    onClicked: r.cc.sh("gdbus call --session --dest org.kde.klipper --object-path /klipper --method org.kde.klipper.klipper.setClipboardContents " + r.cc.q(modelData)) }
+                    onClicked: r.cc.sh("printf %s " + r.cc.q(modelData) + " | wl-copy") }
             }
         }
     }

@@ -27,6 +27,13 @@ ShellRoot {
         }
     }
 
+    // presse-papiers (Meta+V)
+    ClipWindow { id: clipWin; modelData: Quickshell.screens[0] }
+    IpcHandler {
+        target: "clip"
+        function toggle(): void { clipWin.toggle() }
+    }
+
     // voile de transition, créé en dernier : il passe devant tout
     Variants { model: Quickshell.screens; delegate: TransitionVeil {} }
 

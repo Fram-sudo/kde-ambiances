@@ -21,7 +21,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "ambiances-notifications"
     // seulement sur l'écran principal, et jamais par-dessus un jeu
-    visible: modelData === Quickshell.screens[0] && Notifs.popups.length > 0 && !ShellState.hideForGame
+    visible: modelData === Quickshell.screens[0] && Notifs.popups.length > 0 && !Bridge.gameFullscreen   // notifications cachées en jeu seulement
     mask: Region { item: col }
 
     Column {

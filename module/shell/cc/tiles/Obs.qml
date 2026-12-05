@@ -15,7 +15,7 @@ Item {
             text: { r.cc.nowTick; const s = Math.floor((Date.now() - r.recStart) / 1000); return "● " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") } } }
     Label { visible: !r.ready; y: head.height + 14; width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3; cc: r.cc; muted: true; px: 12
         text: !r.o || !r.o.available ? r.cc.tr("Installe obs-cmd et active le serveur WebSocket d'OBS (voir le README)", "Install obs-cmd and enable OBS WebSocket (see README)") : r.cc.tr("OBS n'est pas lancé", "OBS is not running") }
-    Chip { visible: !!r.o && r.o.available && !r.o.running; anchors.bottom: parent.bottom; cc: r.cc; h: 30; active: true; icon: "playi"; text: r.cc.tr("Lancer OBS", "Start OBS"); onClicked: r.cc.sh("obs") }
+    Chip { visible: !!r.o && r.o.available && !r.o.running; anchors.bottom: parent.bottom; cc: r.cc; h: 30; active: true; icon: "playi"; text: r.cc.tr("Lancer OBS", "Start OBS"); onClicked: r.cc.openApp("com.obsproject.Studio", "obs") }
     Row {
         visible: r.ready
         y: head.height + 10; width: parent.width; spacing: 8
