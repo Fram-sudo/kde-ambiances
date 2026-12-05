@@ -5,6 +5,7 @@ After=graphical-session.target
 
 [Service]
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+Environment=QT_QPA_PLATFORMTHEME=kde
 ExecStart=/usr/bin/qs -p %h/.local/share/ambiances/shell
 Restart=on-failure
 RestartSec=2

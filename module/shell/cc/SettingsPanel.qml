@@ -114,6 +114,31 @@ Rectangle {
                     Chip { cc: st.cc; h: 28; text: "EN"; active: !st.cc.fr; onClicked: st.cc.backend.saveConfig("lang", "en") }
                 }
                 Row2 {
+                    title: st.cc.tr("Veille et verrouillage", "Sleep and lock")
+                    hint: st.cc.tr("Les réglages de KDE, en direct", "KDE's own settings, live")
+                    Column {
+                        spacing: 6
+                        Repeater {
+                            model: [["lock", st.cc.tr("Verrouiller", "Lock")], ["screenOff", st.cc.tr("Éteindre l'écran", "Screen off")], ["suspend", st.cc.tr("Mettre en veille", "Sleep")]]
+                            delegate: Row {
+                                required property var modelData
+                                spacing: 4
+                                Label { cc: st.cc; px: 11; width: 96; text: modelData[1]; anchors.verticalCenter: parent.verticalCenter }
+                                Repeater {
+                                    model: [0, 5, 10, 15, 30, 60]
+                                    delegate: Chip { required property int modelData; cc: st.cc; h: 26
+                                        text: modelData === 0 ? st.cc.tr("Jamais", "Never") : modelData + " min"
+                                        active: st.sleep && st.sleep[parent.modelData[0]] === modelData
+                                        onClicked: st.cc.helper("sleep-set " + (parent.modelData[0] === "screenOff" ? "screenoff" : parent.modelData[0]) + " " + modelData, o => { if (o) st.sleep = o }) }
+                                }
+                            }
+                        }
+                        Status { ok: !!st.sleep && st.sleep.blockers.length === 0
+                            text: !st.sleep ? "" : st.sleep.blockers.length === 0 ? st.cc.tr("Rien n'empêche la veille en ce moment", "Nothing is blocking sleep right now")
+                                  : st.cc.tr("Bloqué par : ", "Blocked by: ") + st.sleep.blockers.join(" · ") }
+                    }
+                }
+                Row2 {
                     title: st.cc.tr("Ville de la météo", "Weather city")
                     hint: st.cc.tr("Données Open-Meteo, sans compte", "Open-Meteo data, no account")
                     Column {
@@ -342,7 +367,8 @@ Rectangle {
                                     : st.cc.tr("Ce n'est pas un flux RSS valide (rien n'a été changé) : ", "Not a valid RSS feed (nothing changed): ") + ((o && o.error) || "")
         })
     }
-    Component.onCompleted: { cc.backend.run('ambiance default', function (o) { st.defaultAmb = String(o).trim() }); st.showCity(); st.checkAgenda(""); if (st.cc.store.rss) st.checkRss(st.cc.store.rss) }
+    property var sleep: null
+    Component.onCompleted: { st.cc.helper("sleep-status", o => { if (o) st.sleep = o }); cc.backend.run('ambiance default', function (o) { st.defaultAmb = String(o).trim() }); st.showCity(); st.checkAgenda(""); if (st.cc.store.rss) st.checkRss(st.cc.store.rss) }
 
     function setH12(on) {
         cc.backend.saveConfig("use12h", on)
