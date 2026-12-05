@@ -40,7 +40,7 @@ Item {
         Column {
             anchors.verticalCenter: parent.verticalCenter
             Label { cc: r.cc; display: true; bold: true; px: r.tiny ? 18 : 22; text: r.cur ? Math.round(r.cur.temperature_2m) + "°C" : "--°C" }
-            Label { visible: !r.tiny; cc: r.cc; muted: true; px: 11; text: r.place || r.city }
+            Label { visible: !r.tiny; cc: r.cc; muted: true; px: 11; text: r.place || r.city; elide: Text.ElideNone }
         }
     }
     Row {
