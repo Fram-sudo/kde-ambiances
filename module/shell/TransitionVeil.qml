@@ -22,12 +22,14 @@ PanelWindow {
         id: stage
         anchors.fill: parent
         opacity: 0
-        Rectangle {   // le cercle qui s'ouvre depuis l'horloge
+        Rectangle {   // le cercle qui s'ouvre depuis l'horloge : dessiné une fois, agrandi par la carte graphique
             id: disc
             property real r: 0
-            x: v.width / 2 - r; y: 34 - r
-            width: r * 2; height: r * 2; radius: r
+            x: v.width / 2 - v.far; y: 34 - v.far
+            width: v.far * 2; height: v.far * 2; radius: v.far
+            scale: r / v.far
             color: ShellState.veilColor
+            antialiasing: true
         }
         Column {
             id: label
@@ -54,17 +56,17 @@ PanelWindow {
     SequentialAnimation {
         id: enter
         ScriptAction { script: { disc.r = 0; label.opacity = 0; label.scale = 0.94; stage.opacity = 1 } }
-        NumberAnimation { target: disc; property: "r"; to: v.far; duration: 320; easing.type: Easing.InOutCubic }
+        NumberAnimation { target: disc; property: "r"; to: v.far; duration: 420; easing.type: Easing.InOutCubic }
         ParallelAnimation {
-            NumberAnimation { target: label; property: "opacity"; to: 1; duration: 180 }
-            NumberAnimation { target: label; property: "scale"; to: 1; duration: 220; easing.type: Easing.OutCubic }
+            NumberAnimation { target: label; property: "opacity"; to: 1; duration: 220 }
+            NumberAnimation { target: label; property: "scale"; to: 1; duration: 280; easing.type: Easing.OutCubic }
         }
     }
     SequentialAnimation {
         id: leave
         ParallelAnimation {
-            NumberAnimation { target: stage; property: "opacity"; to: 0; duration: 380; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: label; property: "scale"; to: 1.06; duration: 380; easing.type: Easing.OutCubic }
+            NumberAnimation { target: stage; property: "opacity"; to: 0; duration: 360; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: label; property: "scale"; to: 1.05; duration: 360; easing.type: Easing.OutCubic }
         }
     }
 }

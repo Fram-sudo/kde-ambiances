@@ -423,6 +423,59 @@ def ics():
     out({"configured": True, "events": events[:300]})
 
 
+def _kr(f, groups, key, d=""):
+    a = ["kreadconfig6", "--file", f]
+    for g in groups: a += ["--group", g]
+    return run(*a, "--key", key, "--default", d)
+
+
+def _kw(f, groups, key, v):
+    a = ["kwriteconfig6", "--notify", "--file", f]
+    for g in groups: a += ["--group", g]
+    run(*a, "--key", key, str(v))
+
+
+def sleep_status():
+    """Verrouillage, extinction de l'écran, mise en veille (minutes, 0 = jamais) et ce qui bloque la veille."""
+    lock = int(_kr("kscreenlockerrc", ["Daemon"], "Timeout", "5") or 5) if _kr("kscreenlockerrc", ["Daemon"], "Autolock", "true") != "false" else 0
+    off_s = _kr("powerdevilrc", ["AC", "Display"], "TurnOffDisplayIdleTimeoutSec", "600")
+    off = 0 if _kr("powerdevilrc", ["AC", "Display"], "TurnOffDisplayWhenIdle", "true") == "false" else int(off_s or 600) // 60
+    act = _kr("powerdevilrc", ["AC", "SuspendAndShutdown"], "AutoSuspendAction", "1")
+    sus = 0 if act == "0" else int(_kr("powerdevilrc", ["AC", "SuspendAndShutdown"], "AutoSuspendIdleTimeoutSec", "900") or 900) // 60
+    blockers = []
+    try:   # bloqueurs systemd (logind) : [quoi, qui, pourquoi, mode, uid, pid]
+        inh = json.loads(run("busctl", "call", "--json=short", "org.freedesktop.login1", "/org/freedesktop/login1",
+                             "org.freedesktop.login1.Manager", "ListInhibitors") or "{}").get("data", [[]])[0]
+    except ValueError:
+        inh = []
+    for what, who, why, mode, *_ in inh:
+        if mode == "block" and ("idle" in what or "sleep" in what) and "handle-" not in what:
+            blockers.append(who + " : " + why)
+    pa = run("gdbus", "call", "--session", "--dest", "org.kde.Solid.PowerManagement.PolicyAgent", "--object-path", "/org/kde/Solid/PowerManagement/PolicyAgent",
+             "--method", "org.kde.Solid.PowerManagement.PolicyAgent.ListInhibitions")
+    for app, why in re.findall(r"\('([^']*)', '([^']*)'\)", pa):
+        blockers.append(app + " : " + why)
+    out({"lock": lock, "screenOff": off, "suspend": sus, "blockers": sorted(set(blockers))})
+
+
+def sleep_set(what, minutes):
+    m = int(minutes)
+    if what == "lock":
+        _kw("kscreenlockerrc", ["Daemon"], "Autolock", "true" if m else "false")
+        if m: _kw("kscreenlockerrc", ["Daemon"], "Timeout", m)
+        run("gdbus", "call", "--session", "--dest", "org.freedesktop.ScreenSaver", "--object-path", "/ScreenSaver", "--method", "org.kde.screensaver.configure")
+    elif what == "screenoff":
+        _kw("powerdevilrc", ["AC", "Display"], "TurnOffDisplayWhenIdle", "true" if m else "false")
+        if m: _kw("powerdevilrc", ["AC", "Display"], "TurnOffDisplayIdleTimeoutSec", m * 60)
+    elif what == "suspend":
+        _kw("powerdevilrc", ["AC", "SuspendAndShutdown"], "AutoSuspendAction", "1" if m else "0")
+        if m: _kw("powerdevilrc", ["AC", "SuspendAndShutdown"], "AutoSuspendIdleTimeoutSec", m * 60)
+    if what in ("screenoff", "suspend"):
+        run("gdbus", "call", "--session", "--dest", "org.kde.Solid.PowerManagement", "--object-path", "/org/kde/Solid/PowerManagement",
+            "--method", "org.kde.Solid.PowerManagement.refreshStatus")
+    sleep_status()
+
+
 def _fetch(url, timeout=15):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 ambiances"})
     return urllib.request.urlopen(req, timeout=timeout).read()
@@ -663,7 +716,7 @@ CMDS = {
     "bt-connect": lambda mac: out({"ok": "successful" in run("bluetoothctl", "connect", mac, timeout=20)}),
     "bt-disconnect": lambda mac: out({"ok": "Successful" in run("bluetoothctl", "disconnect", mac, timeout=20)}),
     "profile-set": lambda p: (run("powerprofilesctl", "set", p), out({"ok": True})),
-    "agenda-url": agenda_url, "agenda-check": agenda_check, "rss-check": rss_check, "modes-save": modes_save, "avatar": avatar, "volume": volume, "pa": pa, "nosleep": nosleep, "vpn": vpn,
+    "agenda-url": agenda_url, "agenda-check": agenda_check, "rss-check": rss_check, "modes-save": modes_save, "avatar": avatar, "volume": volume, "pa": pa, "nosleep": nosleep, "sleep-status": sleep_status, "sleep-set": sleep_set, "vpn": vpn,
     "vpn-set": lambda name, on: (run("nmcli", "connection", "up" if on == "on" else "down", name, timeout=30), out({"ok": True})),
     "dnd": dnd, "dnd-set": dnd_set, "app-notif": app_notif, "app-notif-get": app_notif_get,
     "ddc-input": lambda code: (run("ddcutil", "setvcp", "60", code, "--noverify", timeout=8), out({"ok": True})),

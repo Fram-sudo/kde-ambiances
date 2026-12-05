@@ -28,6 +28,7 @@ Singleton {
 
     // change d'ambiance pour tout le système : voile, application en une fois, puis le voile se lève
     property string pending: ""
+    property double t0: 0
     function apply(newId) {
         if (applyProc.running || newId === th.id) return
         th.pending = newId
@@ -35,13 +36,14 @@ Singleton {
         ShellState.veilColor = nt.bg; ShellState.veilAcc = nt.acc; ShellState.veilText = nt.tx
         ShellState.veilName = nt.name; ShellState.veilFont = nt.fontDisplay
         ShellState.veil = 1
+        th.t0 = Date.now()
         startTimer.restart()
     }
-    Timer { id: startTimer; interval: 330; onTriggered: { applyProc.running = true; safety.restart() } }
+    Timer { id: startTimer; interval: 420; onTriggered: { applyProc.running = true; safety.restart() } }
     Process {
         id: applyProc
         command: [Quickshell.env("HOME") + "/.local/bin/ambiance", "set", th.pending]
-        onExited: { th.id = th.pending; lift.restart() }
+        onExited: { th.id = th.pending; lift.interval = Math.max(180, th.t0 + 420 + 650 - Date.now()); lift.restart() }
     }
     Timer { id: lift; interval: 380; onTriggered: { safety.stop(); ShellState.veil = 0 } }
     Timer { id: safety; interval: 6000; onTriggered: ShellState.veil = 0 }   // jamais d'écran bloqué
