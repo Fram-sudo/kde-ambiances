@@ -24,16 +24,28 @@ PopupWindow {
     readonly property var ctx: ({ t: Object.assign({}, Theme.t, { acc: Theme.acc }) })   // pour Slider et Switch
     readonly property var tr: Config.tr
 
+    // ouverture un instant après le clic : l'infobulle doit avoir disparu (sinon Wayland refuse le panneau)
+    property Item pendItem: null
+    property string pendKind: ""
     function openFor(item, k) {
         if (visible && kind === k && anchor.item === item) { visible = false; return }
-        anchor.item = item
-        kind = k
-        visible = true
-        pop.restart()
-        if (k === "wifi") { wifiScan.running = true; wifiProc.running = true }
-        if (k === "notifs") Notifs.markRead()
+        pendItem = item; pendKind = k
+        if (visible) visible = false
+        openT.restart()
     }
-    function close() { visible = false }
+    Timer {
+        id: openT; interval: 70
+        onTriggered: {
+            const k = pp.pendKind
+            pp.anchor.item = pp.pendItem
+            pp.kind = k
+            pp.visible = true
+            pop.restart()
+            if (k === "wifi") { wifiScan.running = true; wifiProc.running = true }
+            if (k === "notifs") Notifs.markRead()
+        }
+    }
+    function close() { openT.stop(); visible = false }
 
     // ------------------------------------------------------------------ Wi-Fi (nmcli via le helper)
     property var wifi: ({ on: false, wired: false, networks: [] })
