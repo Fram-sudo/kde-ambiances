@@ -27,10 +27,20 @@ Grid {
     Timer { id: refreshLater; interval: 900; onTriggered: r.refresh() }
     readonly property bool vpnOn: r.vpns.some(v => v.active)
     readonly property var tt: r.cc.tr
+    // réseau protégé jamais utilisé : on demande le mot de passe ; sinon connexion directe. On dit si ça a marché.
+    function connectWifi(n) {
+        const go = (pw) => r.cc.helper("wifi-connect " + r.cc.q(n.ssid) + (pw ? " " + r.cc.q(pw) : ""), o => {
+            r.cc.sh("notify-send -a Wi-Fi -i network-wireless " + r.cc.q(o && o.ok ? r.tt("Connecté à ", "Connected to ") + n.ssid : r.tt("Connexion impossible à ", "Couldn't connect to ") + n.ssid)
+                    + (o && o.ok ? "" : " " + r.cc.q(r.tt("Mot de passe incorrect ou réseau trop faible", "Wrong password or weak signal"))))
+            r.later()
+        })
+        if (n.secure && !n.known && !n.active) r.cc.askPassword(r.tt("Mot de passe de « ", "Password for \"") + n.ssid + r.tt(" »", "\""), go)
+        else go("")
+    }
     readonly property var items: [
         { k: "wifi", icon: "wifi", name: "Wi-Fi", on: r.wifi.on, flip: () => r.cc.helper("wifi-set " + (r.wifi.on ? "off" : "on"), r.later),
           menu: () => [{ sec: "Wi-Fi" }, { label: r.tt("Activer le Wi-Fi", "Enable Wi-Fi"), checked: r.wifi.on, action: () => r.cc.helper("wifi-set " + (r.wifi.on ? "off" : "on"), r.later) }, { sep: true }]
-                .concat(r.wifi.networks.map(n => ({ label: n.ssid, icon: n.secure ? "lock" : "wifi", right: n.active ? r.tt("Connecté", "Connected") : n.signal + " %", checked: n.active, action: () => r.cc.helper("wifi-connect " + r.cc.q(n.ssid), r.later) })))
+                .concat(r.wifi.networks.map(n => ({ label: n.ssid, icon: n.secure ? "lock" : "wifi", right: n.active ? r.tt("Connecté", "Connected") : n.signal + " %", checked: n.active, action: () => r.connectWifi(n) })))
                 .concat([{ sep: true }, { label: r.tt("Se déconnecter", "Disconnect"), icon: "x", action: () => r.cc.helper("wifi-disconnect", r.later) }, { label: r.tt("Configurer le réseau…", "Configure network…"), icon: "gear", action: () => r.cc.open("systemsettings kcm_networkmanagement") }]) },
         { k: "bt", icon: "bt", name: "Bluetooth", on: r.bt.on, flip: () => r.cc.helper("bt-set " + (r.bt.on ? "off" : "on"), r.later),
           menu: () => [{ sec: "Bluetooth" }, { label: r.tt("Activer le Bluetooth", "Enable Bluetooth"), checked: r.bt.on, action: () => r.cc.helper("bt-set " + (r.bt.on ? "off" : "on"), r.later) }, { sep: true }]

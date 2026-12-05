@@ -72,6 +72,16 @@ Singleton {
         if (opensWindow.test(argv.join(" "))) ccOpen = false
         Quickshell.execDetached(["systemd-run", "--user", "--scope", "--quiet", "--collect", "--"].concat(argv))
     }
+    // photo de profil : la plus récente entre ~/.face.icon et celle de KDE (AccountsService) ;
+    // relue toutes les 3 s pendant que le centre est ouvert, l'URL change avec la date du fichier (pas de cache figé)
+    property string avatarUrl: ""
+    Process {
+        id: faceProc
+        command: ["sh", "-c", 'for f in "$HOME/.face.icon" "/var/lib/AccountsService/icons/$USER"; do [ -s "$f" ] && echo "$(stat -c %Y "$f") $f"; done | sort -rn | head -1']
+        stdout: StdioCollector { onStreamFinished: { const t = text.trim(); const i = t.indexOf(" "); st.avatarUrl = i > 0 ? "file://" + t.slice(i + 1) + "?v=" + t.slice(0, i) : "" } }
+    }
+    Timer { interval: 3000; repeat: true; running: true; triggeredOnStart: true; onTriggered: if (st.ccOpen || !st.avatarUrl) faceProc.running = true }
+
     // voile de transition entre deux ambiances
     property real veil: 0
     property color veilColor: "black"

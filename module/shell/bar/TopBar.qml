@@ -79,8 +79,14 @@ PanelWindow {
             spacing: 4
             BarButton {
                 icon: "grid"; tipper: tipper
-                tip: Config.tr("Vue d'ensemble (Meta+W)", "Overview (Meta+W)")
-                onClicked: Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.kglobalaccel", "--object-path", "/component/kwin", "--method", "org.kde.kglobalaccel.Component.invokeShortcut", "Overview"])
+                tip: Config.tr("Vue d'ensemble (Meta+W) · clic droit : tous les logiciels (Meta+A)", "Overview (Meta+W) · right-click: all apps (Meta+A)")
+                onClicked: { ShellState.ccOpen = false; Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.kglobalaccel", "--object-path", "/component/kwin", "--method", "org.kde.kglobalaccel.Component.invokeShortcut", "Overview"]) }
+                onRightClicked: Quickshell.execDetached(["qs", "-p", Quickshell.shellDir, "ipc", "call", "apps", "toggle"])
+            }
+            BarButton {
+                icon: "apps"; tipper: tipper
+                tip: Config.tr("Tous les logiciels (Meta+A)", "All apps (Meta+A)")
+                onClicked: Quickshell.execDetached(["qs", "-p", Quickshell.shellDir, "ipc", "call", "apps", "toggle"])
             }
             Repeater {
                 model: Bridge.desktops

@@ -35,6 +35,7 @@ PanelWindow {
         stdout: StdioCollector { onStreamFinished: cw.items = text.split("\n").filter(l => l).map(l => { const i = l.indexOf("\t"); return { id: l.slice(0, i), text: l.slice(i + 1) } }) }
     }
     Process { id: copy }
+    Process { id: del }
     Timer { id: focusT; interval: 30; onTriggered: field.forceActiveFocus() }
 
     MouseArea { anchors.fill: parent; onClicked: cw.open = false }
@@ -60,6 +61,7 @@ PanelWindow {
                     Keys.onUpPressed: cw.sel = Math.max(0, cw.sel - 1)
                     Keys.onReturnPressed: cw.pick(cw.shown[cw.sel])
                     Keys.onEnterPressed: cw.pick(cw.shown[cw.sel])
+                    Keys.onDeletePressed: { const it = cw.shown[cw.sel]; if (it) { del.command = ["sh", "-c", 'printf "%s\\t\\n" "$1" | cliphist delete', "sh", String(it.id)]; del.running = true; cw.items = cw.items.filter(x => x.id !== it.id) } }
                     Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: Config.tr("Presse-papiers : rechercher…", "Clipboard: search…"); color: Theme.t.mu; font: parent.font }
                 }
             }
@@ -76,7 +78,7 @@ PanelWindow {
                     width: lv.width; height: 38; radius: 12
                     color: index === cw.sel ? Theme.acc : (ima.containsMouse ? Theme.t.tl : "transparent")
                     Text { x: 12; width: parent.width - 24; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
-                        text: modelData.text.replace(/\s+/g, " "); font.family: Theme.t.fontBody; font.pixelSize: 12
+                        text: /^\[\[ binary data/.test(modelData.text) ? Config.tr("Image copiée ", "Copied image ") + modelData.text.replace(/^\[\[ binary data\s*/, "(").replace(/\s*\]\]$/, ")") : modelData.text.replace(/\s+/g, " "); font.family: Theme.t.fontBody; font.pixelSize: 12
                         color: index === cw.sel ? Theme.t.af : Theme.t.tx }
                     MouseArea { id: ima; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onEntered: cw.sel = index; onClicked: cw.pick(modelData) }

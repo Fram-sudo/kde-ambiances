@@ -8,7 +8,7 @@ SAVE="$S/sauvegarde"
 [ -d "$HOME/.local/share/plasma/look-and-feel/com.framana.ambiances.sakura" ] || { echo "Installe d'abord la base : ./installer.sh"; exit 1; }
 
 echo "1/6 Paquets nécessaires (snap-pac fait un snapshot automatiquement)"
-sudo pacman -S --needed --noconfirm quickshell cava python-gobject qt6-websockets wl-clipboard libnotify kde-cli-tools ddcutil
+sudo pacman -S --needed --noconfirm quickshell cava python-gobject qt6-websockets wl-clipboard libnotify kde-cli-tools ddcutil cliphist
 
 # luminosité des écrans externes (DDC/CI)
 echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null; sudo modprobe i2c-dev 2>/dev/null || true   # déjà intégré au noyau, ou chargé au prochain démarrage
@@ -61,6 +61,22 @@ Exec=qs -p $S/shell ipc call cc toggle
 X-KDE-Shortcuts=Meta+C
 NoDisplay=true
 D
+cat > "$A/ambiances-clip.desktop" <<D
+[Desktop Entry]
+Type=Application
+Name=Ambiances : presse-papiers
+Exec=qs -p $S/shell ipc call clip toggle
+X-KDE-Shortcuts=Meta+V
+NoDisplay=true
+D
+cat > "$A/ambiances-apps.desktop" <<D
+[Desktop Entry]
+Type=Application
+Name=Ambiances : tous les logiciels
+Exec=qs -p $S/shell ipc call apps toggle
+X-KDE-Shortcuts=Meta+A
+NoDisplay=true
+D
 cat > "$A/ambiances-next.desktop" <<D
 [Desktop Entry]
 Type=Application
@@ -71,6 +87,9 @@ NoDisplay=true
 D
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-cc.desktop --key _launch "Meta+C"
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-next.desktop --key _launch "Meta+Shift+A"
+kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-clip.desktop --key _launch "Meta+V"
+kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-apps.desktop --key _launch "Meta+A"
+kwriteconfig6 --file kglobalshortcutsrc --group plasmashell --key "show-on-mouse-pos" "none,Meta+V,Afficher le presse-papiers à la position de la souris"   # Meta+V libéré pour le nôtre
 kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "org.kde.krunner,/App,org.kde.krunner.App,toggleDisplay"
 kwriteconfig6 --file krunnerrc --group General --key FreeFloating true
 kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.krunner.desktop --key _launch "$(printf 'Meta\tMeta+Space\tAlt+Space\tAlt+F2\tSearch')"
@@ -84,9 +103,9 @@ gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --met
 
 echo "6/6 Démarrage des services"
 systemctl --user daemon-reload
-systemctl --user enable --now ambiances-bridge.service ambiances-audio.service ambiances-shell.service
+systemctl --user enable --now ambiances-bridge.service ambiances-audio.service ambiances-shell.service ambiances-clip.service ambiances-usb.service
 systemctl --user enable ambiances-detect.service
-systemctl --user restart ambiances-bridge.service ambiances-audio.service ambiances-shell.service   # prend tout de suite la nouvelle version
+systemctl --user restart ambiances-bridge.service ambiances-audio.service ambiances-shell.service ambiances-clip.service ambiances-usb.service   # prend tout de suite la nouvelle version
 "$S/appliquer.sh" "$(cat "$HOME/.config/ambiances/current")" >/dev/null || true
 "$B/ambiance-detect" >/dev/null 2>&1 || true   # matériel : écrans, luminosité, manettes...
 echo "OK. Déconnecte-toi puis reconnecte-toi pour activer les raccourcis."

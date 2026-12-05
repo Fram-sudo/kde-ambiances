@@ -88,7 +88,7 @@ function defaultPages() {
     return {
         home: P([["ident", 2, 1], ["power", 2, 1], ["profile", 2, 1], ["toggles", 3, 1], ["media", 3, 2], ["sliders", 3, 1], ["modes", 6, 1], ["weather", 2, 1], ["devices", 2, 1], ["timer", 2, 1], ["battery", 2, 1]]),
         agenda: P([["notifs", 3, 4], ["calendar", 3, 3], ["events", 3, 1], ["tasks", 3, 2], ["clocks", 3, 1]]),
-        audio: P([["mixer", 3, 3], ["output", 3, 1], ["mic", 3, 2]]),
+        audio: P([["mixer", 3, 3], ["output", 3, 2], ["mic", 3, 1]]),
         sys: P([["gauges", 6, 2], ["cpuGraph", 2, 1], ["gpuGraph", 2, 1], ["netGraph", 2, 1], ["temps", 2, 1], ["fans", 2, 1], ["disks", 2, 1], ["procs", 3, 3], ["updates", 3, 1], ["kernel", 2, 1], ["ping", 1, 1]]),
         apps: P([["steam", 3, 2], ["obs", 3, 2], ["gamemode", 2, 1], ["discord", 2, 1], ["firefox", 2, 1], ["shots", 6, 1]])
     };
