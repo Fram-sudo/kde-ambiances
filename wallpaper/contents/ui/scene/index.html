@@ -41,9 +41,9 @@
   // la scène est dessinée en 1440 × 810 puis agrandie pour couvrir l'écran (comme une image « remplir »)
   function layout() {
     const vw = window.innerWidth, vh = window.innerHeight;
-    const k = Math.max(vw / 1440, vh / 810);
-    cv.style.width = (1440 * k) + 'px'; cv.style.height = (810 * k) + 'px';
-    cv.style.left = ((vw - 1440 * k) / 2) + 'px'; cv.style.top = ((vh - 810 * k) / 2) + 'px';
+    const k = Math.max(vw / 1440, vh / 810) * 1.002;   // un poil plus grand : aucun liseré sur les bords
+    cv.style.width = Math.ceil(1440 * k) + 'px'; cv.style.height = Math.ceil(810 * k) + 'px';
+    cv.style.left = Math.floor((vw - 1440 * k) / 2) + 'px'; cv.style.top = Math.floor((vh - 810 * k) / 2) + 'px';
     return Math.min(3, k * (window.devicePixelRatio || 1) * (eco ? 0.75 : 1));
   }
   function build() {

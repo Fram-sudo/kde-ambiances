@@ -1,4 +1,4 @@
-// Halo : une tache de lumière qui bat et un horizon de barres en bas de l'écran.
+// Halo : une tache de lumière qui bat et un horizon de barres en bas de l'écran, au-dessus de la scène animée.
 // Les barres suivent vraiment le son (ambiance-audio + cava). Visible seulement quand un lecteur
 // joue (MPRIS), comme sur la maquette. Sans cava, il reste une animation douce.
 import QtQuick
@@ -12,7 +12,7 @@ Item {
     property bool soundOn: false
     readonly property bool playing: mprisPlaying || soundOn
     Timer { id: soundHold; interval: 2500; onTriggered: h.soundOn = false }
-    Connections { target: audio; function onLevelChanged() { if (audio.level > 0.03) { h.soundOn = true; soundHold.restart() } } }
+    Connections { target: audio; function onLevelChanged() { if (audio.level > 0.06) { h.soundOn = true; soundHold.restart() } } }
     readonly property bool live: audio.live && audio.levels.length > 0
     property real beat: 0
     opacity: playing ? 1 : 0
@@ -41,7 +41,7 @@ Item {
         property int tick: 0
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         height: 130 * h.k
-        opacity: 0.22
+        opacity: 0.42   // au-dessus des fonds animés : il doit se voir sur toutes les scènes
         Row {
             anchors.fill: parent
             anchors.leftMargin: 6; anchors.rightMargin: 6
@@ -56,7 +56,9 @@ Item {
                     width: (bars.width - 12 - 47 * 6) / 48
                     radius: 6
                     color: h.t.acc
-                    height: Math.max(6, 12 + v * 115 * h.k)
+                    // rien du tout quand c'est silencieux (plus de petits traits qui traînent en bas de l'écran)
+                    height: v < 0.02 ? 0 : v * 125 * h.k
+                    visible: height > 1
                     Behavior on height { NumberAnimation { duration: h.live ? 70 : 500; easing.type: Easing.OutQuad } }
                     // fondu vers le haut, comme le masque de la maquette
                     gradient: Gradient {

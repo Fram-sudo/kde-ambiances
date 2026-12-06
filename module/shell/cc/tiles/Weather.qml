@@ -32,8 +32,8 @@ Item {
     Timer { interval: 1800000; repeat: true; running: true; triggeredOnStart: true; onTriggered: r.refresh() }
     readonly property bool tiny: tile.cs === 1
     Row {
-        anchors.centerIn: r.tile.cs === 2 ? parent : undefined
-        anchors.left: r.tile.cs === 3 ? parent.left : undefined
+        anchors.centerIn: r.tile.cs <= 2 ? parent : undefined
+        anchors.left: r.tile.cs >= 3 ? parent.left : undefined
         anchors.verticalCenter: parent.verticalCenter
         spacing: 10
         Icon { name: r.cur ? r.icon(r.cur.weather_code) : "sun"; size: r.tiny ? 22 : 32; stroke: 1.7; color: r.cc.t.acc; anchors.verticalCenter: parent.verticalCenter }

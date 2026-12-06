@@ -18,7 +18,7 @@ Item {
     }
     TileHead { id: head; cc: r.cc; icon: r.kind === "temps" ? "thermo" : r.kind === "fans" ? "fan" : "ssd"; text: r.kind === "temps" ? r.cc.tr("Températures", "Temperatures") : r.kind === "fans" ? r.cc.tr("Ventilateurs", "Fans") : r.cc.tr("Disques", "Drives") }
     Grid {
-        y: head.height + 4; width: parent.width; height: parent.height - y
+        y: head.height + 6; width: parent.width; height: parent.height - y
         columns: r.tile.rs >= 2 ? 1 : 2
         columnSpacing: 14; rowSpacing: r.tile.rs >= 2 ? 8 : 2
         readonly property int maxRows: r.tile.rs >= 2 ? 8 : 2

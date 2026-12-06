@@ -18,10 +18,11 @@ Item {
             model: r.games.slice(0, parent.n)
             delegate: Rectangle {
                 required property var modelData
-                height: parent.height; width: height * 0.67; radius: r.cc.t.radiusTile * 0.7; color: r.cc.t.surf; clip: true
-                Image { anchors.fill: parent; source: modelData.cover ? "file://" + modelData.cover : ""; fillMode: Image.PreserveAspectCrop; asynchronous: true; layer.enabled: true }
+                height: parent.height; width: height * 0.67; radius: Math.min(r.cc.t.radiusTile, width / 4); color: r.cc.t.surf
+                // jaquette découpée aux coins arrondis, comme les tuiles
+                RoundArt { anchors.fill: parent; radius: parent.radius; source: modelData.cover ? "file://" + modelData.cover : "" }
                 Label { visible: !modelData.cover; anchors.centerIn: parent; width: parent.width - 10; wrapMode: Text.WordWrap; maximumLineCount: 3; horizontalAlignment: Text.AlignHCenter; cc: r.cc; px: 10; bold: true; text: modelData.name }
-                Rectangle { anchors.fill: parent; color: "#000"; opacity: ma.containsMouse ? 0.35 : 0
+                Rectangle { anchors.fill: parent; radius: parent.radius; color: "#000"; opacity: ma.containsMouse ? 0.35 : 0
                     Icon { anchors.centerIn: parent; name: "playi"; size: 26; color: "white"; visible: ma.containsMouse } }
                 MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onEntered: r.cc.showTip(parent, r.cc.tr("Jouer à ", "Play ") + modelData.name); onExited: r.cc.hideTip(parent)
