@@ -99,29 +99,72 @@ def sensors():
     out({"temps": temps, "fans": fans, "disks": disks})
 
 
-def procs():
-    """Processus les plus gourmands en ce moment (deuxième mesure de top, sur 0,5 s)."""
-    rows, me = [], os.getpid()
-    txt = run("top", "-b", "-n", "2", "-d", "0.5", "-e", "m", "-o", "%CPU", "-w", "512", timeout=6)
-    block = txt.split("PID USER")[-1].splitlines()[1:] if "PID USER" in txt else []
-    ncpu = os.cpu_count() or 1
-    def mb(v):
-        v = v.replace(",", ".")
-        k = {"g": 1024, "t": 1048576, "m": 1}.get(v[-1:].lower(), None)
-        return float(v[:-1]) * k if k else float(v) / 1024
-    for line in block:
-        p = line.split(None, 11)
-        if len(p) < 12 or not p[0].isdigit() or int(p[0]) == me or p[11] in ("top", "ambiance-helper", "python3"):
+def _proc_sample():
+    """Temps CPU de chaque processus (ticks) et total de la machine, lus dans /proc."""
+    with open("/proc/stat") as f:
+        total = sum(int(x) for x in f.readline().split()[1:])
+    me, rows = os.getpid(), {}
+    for d in os.listdir("/proc"):
+        if not d.isdigit() or int(d) == me:
             continue
-        if mb(p[5]) < 1:
-            continue  # threads du noyau
         try:
-            rows.append({"pid": int(p[0]), "name": p[11].strip(), "cpu": round(float(p[8].replace(",", ".")) / ncpu, 1), "rssMb": int(mb(p[5])), "nice": int(p[3]) if p[3].lstrip("-").isdigit() else 0})
-        except ValueError:
+            with open(f"/proc/{d}/stat") as f:
+                st = f.read()
+            name = st[st.index("(") + 1:st.rindex(")")]
+            f2 = st[st.rindex(")") + 2:].split()
+            rss = int(f2[21]) * PAGE // 1048576
+            if rss < 1:
+                continue    # threads du noyau
+            if len(name) >= 15:    # nom coupé par le noyau : on prend celui de la commande
+                try:
+                    with open(f"/proc/{d}/cmdline", "rb") as f:
+                        exe = f.read().split(b"\0")[0].decode(errors="replace")
+                    if os.path.basename(exe).startswith(name):
+                        name = os.path.basename(exe)
+                except OSError:
+                    pass
+            rows[d] = (name, int(f2[11]) + int(f2[12]), rss, int(f2[16]))
+        except (OSError, ValueError, IndexError):
             continue
-        if len(rows) >= 12:
-            break
-    out(rows)
+    return total, rows
+
+
+PAGE = os.sysconf("SC_PAGE_SIZE")
+
+
+def procs():
+    """Processus les plus gourmands. Instantané : la mesure précédente est gardée en cache, on
+    compare avec elle (la première fois seulement, deux mesures à 0,25 s d'écart)."""
+    cache = os.path.expanduser("~/.cache/ambiances/procs.json")
+    prev = None
+    try:
+        with open(cache) as f:
+            prev = json.load(f)
+        if time.time() - prev["t"] > 30:
+            prev = None
+    except (OSError, ValueError, KeyError):
+        prev = None
+    if prev is None:
+        t0, r0 = _proc_sample()
+        time.sleep(0.25)
+        prev = {"t": time.time(), "total": t0, "rows": {k: v[1] for k, v in r0.items()}}
+    total, rows = _proc_sample()
+    dt = max(1, total - prev["total"])
+    skip = ("ambiance-helper", "top", "ps")
+    out_rows = []
+    for pid, (name, ticks, rss, nice) in rows.items():
+        if name in skip:
+            continue
+        cpu = max(0.0, (ticks - prev["rows"].get(pid, ticks)) / dt * 100)   # part de toute la machine
+        out_rows.append({"pid": int(pid), "name": name, "cpu": round(cpu, 1), "rssMb": rss, "nice": nice})
+    out_rows.sort(key=lambda x: (x["cpu"], x["rssMb"]), reverse=True)
+    try:
+        os.makedirs(os.path.dirname(cache), exist_ok=True)
+        with open(cache, "w") as f:
+            json.dump({"t": time.time(), "total": total, "rows": {k: v[1] for k, v in rows.items()}}, f)
+    except OSError:
+        pass
+    out(out_rows[:12])
 
 
 def kill(pid, how="term"):

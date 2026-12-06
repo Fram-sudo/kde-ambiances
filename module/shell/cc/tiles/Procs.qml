@@ -17,21 +17,38 @@ Item {
                 { label: T("Normale", "Normal"), checked: prio === "normal", action: () => r.cc.helper("renice " + p.pid + " normal", r.refresh) },
                 { label: T("Haute (mot de passe)", "High (password)"), checked: prio === "high", action: () => r.cc.helper("renice " + p.pid + " high", r.refresh) }]
     }
+    // colonnes du tableau : nom | CPU | mémoire | bouton (mêmes positions pour l'en-tête et les lignes)
+    readonly property real colBtn: 22
+    readonly property real colMem: 64
+    readonly property real colCpu: 58
+    readonly property real xMem: width - colBtn - 8 - colMem
+    readonly property real xCpu: xMem - 10 - colCpu
     Item { id: head; width: parent.width; height: 18
-        TileHead { cc: r.cc; icon: "list"; text: r.cc.tr("Processus", "Processes") }
-        Label { anchors.right: parent.right; cc: r.cc; muted: true; px: 11; text: "CPU · RAM" } }
+        TileHead { cc: r.cc; icon: "list"; text: r.cc.tr("Processus", "Processes") } }
+    Item { id: cols; y: head.height + 6; width: parent.width; height: 16
+        Label { cc: r.cc; muted: true; bold: true; px: 10; text: r.cc.tr("NOM", "NAME"); x: 0; width: r.xCpu - 10; font.letterSpacing: 0.6 }
+        Label { cc: r.cc; muted: true; bold: true; px: 10; text: "CPU"; x: r.xCpu; width: r.colCpu; horizontalAlignment: Text.AlignRight; font.letterSpacing: 0.6 }
+        Label { cc: r.cc; muted: true; bold: true; px: 10; text: r.cc.tr("MÉMOIRE", "MEMORY"); x: r.xMem; width: r.colMem; horizontalAlignment: Text.AlignRight; font.letterSpacing: 0.6 } }
+    Rectangle { y: cols.y + cols.height + 2; width: parent.width; height: 1; color: r.cc.t.mu; opacity: 0.18 }
     ListView {
         id: procList
-        y: head.height + 4; width: parent.width; height: parent.height - y
+        y: cols.y + cols.height + 5; width: parent.width; height: parent.height - y
         clip: true; model: r.procs; boundsBehavior: Flickable.StopAtBounds
         delegate: Item {
             required property var modelData
-            width: ListView.view.width; height: 25
+            required property int index
+            width: ListView.view.width; height: 26
+            Rectangle { anchors.fill: parent; radius: 6; color: r.cc.t.tx; opacity: index % 2 ? 0.035 : 0 }   // lignes alternées
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: (m) => r.cc.openMenu(r.menu(modelData), parent, m.x, m.y) }
-            Label { cc: r.cc; bold: true; px: 12; text: modelData.name + (modelData.nice > 0 ? r.cc.tr("  · basse", "  · low") : modelData.nice < 0 ? r.cc.tr("  · haute", "  · high") : ""); width: parent.width - 160; anchors.verticalCenter: parent.verticalCenter }
-            Label { cc: r.cc; bold: true; px: 12; x: parent.width - 150; width: 56; horizontalAlignment: Text.AlignRight; text: String(modelData.cpu).replace(".", r.cc.fr ? "," : ".") + " %"; anchors.verticalCenter: parent.verticalCenter }
-            Label { cc: r.cc; muted: true; px: 12; x: parent.width - 90; width: 60; horizontalAlignment: Text.AlignRight; text: r.cc.fmtBytes(modelData.rssMb * 1048576); anchors.verticalCenter: parent.verticalCenter }
-            IconButton { cc: r.cc; size: 20; round: true; icon: "x"; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; tip: r.cc.tr("Fermer ", "Quit ") + modelData.name
+            Label { cc: r.cc; bold: true; px: 12; x: 4; width: r.xCpu - 14; anchors.verticalCenter: parent.verticalCenter
+                text: modelData.name + (modelData.nice > 0 ? r.cc.tr("  · basse", "  · low") : modelData.nice < 0 ? r.cc.tr("  · haute", "  · high") : "") }
+            Label { cc: r.cc; bold: true; px: 12; x: r.xCpu; width: r.colCpu; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter
+                font.features: { "tnum": 1 }
+                text: String(modelData.cpu.toFixed(1)).replace(".", r.cc.fr ? "," : ".") + " %" }
+            Label { cc: r.cc; muted: true; px: 12; x: r.xMem; width: r.colMem; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter
+                font.features: { "tnum": 1 }
+                text: r.cc.fmtBytes(modelData.rssMb * 1048576) }
+            IconButton { cc: r.cc; size: 20; round: true; icon: "x"; x: parent.width - r.colBtn; anchors.verticalCenter: parent.verticalCenter; tip: r.cc.tr("Fermer ", "Quit ") + modelData.name
                 onClicked: r.cc.openMenu(r.menu(modelData), this, 0, height) }
         }
     }

@@ -171,8 +171,14 @@ PanelWindow {
                             // icône chargée à sa taille agrandie maximale × densité de l'écran : nette même
                             // grossie au survol (sinon on étirait un petit carré de 34 px)
                             Image {
+                                id: appIcon
                                 anchors.centerIn: parent
                                 visible: slot.iconSrc !== ""
+                                // les icônes KDE prennent la couleur d'accent (dossiers, Dolphin...) : on les
+                                // recharge après un changement d'ambiance, sinon on garderait l'ancienne couleur
+                                cache: false
+                                Connections { target: Theme; function onTChanged() { iconReload.restart() } }
+                                Timer { id: iconReload; interval: 1500; onTriggered: { appIcon.source = ""; appIcon.source = Qt.binding(() => slot.iconSrc) } }
                                 width: 34; height: 34
                                 source: slot.iconSrc
                                 sourceSize.width: dock.iconPx; sourceSize.height: dock.iconPx

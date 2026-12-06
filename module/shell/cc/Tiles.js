@@ -106,10 +106,17 @@ function workPages() {
     return p;
 }
 
+// Taille libre : de la plus petite taille prévue pour la tuile jusqu'à 6 colonnes × 6 rangées.
+// Les tailles de la liste restent proposées dans le menu du clic droit.
+var MAX_ROWS = 6;
+function minSize(id) {
+    var c = 6, r = MAX_ROWS;
+    sizes[id].forEach(function (s) { c = Math.min(c, s[0]); r = Math.min(r, s[1]); });
+    return [c, r];
+}
 function snap(id, cs, rs) {
-    var best = sizes[id][0], bd = 1e9;
-    sizes[id].forEach(function (s) { var d = Math.abs(s[0] - cs) + 1.5 * Math.abs(s[1] - rs); if (d < bd) { bd = d; best = s; } });
-    return best;
+    var m = minSize(id);
+    return [Math.max(m[0], Math.min(6, cs)), Math.max(m[1], Math.min(MAX_ROWS, rs))];
 }
 
 // Placement "dense" sur 6 colonnes : chaque tuile prend la première place libre.
