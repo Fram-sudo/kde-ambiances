@@ -24,6 +24,9 @@ Singleton {
     property alias appUsage: a.appUsage
     property alias darkLight: a.darkLight
     property alias wallMode: a.wallMode
+    property alias sysFont: a.sysFont
+    property alias deskTz: a.deskTz
+    property alias deskTzLabel: a.deskTzLabel
     readonly property bool fr: (a.lang || Quickshell.env("LANGUAGE") || Quickshell.env("LANG") || Qt.locale().name || "fr").indexOf("fr") === 0   // la langue du système
     onLangChanged: Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
         "--method", "org.kde.PlasmaShell.evaluateScript",
@@ -44,6 +47,9 @@ Singleton {
             id: a
             property string lang: ""
             property string wallMode: "anim"
+            property string sysFont: ""      // police du système (vide = celle de l'ambiance)
+            property string deskTz: ""       // fuseau de l'heure du bureau (vide = celui du système)
+            property string deskTzLabel: ""  // ville affichée à côté de la date
             property bool use12h: false
             property int accentIntensity: 100
             property string city: ""
@@ -79,6 +85,9 @@ Singleton {
         function onAppUsageChanged() { cfg.save() }
         function onDarkLightChanged() { cfg.save() }
         function onWallModeChanged() { cfg.save() }
+        function onSysFontChanged() { cfg.save(); if (cfg.loaded) Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/ambiance", "police", cfg.sysFont]) }
+        function onDeskTzChanged() { cfg.save() }
+        function onDeskTzLabelChanged() { cfg.save() }
     }
     // on regroupe les écritures (un curseur qu'on fait glisser en produit beaucoup)
     Timer { id: saveTimer; interval: 400; onTriggered: fv.writeAdapter() }

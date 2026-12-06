@@ -166,6 +166,35 @@ Rectangle {
                     }
                 }
                 Row2 {
+                    title: st.cc.tr("Heure du bureau", "Desktop clock")
+                    hint: st.cc.tr("Fuseau de l'heure et de la date affichées sur le fond d'écran", "Time zone of the clock shown on the wallpaper")
+                    Column {
+                        spacing: 6
+                        Flow { width: 330; spacing: 6
+                            Chip { cc: st.cc; h: 26; text: st.cc.tr("Celle de l'ordinateur", "Computer's"); active: !Config.deskTz; onClicked: { Config.deskTzLabel = ""; Config.deskTz = "" } }
+                            Chip { visible: !!Config.deskTz; cc: st.cc; h: 26; active: true; text: Config.deskTzLabel || Config.deskTz } }
+                        Field { placeholder: st.cc.tr("Une ville (Tokyo, Bamako…)", "A city (Tokyo, Bamako…)"); onDone: (v) => st.searchTz(v) }
+                        Flow { width: 330; spacing: 6; visible: st.tzResults.length > 0
+                            Repeater { model: st.tzResults
+                                delegate: Chip { required property var modelData; cc: st.cc; h: 26; text: modelData.label
+                                    onClicked: { Config.deskTzLabel = modelData.name; Config.deskTz = modelData.tz; st.tzResults = [] } } } }
+                    }
+                }
+                Row2 {
+                    title: st.cc.tr("Police du système", "System font")
+                    hint: st.cc.tr("Applis, menus et textes du centre. Les titres et l'heure gardent la police de l'ambiance", "Apps, menus and panel text. Titles and the clock keep the ambiance font")
+                    Column {
+                        spacing: 6
+                        Flow { width: 330; spacing: 6
+                            Repeater {
+                                model: [["", st.cc.tr("Celle de l'ambiance", "Ambiance's")], ["Inter", "Inter"], ["Noto Sans", "Noto Sans"], ["Nunito", "Nunito"]]
+                                delegate: Chip { required property var modelData; cc: st.cc; h: 26; text: modelData[1]
+                                    active: (Config.sysFont || "") === modelData[0]; onClicked: Config.sysFont = modelData[0] } }
+                            Chip { visible: !!Config.sysFont && ["Inter", "Noto Sans", "Nunito"].indexOf(Config.sysFont) < 0; cc: st.cc; h: 26; active: true; text: Config.sysFont } }
+                        Field { placeholder: st.cc.tr("Ou le nom d'une police installée", "Or the name of an installed font"); onDone: (v) => { if (v.trim()) Config.sysFont = v.trim() } }
+                    }
+                }
+                Row2 {
                     title: st.cc.tr("Agenda Google", "Google Calendar")
                     hint: st.cc.tr("Colle l'« adresse secrète au format iCal » (Google Agenda > Paramètres de l'agenda)", "Paste the \"secret address in iCal format\"")
                     Column {
@@ -326,6 +355,14 @@ Rectangle {
     property string defaultAmb: ""
     // --- météo : on cherche, on montre les villes trouvées, on garde celle choisie avec ses coordonnées
     property var cityResults: []
+    // --- heure du bureau : une ville, et son fuseau (donné par Open-Meteo)
+    property var tzResults: []
+    function searchTz(name) {
+        name = (name || "").trim(); if (!name) return
+        xhr("https://geocoding-api.open-meteo.com/v1/search?count=5&language=" + (st.cc.fr ? "fr" : "en") + "&name=" + encodeURIComponent(name), g => {
+            st.tzResults = ((g && g.results) || []).filter(c => c.timezone).map(c => ({ name: c.name, tz: c.timezone, label: [c.name, c.country].filter(x => x).join(", ") }))
+        })
+    }
     property bool cityOk: false
     property string cityStatus: ""
     function xhr(url, cb) { const x = new XMLHttpRequest(); x.onreadystatechange = () => { if (x.readyState === 4) { let o = null; try { o = x.status === 200 ? JSON.parse(x.responseText) : null } catch (e) {} cb(o) } }; x.open("GET", url); x.send() }

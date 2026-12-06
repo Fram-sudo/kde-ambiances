@@ -11,6 +11,9 @@ case "${1:-current}" in
         c=$(cur); for i in "${!L[@]}"; do [ "${L[$i]}" = "$c" ] && n=${L[$(( (i+1) % ${#L[@]} ))]}; done
         "$HOME/.local/share/ambiances/appliquer.sh" "${n:-sakura}" ;;
   current) cur ;;
+  # police du système : « ambiance police Inter », ou « ambiance police » pour revenir à celle de l'ambiance
+  police) mkdir -p "$HOME/.config/ambiances"; printf "%s" "${2:-}" > "$HOME/.config/ambiances/police"
+          "$HOME/.local/share/ambiances/polices.sh" ;;
   default) if [ -n "${2:-}" ]; then
              [[ " ${L[*]} " == *" $2 "* ]] || { echo "Ambiance inconnue : $2"; exit 1; }
              mkdir -p "$HOME/.config/ambiances"; echo "$2" > "$HOME/.config/ambiances/default"

@@ -1,5 +1,5 @@
 // Grande horloge du bureau, comme sur la maquette : les deux-points dans la couleur de l'ambiance,
-// la date en dessous. Tailles proportionnelles à l'écran (maquette : 140 px sur un écran de 900 px).
+// la date en dessous. Tailles proportionnelles à l'écran (104 px sur un écran de 900 px).
 // Rendu de texte normal de Qt (le rendu « vectoriel » abîmait les polices variables : encoches).
 import QtQuick
 
@@ -9,14 +9,16 @@ Column {
     property bool use12h: false
     property string lang: ""
     property real k: 1
-    property date now: new Date()
-    spacing: 6 * k
-    Timer { interval: 1000; running: true; repeat: true; onTriggered: c.now = new Date() }
+    property int shift: 0          // minutes d'écart avec l'heure de l'ordinateur (autre fuseau, réglages)
+    property string zoneLabel: ""   // ville du fuseau, affichée après la date
+    property date now: new Date(Date.now() + shift * 60000)
+    spacing: 5 * k
+    Timer { interval: 1000; running: true; repeat: true; onTriggered: c.now = new Date(Date.now() + c.shift * 60000) }
     // chaque chiffre a sa propre case, de la largeur du chiffre le plus large : rien ne se
     // chevauche, et l'heure ne bouge pas d'une minute à l'autre. Les deux-points ont leur case,
     // avec un petit espace de chaque côté.
     FontMetrics { id: fm; font: big0.font }
-    readonly property real px: 140 * k
+    readonly property real px: 104 * k
     readonly property real digitW: {
         let w = 0
         for (const d of "0123456789") w = Math.max(w, fm.tightBoundingRect(d).width)
@@ -25,7 +27,7 @@ Column {
     readonly property real colonW: Math.ceil(fm.tightBoundingRect(":").width + px * 0.18)
     readonly property string hh: use12h ? String((now.getHours() + 11) % 12 + 1) : String(now.getHours()).padStart(2, "0")
     readonly property string mm: String(now.getMinutes()).padStart(2, "0")
-    Text { id: big0; visible: false; text: "0"; font.family: c.t.fontDisplay; font.pixelSize: c.px; font.weight: c.t.clockWeight || Font.Bold }   // police sans gras (Hanabi) : pas de faux gras qui déborde
+    Text { id: big0; visible: false; renderType: Text.NativeRendering; text: "0"; font.family: c.t.fontDisplay; font.pixelSize: c.px; font.weight: c.t.clockWeight || Font.Bold }   // police sans gras (Hanabi) : pas de faux gras qui déborde
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 0
@@ -41,6 +43,7 @@ Column {
                     // centré dans sa case selon l'encre réelle du glyphe (pas sa chasse)
                     x: (parent.width - fm.tightBoundingRect(parent.modelData).width) / 2 - fm.tightBoundingRect(parent.modelData).x
                     text: parent.modelData
+                    renderType: Text.NativeRendering   // net à toutes les tailles
                     font: big0.font
                     color: parent.colon ? c.t.acc : (c.t.clockTx || c.t.tx)
                 }
@@ -52,13 +55,16 @@ Column {
             visible: c.use12h
             y: big0.baselineOffset - baselineOffset
             text: c.now.getHours() < 12 ? "AM" : "PM"
-            font.family: c.t.fontDisplay; font.pixelSize: 38 * c.k; font.weight: Font.Bold; color: c.t.acc
+            renderType: Text.NativeRendering
+            font.family: c.t.fontDisplay; font.pixelSize: 30 * c.k; font.weight: Font.Bold; color: c.t.acc
         }
     }
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
         text: c.now.toLocaleDateString(Qt.locale(c.lang || String(Qt.locale().uiLanguages[0] || Qt.locale().name).replace("-", "_")), "dddd d MMMM yyyy").replace(/(^|\s)(\S)/g, (a, s, l) => s + l.toUpperCase())
-        font.family: c.t.fontBody; font.pixelSize: 21 * c.k
+              + (c.zoneLabel ? "  ·  " + c.zoneLabel : "")
+        renderType: Text.NativeRendering
+        font.family: c.t.fontBody; font.pixelSize: 17 * c.k
         color: c.t.clockMu || c.t.mu
     }
 }

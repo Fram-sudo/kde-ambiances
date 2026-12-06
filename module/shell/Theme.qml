@@ -14,7 +14,13 @@ Singleton {
     // « frozen » garde l'ancien état le temps que le voile couvre l'écran : tout change d'un coup dessous.
     property var frozen: null
     readonly property var darkIds: frozen || Config.darkLight || []
-    function merged(i, ids) { const b = Amb.byId(i); return b.dark && ids.indexOf(i) >= 0 ? Object.assign({}, b, b.dark) : b }
+    // police du système choisie dans les réglages (Inter...) : remplace la police de texte de l'ambiance
+    // partout ; la police des titres et de l'heure reste celle de l'ambiance
+    function merged(i, ids) {
+        const b = Amb.byId(i)
+        const m = b.dark && ids.indexOf(i) >= 0 ? Object.assign({}, b, b.dark) : b
+        return Config.sysFont ? Object.assign({}, m, { fontBody: Config.sysFont }) : m
+    }
     readonly property var t: merged(id, darkIds)
     readonly property bool hasDark: !!Amb.byId(id).dark
     readonly property bool isDark: hasDark && darkIds.indexOf(id) >= 0
