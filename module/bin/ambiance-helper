@@ -850,7 +850,22 @@ def cc_open(page="home"):
     out({"ok": bool(action)})
 
 
+def inhibitors(what="shutdown"):
+    """Ce qui bloque l'extinction, le redémarrage ou la veille (mises à jour, téléchargements...),
+    d'après systemd-inhibit. Seulement les blocages fermes (mode block)."""
+    rows = []
+    txt = run("systemd-inhibit", "--list", "--no-pager", "--no-legend", timeout=4) or ""
+    for line in txt.splitlines():
+        # WHO UID USER PID COMM WHAT WHY MODE : les colonnes de texte peuvent contenir des espaces
+        m = re.match(r"^(?P<who>.+?)\s+\d+\s+\S+\s+\d+\s+(?P<comm>\S+)\s+(?P<what>\S+)\s+(?P<why>.*?)\s+(?P<mode>block|delay)$", line.strip())
+        if not m or m.group("mode") != "block" or what not in m.group("what").split(":"):
+            continue
+        rows.append({"who": m.group("who").strip(), "app": m.group("comm"), "why": m.group("why").strip()})
+    out(rows)
+
+
 CMDS = {
+    "inhib": inhibitors,
     "sensors": sensors, "procs": procs, "kill": kill, "renice": renice, "updates": updates, "upgrade": upgrade, "sys": sysinfo, "ping": ping,
     "devices": devices, "battery": battery, "wifi": wifi, "bt": bt, "night": night, "night-set": night_set, "profile": profile,
     "ddc-get": ddc_get, "ddc-set": ddc_set, "backlight-set": backlight_set, "steam": steam, "obs": obs,

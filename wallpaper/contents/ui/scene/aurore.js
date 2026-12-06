@@ -18,13 +18,17 @@ function AuroreScene(cv, mk) {
   for (i = 0; i < 320; i++) { var big = rnd() < 0.08; stars.push({ x: R(0, W), y: Math.pow(rnd(), 1.3) * (HZ - 20), s: big ? R(1.4, 2.2) : R(0.5, 1.2), ph: R(0, 6.3), sp: R(0.6, 2), c: rnd() < 0.15 ? '255,225,200' : rnd() < 0.2 ? '200,220,255' : '245,248,255' }); }
 
   // ---------------------------------------------------------------- aurore (calque recalculé)
-  var AW = W, AH = 420, au = P.off(AW, AH, dpr), ax = au[1];
+  var AW = W, AH = 420, auA = P.off(AW, AH, dpr), auB = P.off(AW, AH, dpr), ax = auA[1];
   function noise(x, t, k) { return Math.sin(x * 0.011 * k + t * 0.21) * 0.5 + Math.sin(x * 0.027 * k - t * 0.17 + 1.3) * 0.3 + Math.sin(x * 0.063 * k + t * 0.33 + 2.1) * 0.2; }
-  function drawAurora(t) {
-    ax.clearRect(0, 0, AW, AH);
+  // dessine les colonnes [x0, x1) de l'aurore à l'instant t dans un calque (par morceaux : le calcul
+  // est réparti sur plusieurs images pour ne jamais créer d'à-coup)
+  function drawAurora(lay, t, x0, x1) {
+    x0 = x0 || 0; x1 = x1 === undefined ? AW : x1;
+    ax = lay[1];
+    ax.clearRect(x0, 0, x1 - x0, AH);
     ax.globalCompositeOperation = 'lighter';
     [[0, 1, 120], [1, 0.6, 60]].forEach(function (band) {
-      for (var xx = 0; xx < AW; xx += 2) {
+      for (var xx = x0; xx < x1; xx += 2) {
         var base = 250 + noise(xx + band[2] * 7, t + band[0] * 3, 1) * 70 + band[0] * 40;
         var hgt = 120 + (noise(xx * 1.7, t * 1.3 + band[0], 1.6) * 0.5 + 0.5) * 170;
         var bright = Math.max(0, noise(xx * 2.3, t * 0.8 + band[0] * 2, 2.4) * 0.6 + 0.5);
@@ -105,12 +109,24 @@ function AuroreScene(cv, mk) {
       x.fillStyle = rad(x, fx, fy, 0, 260, [[0, 'rgba(34,52,78,' + (0.5 * k + 0.1).toFixed(3) + ')'], [1, 'rgba(34,52,78,0)']]);
       x.beginPath(); x.ellipse(fx, fy, R(200, 320), R(50, 90), 0, 0, 7); x.fill(); }
   });
-  var lastA = -1;
+  var lastA = -1, nextPart = 0;
   function frame(t) {
     g.drawImage(sky[0], 0, 0, W, H);
     stars.forEach(function (st) { var a = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * st.sp + st.ph)); g.fillStyle = 'rgba(' + st.c + ',' + a.toFixed(2) + ')'; g.beginPath(); g.arc(st.x, st.y, st.s * 0.6, 0, 7); g.fill(); });
-    if (lastA < 0 || t - lastA > 1 / 12) { drawAurora(t); lastA = t; }
-    g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(au[0], 0, 0, AW, AH); g.restore();
+    // l'aurore est calculée 12 fois par seconde (c'est le plus lourd) dans deux calques, et l'image
+    // affichée passe de l'un à l'autre en fondu : le mouvement reste continu à 60 images par seconde
+    var STEP = 1 / 12, PARTS = 4, PW = AW / PARTS;
+    if (lastA < 0 || t < lastA || t - lastA > 3 * STEP) { lastA = t; drawAurora(auA, t); drawAurora(auB, t + STEP); nextPart = PARTS; }
+    while (t - lastA >= STEP) {
+      while (nextPart < PARTS) { drawAurora(auB, lastA + STEP, nextPart * PW, (nextPart + 1) * PW); nextPart++; }   // finir le calque suivant
+      var tmp = auA; auA = auB; auB = tmp; lastA += STEP; nextPart = 0;
+    }
+    if (nextPart < PARTS) { drawAurora(auB, lastA + STEP, nextPart * PW, (nextPart + 1) * PW); nextPart++; }   // un quart par image
+    var f = (t - lastA) / STEP;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = 1 - f; g.drawImage(auA[0], 0, 0, AW, AH);
+    g.globalAlpha = f; g.drawImage(auB[0], 0, 0, AW, AH);
+    g.restore();
     g.drawImage(mt[0], 0, 0, W, H);
     g.drawImage(mist, 0, 0, W, H);
     g.save(); g.beginPath(); g.rect(0, HZ + 32, W, SHORE + 60 - HZ); g.clip();
@@ -121,5 +137,5 @@ function AuroreScene(cv, mk) {
     g.drawImage(ice[0], 0, 0, W, H);
     g.drawImage(fg[0], 0, 0, W, H);
   }
-  return { frame: frame, fps: 24 };
+  return { frame: frame, fps: 60 };
 }

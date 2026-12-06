@@ -60,7 +60,7 @@
   function loop(now) {
     raf = 0;
     if (paused || !sc) return;
-    const step = 1000 / ((sc.fps || 24) / (eco ? 2 : 1));
+    const step = 1000 / (eco ? 30 : 60);   // 60 images/s en Animé (comme le métro de Lo-fi), 30 en Économe
     if (!prev) prev = now;
     if (now - last >= step - 2) {
       clock += Math.min(0.25, (now - prev) / 1000); prev = now; last = now;

@@ -73,8 +73,17 @@ Singleton {
     // vit dans /run/user (vidé à la déconnexion), donc un redémarrage de la coque ne change rien.
     Process {
         id: bootProc
-        command: ["sh", "-c", 'm="${XDG_RUNTIME_DIR:-/tmp}/ambiances-demarrage"; [ -e "$m" ] && exit 0; touch "$m"; cat "$HOME/.config/ambiances/default" 2>/dev/null']
-        stdout: StdioCollector { onStreamFinished: { const d = text.trim(); if (d && Amb.indexOf(d) >= 0 && d !== th.id) th.go(d) } }
+        command: ["sh", "-c", 'm="${XDG_RUNTIME_DIR:-/tmp}/ambiances-demarrage"; [ -e "$m" ] && exit 0; touch "$m"; echo "first $(cat "$HOME/.config/ambiances/default" 2>/dev/null)"']
+        stdout: StdioCollector { onStreamFinished: {
+            const w = text.trim().split(/\s+/)
+            if (w[0] !== "first") { ShellState.greet = false; return }
+            ShellState.greet = true          // accueil « Bonjour … » (Greeting.qml)
+            const d = w[1] || ""
+            if (d && Amb.indexOf(d) >= 0 && d !== th.id) bootApply.restart()
+            bootApply.target = d
+        } }
     }
-    Timer { interval: 1500; running: true; onTriggered: bootProc.running = true }
+    // l'ambiance par défaut s'applique sous l'accueil, une fois les lettres affichées
+    Timer { id: bootApply; property string target: ""; interval: 900; onTriggered: if (target && target !== th.id) th.go(target) }
+    Component.onCompleted: bootProc.running = true
 }

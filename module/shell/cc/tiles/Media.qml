@@ -63,9 +63,9 @@ Item {
                         Rectangle {
                             x: ring.width / 2 - 1.5; y: 0
                             width: 3; radius: 1.5
-                            height: 3 + 9 * Math.min(1, parent.lv * 1.6)
-                            Behavior on height { NumberAnimation { duration: audio.live ? 70 : 400 } }
-                            color: r.cc.t.acc; opacity: 0.35 + 0.65 * Math.min(1, parent.lv * 1.6)
+                            Glide { id: rg; target: Math.min(1, parent.parent.lv * 1.6); up: audio.live ? 28 : 5; down: audio.live ? 9 : 4 }
+                            height: 3 + 9 * rg.value
+                            color: r.cc.t.acc; opacity: 0.35 + 0.65 * rg.value
                         }
                     }
                 }
@@ -108,8 +108,8 @@ Item {
                         delegate: Rectangle {
                             required property int index
                             readonly property real lv: audio.live ? Math.min(1, (audio.levels[index * 4] || 0) * 1.7) : 0.3 + 0.7 * Math.abs(Math.sin(ring.phase * (0.4 + index * 0.13) + index))
-                            width: 3; radius: 1.5; height: Math.max(3, 16 * lv); anchors.bottom: parent.bottom
-                            Behavior on height { NumberAnimation { duration: 90 } }
+                            Glide { id: mg; target: parent.lv; up: audio.live ? 28 : 7; down: audio.live ? 9 : 5 }
+                            width: 3; radius: 1.5; height: Math.max(3, 16 * mg.value); anchors.bottom: parent.bottom
                             color: r.cc.t.acc
                         }
                     }

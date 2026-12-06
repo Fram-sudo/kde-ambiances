@@ -102,5 +102,5 @@ function EncreScene(cv, mk) {
       g.beginPath(); g.moveTo(bx + 13 * bd.s, by - fl); g.quadraticCurveTo(bx + 5 * bd.s, by - 5, bx, by + 1); g.quadraticCurveTo(bx + 5 * bd.s, by - 2, bx + 13 * bd.s, by - fl); g.fill();
     });
   }
-  return { frame: frame, fps: 20 };
+  return { frame: frame, fps: 60 };
 }

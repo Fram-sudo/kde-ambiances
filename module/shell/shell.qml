@@ -39,6 +39,8 @@ ShellRoot {
 
     // voile de transition, créé en dernier : il passe devant tout
     Variants { model: Quickshell.screens; delegate: TransitionVeil {} }
+    Variants { model: Quickshell.screens; delegate: SessionNotice {} }
+    Variants { model: Quickshell.screens; delegate: Greeting {} }   // en dernier : par-dessus le voile des ambiances
 
     // raccourcis clavier (déclarés dans KDE, ils appellent « qs ipc call ... »)
     IpcHandler {

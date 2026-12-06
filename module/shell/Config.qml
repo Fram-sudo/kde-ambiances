@@ -7,6 +7,9 @@ import Quickshell.Io
 Singleton {
     id: cfg
     readonly property string dir: Quickshell.env("HOME") + "/.config/ambiances"
+    // vrai une fois le fichier lu : avant ça, on n'écrit rien (sinon on écraserait les réglages par
+    // les valeurs par défaut) et le centre de contrôle attend pour charger ses dispositions
+    property bool loaded: false
     property alias lang: a.lang
     property alias use12h: a.use12h
     property alias cityLat: a.cityLat
@@ -35,7 +38,8 @@ Singleton {
         id: fv
         path: cfg.dir + "/settings.json"
         printErrors: false
-        onLoadFailed: (err) => { if (err === 2) writeAdapter() }   // 2 = fichier absent : on le crée
+        onLoaded: cfg.loaded = true
+        onLoadFailed: (err) => { if (err === 2) writeAdapter(); cfg.loaded = true }   // 2 = fichier absent : on le crée
         JsonAdapter {
             id: a
             property string lang: ""
@@ -74,8 +78,9 @@ Singleton {
         function onLauncherPinsChanged() { cfg.save() }
         function onAppUsageChanged() { cfg.save() }
         function onDarkLightChanged() { cfg.save() }
+        function onWallModeChanged() { cfg.save() }
     }
     // on regroupe les écritures (un curseur qu'on fait glisser en produit beaucoup)
     Timer { id: saveTimer; interval: 400; onTriggered: fv.writeAdapter() }
-    function save() { saveTimer.restart() }
+    function save() { if (cfg.loaded) saveTimer.restart() }
 }

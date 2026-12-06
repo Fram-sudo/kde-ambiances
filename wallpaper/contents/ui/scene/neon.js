@@ -133,5 +133,5 @@ function NeonScene(cv, mk) {
       if (r.y > H + 20) newRun(r);
     });
   }
-  return { frame: frame, fps: 24 };
+  return { frame: frame, fps: 60 };
 }

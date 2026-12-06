@@ -87,8 +87,11 @@ Item {
         store = d
         dataRev++
     }
-    function saveData() { dataRev++; backend.saveConfig("dataJson", JSON.stringify(store)) }
+    function saveData() { dataRev++; if (Config.loaded) backend.saveConfig("dataJson", JSON.stringify(store)) }
+    // les dispositions et le contenu des tuiles sont relus une fois le fichier de réglages chargé
+    // (avant, c'étaient les valeurs par défaut, et la première modification les écrasait)
     Component.onCompleted: { loadData(); refreshState() }
+    Connections { target: Config; function onLoadedChanged() { if (Config.loaded) ctl.loadData() } }
 
     // --------------------------------------------------------------- disposition active
     readonly property string layoutId: {
@@ -387,9 +390,9 @@ Item {
     }
     // glisser une tuile près du haut ou du bas de la grille : la grille défile toute seule
     property real dragEdge: 0
-    Timer {
-        interval: 16; repeat: true; running: ctl.dragging && ctl.dragEdge !== 0
-        onTriggered: gridArea.contentY = Math.max(0, Math.min(gridArea.contentHeight - gridArea.height, gridArea.contentY + ctl.dragEdge * 9))
+    FrameAnimation {
+        running: ctl.dragging && ctl.dragEdge !== 0
+        onTriggered: gridArea.contentY = Math.max(0, Math.min(gridArea.contentHeight - gridArea.height, gridArea.contentY + ctl.dragEdge * 540 * Math.min(0.05, frameTime)))
     }
 
     // --------------------------------------------------------------- éditeur : gestes et enregistrement
