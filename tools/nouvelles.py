@@ -26,7 +26,8 @@ NEW = [
     {"id": "hanabi", "name": "Hanabi", "bg": "#0b1030", "tx": "#eef0ff", "mu": "#aab1da", "surf": a2(0xdb, "#161c46"), "tl": "#0fffffff",
      "track": a2(0xff, "#262d60"), "bd": a2(0x4c, "#ffb648"), "acc": "#ffb648", "af": "#1a1230", "radius": 24, "radiusTile": 16,
      "fontBody": "M PLUS Rounded 1c", "fontDisplay": "Mochiy Pop One", "tint": a2(0x8c, "#0b1030"), "swatch": ["#ffb648", "#0b1030"],
-     "wallBlobs": [], "wallLinear": None, "cursor": "#ffb648", "light": False, "motif": "none"},
+     "wallBlobs": [], "wallLinear": None, "cursor": "#ffb648", "light": False, "motif": "none",
+     "clockWeight": 400},   # Mochiy Pop One n'existe qu'en normal : pas de faux gras sur l'heure
     {"id": "chocolat", "name": "Chocolat", "bg": "#f6ece0", "tx": "#3b2519", "mu": "#6e5240", "surf": a2(0xeb, "#fffaf4"), "tl": a2(0x0f, "#8a4523"),
      "track": a2(0xff, "#eadbc8"), "bd": a2(0x29, "#8a4523"), "acc": "#8a4523", "af": "#ffffff", "radius": 26, "radiusTile": 18,
      "fontBody": "Nunito", "fontDisplay": "Fraunces", "tint": a2(0x8c, "#f6ece0"), "swatch": ["#8a4523", "#f6ece0"],

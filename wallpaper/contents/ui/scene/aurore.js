@@ -18,7 +18,7 @@ function AuroreScene(cv, mk) {
   for (i = 0; i < 320; i++) { var big = rnd() < 0.08; stars.push({ x: R(0, W), y: Math.pow(rnd(), 1.3) * (HZ - 20), s: big ? R(1.4, 2.2) : R(0.5, 1.2), ph: R(0, 6.3), sp: R(0.6, 2), c: rnd() < 0.15 ? '255,225,200' : rnd() < 0.2 ? '200,220,255' : '245,248,255' }); }
 
   // ---------------------------------------------------------------- aurore (calque recalculé)
-  var AW = W, AH = 420, au = P.off(AW, AH, 0.5 * dpr), ax = au[1];
+  var AW = W, AH = 420, au = P.off(AW, AH, dpr), ax = au[1];
   function noise(x, t, k) { return Math.sin(x * 0.011 * k + t * 0.21) * 0.5 + Math.sin(x * 0.027 * k - t * 0.17 + 1.3) * 0.3 + Math.sin(x * 0.063 * k + t * 0.33 + 2.1) * 0.2; }
   function drawAurora(t) {
     ax.clearRect(0, 0, AW, AH);

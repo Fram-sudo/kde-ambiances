@@ -492,7 +492,8 @@ var list = [
   "wallLinear": null,
   "cursor": "#ffb648",
   "light": false,
-  "motif": "none"
+  "motif": "none",
+  "clockWeight": 400
  },
  {
   "id": "chocolat",

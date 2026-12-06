@@ -1,5 +1,6 @@
 import QtQuick
 import "../../components"
+import "../.."
 Row {
     id: r
     property var cc; property var tile
@@ -7,9 +8,9 @@ Row {
     readonly property var acts: [
         ["lock", r.cc.tr("Verrouiller (Meta + L)", "Lock (Meta + L)"), () => r.cc.sh("loginctl lock-session"), false],
         ["moon", r.cc.tr("Mettre en veille", "Sleep"), () => r.cc.sh("systemctl suspend"), false],
-        ["logout", r.cc.tr("Se déconnecter", "Log out"), () => r.cc.confirm(r.cc.tr("Te déconnecter de ta session ?", "Log out of your session?"), () => r.cc.sh("gdbus call --session --dest org.kde.Shutdown --object-path /Shutdown --method org.kde.Shutdown.logout")), false],
-        ["restart", r.cc.tr("Redémarrer", "Restart"), () => r.cc.confirm(r.cc.tr("Redémarrer l'ordinateur ?", "Restart the computer?"), () => r.cc.sh("gdbus call --session --dest org.kde.Shutdown --object-path /Shutdown --method org.kde.Shutdown.logoutAndReboot")), false],
-        ["power", r.cc.tr("Éteindre", "Shut down"), () => r.cc.confirm(r.cc.tr("Éteindre l'ordinateur ?", "Shut down the computer?"), () => r.cc.sh("gdbus call --session --dest org.kde.Shutdown --object-path /Shutdown --method org.kde.Shutdown.logoutAndShutdown")), true]
+        ["logout", r.cc.tr("Se déconnecter", "Log out"), () => r.cc.confirm(r.cc.tr("Te déconnecter de ta session ?", "Log out of your session?"), () => ShellState.sessionAction(r.cc.tr("À bientôt", "See you soon"), "gdbus call --session --dest org.kde.Shutdown --object-path /Shutdown --method org.kde.Shutdown.logout")), false],
+        ["restart", r.cc.tr("Redémarrer", "Restart"), () => r.cc.confirm(r.cc.tr("Redémarrer l'ordinateur ?", "Restart the computer?"), () => ShellState.sessionAction(r.cc.tr("Redémarrage", "Restarting"), "gdbus call --session --dest org.kde.Shutdown --object-path /Shutdown --method org.kde.Shutdown.logoutAndReboot")), false],
+        ["power", r.cc.tr("Éteindre", "Shut down"), () => r.cc.confirm(r.cc.tr("Éteindre l'ordinateur ?", "Shut down the computer?"), () => ShellState.sessionAction(r.cc.tr("Extinction", "Shutting down"), "gdbus call --session --dest org.kde.Shutdown --object-path /Shutdown --method org.kde.Shutdown.logoutAndShutdown")), true]
     ]
     Repeater {
         model: r.acts

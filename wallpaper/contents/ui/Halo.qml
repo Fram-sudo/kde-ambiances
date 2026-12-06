@@ -54,7 +54,8 @@ Item {
         id: bars
         property int tick: 0
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-        height: 140 * h.k
+        height: 120 * h.k
+        opacity: 0.3    // discret : un plus sur le bureau, pas un premier plan
         Row {
             anchors.fill: parent
             anchors.leftMargin: 6; anchors.rightMargin: 6
@@ -75,23 +76,15 @@ Item {
                             bar.cur += (bar.target - bar.cur) * (1 - Math.exp(-rate * dt))
                         }
                     }
-                    readonly property real hgt: bar.cur * 128 * h.k
+                    readonly property real hgt: bar.cur * 112 * h.k
                     anchors.bottom: parent.bottom
                     width: (bars.width - 12 - 47 * 6) / 48
                     height: bars.height
-                    // ombre douce : détache la barre de n'importe quel fond
-                    Rectangle {
-                        anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
-                        width: parent.width + 4; height: bar.hgt + 4
-                        radius: width / 2
-                        color: h.t.light && !h.t.clockMu ? "#ffffff" : "#000000"
-                        opacity: Math.min(0.28, bar.cur * 2) * 0.6
-                    }
                     Rectangle {
                         anchors.bottom: parent.bottom
                         width: parent.width; height: bar.hgt
-                        radius: Math.min(width / 2, height / 2)
-                        opacity: Math.min(1, bar.cur * 12) * 0.85
+                        radius: Math.min(3, height / 2)   // bout à peine arrondi
+                        opacity: Math.min(1, bar.cur * 12)
                         gradient: Gradient {
                             GradientStop { position: 0; color: Qt.rgba(h.barColor.r, h.barColor.g, h.barColor.b, 0.35) }
                             GradientStop { position: 0.6; color: h.barColor }

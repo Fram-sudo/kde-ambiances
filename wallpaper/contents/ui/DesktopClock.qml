@@ -20,12 +20,12 @@ Column {
     readonly property real digitW: {
         let w = 0
         for (const d of "0123456789") w = Math.max(w, fm.tightBoundingRect(d).width)
-        return Math.ceil(w + px * 0.03)
+        return Math.ceil(w + px * 0.07)
     }
-    readonly property real colonW: Math.ceil(fm.tightBoundingRect(":").width + px * 0.14)
+    readonly property real colonW: Math.ceil(fm.tightBoundingRect(":").width + px * 0.18)
     readonly property string hh: use12h ? String((now.getHours() + 11) % 12 + 1) : String(now.getHours()).padStart(2, "0")
     readonly property string mm: String(now.getMinutes()).padStart(2, "0")
-    Text { id: big0; visible: false; text: "0"; font.family: c.t.fontDisplay; font.pixelSize: c.px; font.weight: Font.Bold }
+    Text { id: big0; visible: false; text: "0"; font.family: c.t.fontDisplay; font.pixelSize: c.px; font.weight: c.t.clockWeight || Font.Bold }   // police sans gras (Hanabi) : pas de faux gras qui déborde
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 0
