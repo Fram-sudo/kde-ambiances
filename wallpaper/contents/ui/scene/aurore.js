@@ -72,7 +72,7 @@ function AuroreScene(cv, mk) {
   range(HZ + 10, [[260, 260, 230], [700, 320, 300], [1150, 280, 250], [1430, 200, 150]], '#1d2c46', 'rgba(205,220,240,0.8)', 0.1);
   range(HZ + 14, [[90, 180, 120], [480, 220, 150], [930, 200, 130], [1320, 230, 170]], '#121d33', 'rgba(185,200,225,0.6)', 0.06);
 
-  // ---------------------------------------------------------------- rive, glace (sans sapins)
+  // ---------------------------------------------------------------- sapins lointains, rive, glace (pas de grands sapins au premier plan)
   var fg = P.off(W, H), f = fg[1];
   function spruce(x, cx, cy, h, col, snow) {
     x.fillStyle = col;
@@ -84,6 +84,7 @@ function AuroreScene(cv, mk) {
     }
     x.fillRect(cx - 1.5, cy - 2, 3, 8);
   }
+  for (i = 0; i < 160; i++) spruce(f, R(-10, W + 10), HZ + 22 + R(0, 8), R(18, 46), '#0d1a2c', null);   // rangée lointaine au bord du lac
   f.fillStyle = '#0c1828'; f.fillRect(0, HZ + 20, W, 12);
   var ice = P.off(W, H), ic = ice[1];
   ic.save(); ic.beginPath(); ic.rect(0, HZ + 32, W, SHORE - HZ); ic.clip();

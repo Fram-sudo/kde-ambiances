@@ -119,6 +119,40 @@ function snap(id, cs, rs) {
     return [Math.max(m[0], Math.min(6, cs)), Math.max(m[1], Math.min(MAX_ROWS, rs))];
 }
 
+// Placement libre sur 6 colonnes (éditeur) : une tuile qui a une case (col, row) s'y pose ; si la
+// place est prise, elle descend dans sa colonne jusqu'à la première place libre. La tuile « first »
+// (celle qu'on déplace ou redimensionne) passe avant les autres : ce sont les autres qui s'écartent.
+// Les tuiles sans case (anciennes dispositions, nouvelles tuiles) prennent la première place libre.
+// Renvoie { pos: [{row, col}] dans l'ordre de la liste, rows: hauteur occupée }.
+function place(list, first) {
+    var occ = [], pos = new Array(list.length), rows = 0;
+    function free(r, c, w, h) {
+        if (c < 0 || c + w > 6) return false;
+        for (var y = r; y < r + h; y++) for (var x = c; x < c + w; x++) if (occ[y] && occ[y][x]) return false;
+        return true;
+    }
+    function mark(i, r, c) {
+        var t = list[i];
+        for (var y = r; y < r + t.rs; y++) { occ[y] = occ[y] || []; for (var x = c; x < c + t.cs; x++) occ[y][x] = true; }
+        pos[i] = { row: r, col: c }; rows = Math.max(rows, r + t.rs);
+    }
+    function atSpot(i) {
+        var t = list[i]; if (t.col === undefined || t.col === null || t.row === undefined || t.row === null) return;
+        var c = Math.max(0, Math.min(6 - t.cs, t.col)), r = Math.max(0, t.row);
+        while (!free(r, c, t.cs, t.rs) && r < 400) r++;
+        mark(i, r, c);
+    }
+    var fi = -1;
+    list.forEach(function (t, i) { if (t.idx === first) fi = i; });
+    if (fi >= 0) atSpot(fi);
+    list.forEach(function (t, i) { if (i !== fi) atSpot(i); });
+    list.forEach(function (t, i) {
+        if (pos[i]) return;
+        for (var r = 0; r < 400; r++) for (var c = 0; c + t.cs <= 6; c++) if (free(r, c, t.cs, t.rs)) { mark(i, r, c); return; }
+    });
+    return { pos: pos, rows: rows };
+}
+
 // Placement "dense" sur 6 colonnes : chaque tuile prend la première place libre.
 function pack(list) {
     var occ = [], pos = [];

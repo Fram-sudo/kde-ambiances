@@ -1,6 +1,7 @@
 // Centre de contrôle : en-tête (pages, dispositions, ambiances, réglages, édition),
 // grille de tuiles sur 6 colonnes, catalogue, réglages, menus contextuels, infobulles.
 import QtQuick
+import QtQuick.Shapes
 import "../components"
 import "../Ambiances.js" as Amb
 import ".."
@@ -59,16 +60,6 @@ Item {
         return o
     }
 
-    component AmbDot: AmbianceDot {
-        id: dot
-        required property var modelData
-        amb: modelData
-        active: ctl.ambianceId === modelData.id
-        ring: ctl.t.acc
-        edge: Qt.rgba(Qt.color(ctl.t.tx).r, Qt.color(ctl.t.tx).g, Qt.color(ctl.t.tx).b, 0.22)
-        onClicked: ctl.setAmbiance(modelData.id)
-        onHovered: (on) => { if (on) ctl.showTip(dot, modelData.name); else ctl.hideTip(dot) }
-    }
     // fonds réels (opaques) sous les listes : pour les fondus de défilement
     readonly property color panelBg: Theme.solid
     readonly property color tileBg: Qt.tint(Theme.solid, t.tl)
@@ -113,8 +104,20 @@ Item {
         const set = (store.sets || {})[layoutId] || Tiles.defaultPages()
         return set[page] || []
     }
-    readonly property var visibleTiles: pageList.map((x, i) => ({ id: x.id, cs: x.cs, rs: x.rs, idx: i })).filter(x => Tiles.sizes[x.id] && Tiles.available(x.id, hw))
-    readonly property var packed: Tiles.pack(visibleTiles)
+    // tuiles visibles de la page (idx = place dans pageList). L'ordre ne change jamais pendant
+    // l'édition : les délégués restent les mêmes, seules leurs cases bougent.
+    readonly property var tileList: pageList.map((x, i) => ({ id: x.id, cs: x.cs, rs: x.rs, col: x.col, row: x.row, idx: i })).filter(x => Tiles.sizes[x.id] && Tiles.available(x.id, hw))
+    property var drag: null      // { idx, col, row, x, y } : tuile en train d'être déplacée
+    property var sizing: null    // { idx, cs, rs } : tuile en train d'être redimensionnée
+    // disposition affichée : celle de la page, avec l'aperçu du geste en cours (les autres tuiles s'écartent)
+    readonly property var layoutNow: {
+        const l = tileList.map(t => drag && drag.idx === t.idx ? Object.assign({}, t, { col: drag.col, row: drag.row })
+                                  : sizing && sizing.idx === t.idx ? Object.assign({}, t, { cs: sizing.cs, rs: sizing.rs }) : t)
+        const res = Tiles.place(l, drag ? drag.idx : sizing ? sizing.idx : -1)
+        const by = {}
+        l.forEach((t, i) => { by[t.idx] = { col: res.pos[i].col, row: res.pos[i].row, cs: t.cs, rs: t.rs } })
+        return { by: by, rows: res.rows }
+    }
     function setPage(list) {
         const set = store.sets[layoutId] || Tiles.defaultPages()
         set[page] = list
@@ -217,6 +220,7 @@ Item {
                 anchors.centerIn: parent
                 spacing: 4
                 Repeater {
+                    id: pageTabs
                     model: [["home", "home", "Accueil", "Home"], ["agenda", "calendar", "Agenda", "Agenda"], ["audio", "headphones", "Audio", "Audio"], ["sys", "gauge", "Système", "System"], ["apps", "apps", "Applis", "Apps"]]
                     delegate: IconButton {
                         required property var modelData
@@ -265,9 +269,27 @@ Item {
                     anchors.centerIn: parent
                     spacing: 6
                     // claires à gauche, sombres à droite, un petit trait entre les deux
-                    Repeater { model: Amb.list.filter(a => a.light); delegate: AmbDot {} }
+                    Repeater { model: Amb.list.filter(a => a.light); delegate: AmbianceDot {
+                        id: dot
+                        required property var modelData
+                        amb: modelData
+                        active: ctl.ambianceId === modelData.id
+                        ring: ctl.t.acc
+                        edge: Qt.rgba(Qt.color(ctl.t.tx).r, Qt.color(ctl.t.tx).g, Qt.color(ctl.t.tx).b, 0.22)
+                        onClicked: ctl.setAmbiance(modelData.id)
+                        onHovered: (on) => { if (on) ctl.showTip(dot, modelData.name); else ctl.hideTip(dot) }
+                    } }
                     Rectangle { width: 1; height: 16; anchors.verticalCenter: parent.verticalCenter; color: ctl.t.mu; opacity: 0.35 }
-                    Repeater { model: Amb.list.filter(a => !a.light); delegate: AmbDot {} }
+                    Repeater { model: Amb.list.filter(a => !a.light); delegate: AmbianceDot {
+                        id: dot2
+                        required property var modelData
+                        amb: modelData
+                        active: ctl.ambianceId === modelData.id
+                        ring: ctl.t.acc
+                        edge: Qt.rgba(Qt.color(ctl.t.tx).r, Qt.color(ctl.t.tx).g, Qt.color(ctl.t.tx).b, 0.22)
+                        onClicked: ctl.setAmbiance(modelData.id)
+                        onHovered: (on) => { if (on) ctl.showTip(dot2, modelData.name); else ctl.hideTip(dot2) }
+                    } }
                 }
             }
             // ambiance claire : version claire ou sombre (même fond d'écran), retenue pour chaque ambiance
@@ -276,6 +298,7 @@ Item {
                                   : ctl.tr("Version claire · cliquer pour la version sombre (même fond d'écran)", "Light version · click for the dark one (same wallpaper)")
                 onClicked: Theme.setDark(!Theme.isDark) }
             IconButton { cc: ctl; size: 38; round: true; icon: "gear"; bg: ctl.t.tl; tip: ctl.tr("Réglages", "Settings"); active: ctl.settingsOpen; onClicked: { ctl.settingsOpen = !ctl.settingsOpen; ctl.catalogOpen = false } }
+            Chip { visible: ctl.edit; cc: ctl; h: 38; text: ctl.tr("Terminé", "Done"); active: true; onClicked: { ctl.edit = false; ctl.catalogOpen = false } }
             IconButton { cc: ctl; size: 38; round: true; icon: "edit"; bg: ctl.edit ? ctl.t.acc : ctl.t.tl; active: ctl.edit; tip: ctl.edit ? ctl.tr("Terminé", "Done") : ctl.tr("Modifier la disposition", "Edit layout"); onClicked: { ctl.edit = !ctl.edit; ctl.catalogOpen = false; ctl.settingsOpen = false } }
         }
     }
@@ -289,61 +312,193 @@ Item {
         x: 16; y: header.y + header.height + 12
         width: parent.width - 32
         height: parent.height - y - 16
-        contentHeight: Math.max(1, ctl.packed.rows) * (ctl.cellH + ctl.gap) - ctl.gap + (ctl.edit ? ctl.cellH + ctl.gap : 0)
+        readonly property int shownRows: Math.max(1, ctl.layoutNow.rows) + (ctl.edit ? 2 : 0)
+        contentHeight: shownRows * (ctl.cellH + ctl.gap) - ctl.gap
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height && !ctl.dragging
 
+        // mode édition : un clic dans le vide sort de l'édition
+        MouseArea { width: gridArea.width; height: Math.max(gridArea.height, gridArea.contentHeight); enabled: ctl.edit; onClicked: ctl.edit = false }
+
+        // mode édition : les cases de la grille, en pointillés très légers
         Repeater {
-            model: ctl.visibleTiles
-            delegate: Tile {
-                required property var modelData
+            model: ctl.edit ? gridArea.shownRows * 6 : 0
+            delegate: Shape {
                 required property int index
-                cc: ctl
-                tileId: modelData.id
-                cs: modelData.cs; rs: modelData.rs
-                listIndex: modelData.idx
-                readonly property var p: ctl.packed.pos[index] || { row: 0, col: 0 }
-                x: p.col * (ctl.cellW + ctl.gap)
-                y: p.row * (ctl.cellH + ctl.gap)
-                width: cs * ctl.cellW + (cs - 1) * ctl.gap
-                height: rs * ctl.cellH + (rs - 1) * ctl.gap
-                Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                x: (index % 6) * (ctl.cellW + ctl.gap); y: Math.floor(index / 6) * (ctl.cellH + ctl.gap)
+                width: ctl.cellW; height: ctl.cellH
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    fillColor: "transparent"; strokeColor: Qt.rgba(Qt.color(ctl.t.tx).r, Qt.color(ctl.t.tx).g, Qt.color(ctl.t.tx).b, 0.14); strokeWidth: 1.2
+                    strokeStyle: ShapePath.DashLine; dashPattern: [3, 4]
+                    PathRectangle { x: 0.6; y: 0.6; width: ctl.cellW - 1.2; height: ctl.cellH - 1.2; radius: ctl.t.radiusTile }
+                }
             }
         }
-        Rectangle {   // + Ajouter une tuile
+        // empreinte : là où la tuile va se poser
+        Rectangle {
+            readonly property var g: ctl.drag ? ctl.layoutNow.by[ctl.drag.idx] : ctl.sizing ? ctl.layoutNow.by[ctl.sizing.idx] : null
+            visible: !!g
+            x: g ? g.col * (ctl.cellW + ctl.gap) : 0; y: g ? g.row * (ctl.cellH + ctl.gap) : 0
+            width: g ? g.cs * ctl.cellW + (g.cs - 1) * ctl.gap : 0; height: g ? g.rs * ctl.cellH + (g.rs - 1) * ctl.gap : 0
+            radius: ctl.t.radiusTile
+            color: Qt.rgba(Qt.color(ctl.t.acc).r, Qt.color(ctl.t.acc).g, Qt.color(ctl.t.acc).b, 0.14)
+            border.width: 2; border.color: Qt.rgba(Qt.color(ctl.t.acc).r, Qt.color(ctl.t.acc).g, Qt.color(ctl.t.acc).b, 0.6)
+            Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        }
+
+        Repeater {
+            model: ctl.tileList.length
+            delegate: Tile {
+                id: td
+                required property int index
+                readonly property var e: ctl.tileList[index] || { id: "", idx: -1, cs: 1, rs: 1 }
+                readonly property var g: ctl.layoutNow.by[e.idx] || { col: 0, row: 0, cs: e.cs, rs: e.rs }
+                readonly property bool held: !!ctl.drag && ctl.drag.idx === e.idx
+                cc: ctl
+                tileId: e.id
+                cs: g.cs; rs: g.rs
+                listIndex: e.idx
+                z: held ? 20 : (ctl.sizing && ctl.sizing.idx === e.idx ? 10 : 0)
+                x: held ? ctl.drag.x : g.col * (ctl.cellW + ctl.gap)
+                y: held ? ctl.drag.y : g.row * (ctl.cellH + ctl.gap)
+                width: cs * ctl.cellW + (cs - 1) * ctl.gap
+                height: rs * ctl.cellH + (rs - 1) * ctl.gap
+                scale: held ? 1.03 : 1
+                Behavior on x { enabled: !td.held; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                Behavior on y { enabled: !td.held; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+            }
+        }
+        Rectangle {   // + Ajouter une tuile (sous la dernière rangée)
             visible: ctl.edit
-            x: 0; y: Math.max(0, ctl.packed.rows) * (ctl.cellH + ctl.gap)
+            x: 0; y: Math.max(0, ctl.layoutNow.rows) * (ctl.cellH + ctl.gap)
             width: ctl.cellW; height: ctl.cellH; radius: ctl.t.radiusTile
             color: "transparent"; border.width: 2; border.color: ctl.t.acc
             Icon { anchors.centerIn: parent; name: "plus"; size: 22; color: ctl.t.acc }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ctl.catalogOpen = !ctl.catalogOpen }
         }
     }
+    // glisser une tuile près du haut ou du bas de la grille : la grille défile toute seule
+    property real dragEdge: 0
+    Timer {
+        interval: 16; repeat: true; running: ctl.dragging && ctl.dragEdge !== 0
+        onTriggered: gridArea.contentY = Math.max(0, Math.min(gridArea.contentHeight - gridArea.height, gridArea.contentY + ctl.dragEdge * 9))
+    }
 
-    // glisser-déposer : l'index de la tuile sous le curseur
+    // --------------------------------------------------------------- éditeur : gestes et enregistrement
     property bool dragging: false
-    function tileIndexAt(px, py) {
+    property var undoStack: []
+    // case de la grille sous un point (coordonnées du centre de contrôle)
+    function cellAt(px, py, cs) {
         const gx = px - gridArea.x, gy = py - gridArea.y + gridArea.contentY
-        for (let i = 0; i < visibleTiles.length; i++) {
-            const p = packed.pos[i], v = visibleTiles[i]
-            const x0 = p.col * (cellW + gap), y0 = p.row * (cellH + gap)
-            if (gx >= x0 && gx <= x0 + v.cs * cellW + (v.cs - 1) * gap && gy >= y0 && gy <= y0 + v.rs * cellH + (v.rs - 1) * gap) return v.idx
+        return { col: Math.max(0, Math.min(6 - cs, Math.round(gx / (cellW + gap)))), row: Math.max(0, Math.round(gy / (cellH + gap))) }
+    }
+    function gridPoint(px, py) { return { x: px - gridArea.x, y: py - gridArea.y + gridArea.contentY } }
+    function updateEdge(py) {
+        const ly = py - gridArea.y
+        dragEdge = ly < 30 ? -1 : ly > gridArea.height - 30 ? 1 : 0
+    }
+    // déplacement : début, suivi (la tuile colle à la souris), dépôt
+    function dragStart(idx, px, py, offX, offY) {
+        const g = layoutNow.by[idx]; if (!g) return
+        const p = gridPoint(px, py)
+        drag = { idx: idx, col: g.col, row: g.row, x: p.x - offX, y: p.y - offY, offX: offX, offY: offY }
+        dragging = true
+    }
+    function dragMove(px, py) {
+        if (!drag) return
+        const g = layoutNow.by[drag.idx], p = gridPoint(px, py)
+        const tx = p.x - drag.offX, ty = p.y - drag.offY
+        const c = cellAt(px - drag.offX + (cellW + gap) * 0, py - drag.offY, g.cs)
+        drag = { idx: drag.idx, col: c.col, row: c.row, x: tx, y: ty, offX: drag.offX, offY: drag.offY }
+        updateEdge(py)
+    }
+    function dragEnd(px, py) {
+        if (!drag) return
+        const d = drag
+        const tab = pageTabAt(px, py)
+        dragging = false; dragEdge = 0
+        if (tab && tab !== page) { drag = null; moveToPage(d.idx, tab); return }
+        commit(d.idx, { col: d.col, row: d.row })
+        drag = null
+    }
+    // redimensionnement : poignées droite, bas, coin
+    function sizeStart(idx) { const g = layoutNow.by[idx]; if (!g) return; sizing = { idx: idx, cs: g.cs, rs: g.rs, cs0: g.cs, rs0: g.rs }; dragging = true }
+    function sizeMove(dx, dy, horiz, vert, py) {
+        if (!sizing) return
+        const e = pageList[sizing.idx]
+        const s = Tiles.snap(e.id, horiz ? sizing.cs0 + Math.round(dx / (cellW + gap)) : sizing.cs0, vert ? sizing.rs0 + Math.round(dy / (cellH + gap)) : sizing.rs0)
+        if (s[0] !== sizing.cs || s[1] !== sizing.rs) sizing = { idx: sizing.idx, cs: s[0], rs: s[1], cs0: sizing.cs0, rs0: sizing.rs0 }
+        updateEdge(py)
+    }
+    function sizeEnd() {
+        if (!sizing) return
+        const z = sizing
+        dragging = false; dragEdge = 0
+        commit(z.idx, { cs: z.cs, rs: z.rs })
+        sizing = null
+    }
+    // applique un changement à une tuile, recalcule toute la page (les autres s'écartent) et enregistre
+    // les cases de chacune : la disposition reste exactement celle qu'on voit
+    function commit(idx, change) {
+        const l = pageList.map(x => Object.assign({}, x))
+        if (!l[idx]) return
+        Object.assign(l[idx], change)
+        const vis = l.map((x, i) => Object.assign({ idx: i }, x)).filter(x => Tiles.sizes[x.id] && Tiles.available(x.id, hw))
+        const res = Tiles.place(vis, idx)
+        vis.forEach((v, i) => { l[v.idx].col = res.pos[i].col; l[v.idx].row = res.pos[i].row })
+        if (JSON.stringify(l) === JSON.stringify(pageList)) return
+        pushUndo()
+        setPage(l)
+    }
+    function pushUndo() { undoStack = undoStack.concat([{ page: page, layout: layoutId, list: JSON.stringify(pageList) }]).slice(-30) }
+    function undo() {
+        if (!undoStack.length) return
+        const u = undoStack[undoStack.length - 1]; undoStack = undoStack.slice(0, -1)
+        if (u.layout !== layoutId) return
+        page = u.page
+        setPage(JSON.parse(u.list))
+    }
+    function resizeTile(idx, cs, rs) { const s = Tiles.snap(pageList[idx].id, cs, rs); commit(idx, { cs: s[0], rs: s[1] }) }
+    function removeTile(idx) { pushUndo(); const l = pageList.slice(); l.splice(idx, 1); setPage(l) }
+    // nouvelle tuile : à la case donnée (glissée depuis le catalogue) ou à la première place libre
+    function addTile(id, cell) {
+        const s = Tiles.sizes[id][0]
+        const l = pageList.concat([cell ? { id: id, cs: s[0], rs: s[1], col: cell.col, row: cell.row } : { id: id, cs: s[0], rs: s[1] }])
+        pushUndo()
+        if (!cell) { setPage(l); return }
+        const vis = l.map((x, i) => Object.assign({ idx: i }, x)).filter(x => Tiles.sizes[x.id] && Tiles.available(x.id, hw))
+        const res = Tiles.place(vis, l.length - 1)
+        vis.forEach((v, i) => { l[v.idx].col = res.pos[i].col; l[v.idx].row = res.pos[i].row })
+        setPage(l)
+    }
+    // tuile lâchée sur l'onglet d'une autre page : elle y part, à la première place libre
+    function pageTabAt(px, py) {
+        for (let i = 0; i < pageTabs.count; i++) {
+            const it = pageTabs.itemAt(i); if (!it) continue
+            const p = it.mapFromItem(ctl, px, py)
+            if (p.x >= -4 && p.y >= -4 && p.x <= it.width + 4 && p.y <= it.height + 4) return it.modelData[0]
         }
-        return -1
+        return ""
     }
-    function moveTile(from, to) {
-        if (from === to || to < 0) return
-        const l = pageList.slice(); const it = l.splice(from, 1)[0]; l.splice(to, 0, it); setPage(l)
+    function moveToPage(idx, target) {
+        pushUndo()
+        const set = store.sets[layoutId] || Tiles.defaultPages()
+        const it = pageList[idx]
+        const here = pageList.slice(); here.splice(idx, 1)
+        set[page] = here
+        set[target] = (set[target] || []).concat([{ id: it.id, cs: it.cs, rs: it.rs }])
+        store.sets[layoutId] = set
+        saveData()
+        page = target
     }
-    function resizeTile(idx, cs, rs) {
-        const l = pageList.slice(); const s = Tiles.snap(l[idx].id, cs, rs)
-        if (l[idx].cs === s[0] && l[idx].rs === s[1]) return
-        l[idx] = { id: l[idx].id, cs: s[0], rs: s[1] }; setPage(l)
-    }
-    function removeTile(idx) { const l = pageList.slice(); l.splice(idx, 1); setPage(l) }
-    function addTile(id) { const s = Tiles.sizes[id][0]; setPage(pageList.concat([{ id: id, cs: s[0], rs: s[1] }])) }
     function tileName(id) { return Tiles.names[id] ? Tiles.names[id][fr ? 0 : 1] : id }
     function modeName(m) { return ({ normal: "Normal", jeu: tr("Jeu", "Gaming"), video: tr("Vidéo", "Video"), travail: tr("Travail", "Work"), custom: "Custom" })[m] || m }
     function tileMenu(idx) {
@@ -352,6 +507,30 @@ Item {
         return [{ sec: tileName(x.id) }].concat(extra).concat(Tiles.sizes[x.id].map(s => ({ label: s[0] + " × " + s[1], icon: "resize", checked: x.cs === s[0] && x.rs === s[1], action: () => resizeTile(idx, s[0], s[1]) })))
             .concat([{ sep: true }, { label: tr("Modifier la disposition", "Edit layout"), icon: "edit", action: () => { edit = true } },
                      { label: tr("Retirer la tuile", "Remove tile"), icon: "trash", danger: true, action: () => removeTile(idx) }])
+    }
+
+    // tuile glissée depuis le catalogue : un fantôme suit la souris, lâché sur la grille il s'y pose
+    property var newDrag: null   // { id, x, y }
+    function newDragMove(id, px, py) { newDrag = { id: id, x: px, y: py }; updateEdge(py); dragging = true }
+    function newDragEnd(id, px, py) {
+        newDrag = null; dragging = false; dragEdge = 0
+        const gx = px - gridArea.x, gy = py - gridArea.y
+        if (gx < 0 || gy < 0 || gx > gridArea.width || gy > gridArea.height) return false
+        const s = Tiles.sizes[id][0]
+        addTile(id, cellAt(px - (s[0] * cellW) / 2, py - (s[1] * cellH) / 2, s[0]))
+        return true
+    }
+    Rectangle {
+        visible: !!ctl.newDrag
+        z: 100
+        readonly property var s: ctl.newDrag ? Tiles.sizes[ctl.newDrag.id][0] : [1, 1]
+        width: s[0] * ctl.cellW + (s[0] - 1) * ctl.gap; height: s[1] * ctl.cellH + (s[1] - 1) * ctl.gap
+        x: ctl.newDrag ? ctl.newDrag.x - width / 2 : 0; y: ctl.newDrag ? ctl.newDrag.y - height / 2 : 0
+        radius: ctl.t.radiusTile; color: ctl.t.surf; opacity: 0.92
+        border.width: 2; border.color: ctl.t.acc
+        Row { anchors.centerIn: parent; spacing: 8
+            Icon { name: ctl.newDrag ? (Tiles.icons[ctl.newDrag.id] || "circle") : "circle"; size: 18; color: ctl.t.acc; anchors.verticalCenter: parent.verticalCenter }
+            Label { cc: ctl; bold: true; px: 13; text: ctl.newDrag ? ctl.tileName(ctl.newDrag.id) : ""; anchors.verticalCenter: parent.verticalCenter } }
     }
 
     // --------------------------------------------------------------- surcouches
