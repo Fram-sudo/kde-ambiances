@@ -113,6 +113,15 @@ X-KDE-Shortcuts=Meta+/,Meta+F1
 NoDisplay=true
 D
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-aide.desktop --key _launch "$(printf 'Meta+/\tMeta+F1')"
+cat > "$A/ambiances-mode.desktop" <<D
+[Desktop Entry]
+Type=Application
+Name=Ambiances : mode suivant
+Exec=$B/ambiance-mode next
+X-KDE-Shortcuts=Meta+J
+NoDisplay=true
+D
+kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-mode.desktop --key _launch "Meta+J"
 cat > "$A/ambiances-next.desktop" <<D
 [Desktop Entry]
 Type=Application
