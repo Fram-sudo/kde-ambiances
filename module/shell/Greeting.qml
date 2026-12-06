@@ -1,6 +1,7 @@
 // Accueil à l'ouverture de session : « Bonjour Guillaume » (« Bonsoir » à partir de 18 h) s'écrit
 // lettre par lettre sur la couleur de l'ambiance, pendant que la session se charge derrière (bureau,
-// fond animé, ambiance par défaut). Le voile se lève quand tout est prêt, au moins 2,5 s après la
+// fond animé, ambiance par défaut). Il attend la fin de l'écran de chargement de KDE pour commencer.
+// Le voile se lève quand tout est prêt, au moins 3,5 s après la
 // dernière lettre. Une seule fois par session : pas quand la coque redémarre.
 import QtQuick
 import Quickshell
@@ -60,10 +61,10 @@ PanelWindow {
                         transform: Translate { id: rise; y: 14 }
                         SequentialAnimation {
                             running: true
-                            PauseAnimation { duration: 300 + index * 70 }
+                            PauseAnimation { duration: 350 + index * 95 }
                             ParallelAnimation {
-                                NumberAnimation { target: ch; property: "opacity"; to: 1; duration: 420; easing.type: Easing.OutQuad }
-                                NumberAnimation { target: rise; property: "y"; to: 0; duration: 520; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: ch; property: "opacity"; to: 1; duration: 520; easing.type: Easing.OutQuad }
+                                NumberAnimation { target: rise; property: "y"; to: 0; duration: 650; easing.type: Easing.OutCubic }
                             }
                         }
                     }
@@ -81,11 +82,17 @@ PanelWindow {
     // déroulé : en attente de savoir si c'est une ouverture de session, puis lettres, puis attente
     // que la session soit prête, puis fondu
     property bool running: false
-    readonly property int lettersMs: 300 + w.hello.length * 70 + 520
+    readonly property int lettersMs: 350 + w.hello.length * 95 + 650
+    // l'écran de chargement de KDE passe par-dessus tout : on attend qu'il soit parti pour écrire
+    Process { id: splash; command: ["pgrep", "-u", Quickshell.env("USER") || "", "-x", "ksplashqml"]
+        onExited: (code) => { if (code !== 0) w.begin(); else splashPoll.restart() } }
+    Timer { id: splashPoll; interval: 200; onTriggered: if (Date.now() - w.waitFrom < 15000) splash.running = true; else w.begin() }
+    property real waitFrom: 0
+    function begin() { if (w.running) return; w.running = true; minHold.interval = w.lettersMs + 3500; minHold.restart(); maxHold.restart() }
     Connections {
         target: ShellState
         function onGreetChanged() {
-            if (ShellState.greet === true) { w.t0 = Theme.t; w.running = true; minHold.interval = w.lettersMs + 2500; minHold.restart(); maxHold.restart() }
+            if (ShellState.greet === true) { w.t0 = Theme.t; w.waitFrom = Date.now(); splash.running = true }
             else if (ShellState.greet === false) { w.blocking = false; stage.opacity = 0 }   // coque redémarrée : pas d'accueil
         }
     }
@@ -93,12 +100,12 @@ PanelWindow {
     // prêt = le pont est connecté (bureau KDE en place) et aucune ambiance n'est en train de s'appliquer
     readonly property bool ready: Bridge.connected && ShellState.veil === 0
     Timer { id: minHold; onTriggered: if (w.ready) out.restart() }
-    Timer { id: maxHold; interval: 10000; onTriggered: out.restart() }
+    Timer { id: maxHold; interval: 14000; onTriggered: out.restart() }
     onReadyChanged: if (ready && w.running && !minHold.running) out.restart()
     SequentialAnimation {
         id: out
         ScriptAction { script: { maxHold.stop(); w.blocking = false } }
-        NumberAnimation { target: stage; property: "opacity"; to: 0; duration: 700; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: stage; property: "opacity"; to: 0; duration: 900; easing.type: Easing.InOutQuad }
         ScriptAction { script: w.running = false }
     }
 }

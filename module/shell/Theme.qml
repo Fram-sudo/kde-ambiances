@@ -79,7 +79,9 @@ Singleton {
     // vit dans /run/user (vidé à la déconnexion), donc un redémarrage de la coque ne change rien.
     Process {
         id: bootProc
-        command: ["sh", "-c", 'm="${XDG_RUNTIME_DIR:-/tmp}/ambiances-demarrage"; [ -e "$m" ] && exit 0; touch "$m"; echo "first $(cat "$HOME/.config/ambiances/default" 2>/dev/null)"']
+        // une session = un gestionnaire de session KDE (ksmserver) : son numéro sert de repère, même pour une
+        // reconnexion immédiate. Repère identique = la coque a juste redémarré : pas d'accueil.
+        command: ["sh", "-c", 'p=$(pgrep -u "$USER" -x ksmserver | head -1); [ -n "$p" ] || p=$(pgrep -u "$USER" -x plasmashell | head -1); m="$HOME/.cache/ambiances/session"; mkdir -p "${m%/*}"; [ "$(cat "$m" 2>/dev/null)" = "$p" ] && exit 0; echo "$p" > "$m"; echo "first $(cat "$HOME/.config/ambiances/default" 2>/dev/null)"']
         stdout: StdioCollector { onStreamFinished: {
             const w = text.trim().split(/\s+/)
             if (w[0] !== "first") { ShellState.greet = false; return }

@@ -143,6 +143,41 @@ Singleton {
             st.blocked = { kind: sessionTimer.kind, cmd: sessionTimer.cmd, windows: wins.slice(0, 6) }
             st.veilBusy = false; st.veil = 0
         } }
+    // --- vérification avant d'agir (comme Windows) : ce qui empêcherait la fermeture est listé AVANT,
+    // sans rien fermer. Rien ne bloque : on continue (confirm). Quelque chose bloque : écran « guard ».
+    readonly property string sdCmd: "gdbus call --session --dest org.kde.Shutdown --object-path /Shutdown --method org.kde.Shutdown."
+    property var guard: null      // { kind, items: [{ icon, app, why, win }] }
+    readonly property var unsavedRx: /(^\*|\s\*\s|\*$|\s\*[\s\]—–-]|●|\[modifi|\(modifi|modifié|modified|non enregistr|unsaved)/i
+    function sessionLabel(kind) {
+        return ({ sleep: Config.tr("Veille", "Sleep"), logout: Config.tr("À bientôt", "See you soon"),
+                  restart: Config.tr("Redémarrage", "Restarting"), power: Config.tr("Extinction", "Shutting down") })[kind]
+    }
+    function runSession(kind) {
+        guard = null
+        if (kind === "sleep") { ccOpen = false; Quickshell.execDetached(["sh", "-c", "systemctl suspend -i"]); return }
+        sessionAction(sessionLabel(kind), sdCmd + ({ logout: "logout", restart: "logoutAndReboot", power: "logoutAndShutdown" })[kind], kind)
+    }
+    // vérifie, puis : onClear() si rien ne bloque (la confirmation habituelle), sinon l'écran guard
+    function checkSession(kind, onClear) {
+        guardProc.kind = kind; guardProc.onClear = onClear
+        guardProc.command = [Quickshell.env("HOME") + "/.local/bin/ambiance-helper", "inhib", kind === "sleep" ? "sleep" : "shutdown"]
+        guardProc.running = true
+    }
+    Process {
+        id: guardProc
+        property string kind: ""
+        property var onClear: null
+        stdout: StdioCollector { onStreamFinished: {
+            let inh = []; try { inh = JSON.parse(text) || [] } catch (e) { inh = [] }
+            const k = guardProc.kind
+            const items = (k === "logout" ? [] : inh).map(b => ({ icon: b.app || "system-run", app: b.who, why: b.why || Config.tr("bloque cette action", "is blocking this"), win: "" }))
+            if (k !== "sleep")
+                (Bridge.windows || []).forEach(w => { if (st.unsavedRx.test(w.title || "")) items.push({ icon: w.appId || w.cls, app: w.title.replace(/\s+[—–-]\s+[^—–-]+$/, "") || w.cls, why: Config.tr("travail non enregistré", "unsaved work"), win: w.id }) })
+            if (!items.length) { if (guardProc.onClear) guardProc.onClear(); return }
+            st.ccOpen = false
+            st.guard = { kind: k, items: items }
+        } }
+    }
     function retrySession() { const b = blocked; blocked = null; if (b) sessionAction(veilName, b.cmd, b.kind) }
     function setMode(m) { st.mode = m; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/ambiance-mode", m]) }
 }
