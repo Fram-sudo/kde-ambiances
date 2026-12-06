@@ -72,7 +72,7 @@ function AuroreScene(cv, mk) {
   range(HZ + 10, [[260, 260, 230], [700, 320, 300], [1150, 280, 250], [1430, 200, 150]], '#1d2c46', 'rgba(205,220,240,0.8)', 0.1);
   range(HZ + 14, [[90, 180, 120], [480, 220, 150], [930, 200, 130], [1320, 230, 170]], '#121d33', 'rgba(185,200,225,0.6)', 0.06);
 
-  // ---------------------------------------------------------------- forêt, rive, glace
+  // ---------------------------------------------------------------- rive, glace (sans sapins)
   var fg = P.off(W, H), f = fg[1];
   function spruce(x, cx, cy, h, col, snow) {
     x.fillStyle = col;
@@ -84,7 +84,6 @@ function AuroreScene(cv, mk) {
     }
     x.fillRect(cx - 1.5, cy - 2, 3, 8);
   }
-  for (i = 0; i < 160; i++) spruce(f, R(-10, W + 10), HZ + 22 + R(0, 8), R(18, 46), '#0d1a2c', null);
   f.fillStyle = '#0c1828'; f.fillRect(0, HZ + 20, W, 12);
   var ice = P.off(W, H), ic = ice[1];
   ic.save(); ic.beginPath(); ic.rect(0, HZ + 32, W, SHORE - HZ); ic.clip();
@@ -98,7 +97,6 @@ function AuroreScene(cv, mk) {
   f.beginPath(); f.moveTo(0, H); f.lineTo(0, SHORE + 30); f.bezierCurveTo(300, SHORE - 10, 520, SHORE + 50, 820, SHORE + 40); f.bezierCurveTo(1060, SHORE + 30, 1250, SHORE - 6, W, SHORE + 10); f.lineTo(W, H); f.fill();
   f.fillStyle = lin(f, 0, SHORE, 0, SHORE + 80, [[0, 'rgba(140,255,200,0.12)'], [1, 'rgba(140,255,200,0)']]); f.fillRect(0, SHORE - 10, W, 90);
   for (i = 0; i < 400; i++) { f.fillStyle = 'rgba(255,255,255,' + R(0.05, 0.25).toFixed(2) + ')'; f.fillRect(R(0, W), R(SHORE + 20, H), 1, 1); }
-  [[40, 790, 300], [120, 780, 230], [190, 800, 180], [1250, 790, 220], [1330, 795, 320], [1410, 780, 260]].forEach(function (t) { spruce(f, t[0], t[1], t[2], '#060b16', 'rgba(220,232,250,0.45)'); });
 
   // brume de nuit légère sur les sommets du centre
   var mist = P.soft(34, function (x) {

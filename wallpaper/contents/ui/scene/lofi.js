@@ -157,5 +157,5 @@ function LofiScene(cv, mk) {
     g.restore();
     g.drawImage(room[0], 0, 0, W, H);
   }
-  return { frame: frame, fps: 24 };
+  return { frame: frame, fps: 60 };   // 60 : le métro glisse sans à-coups
 }
