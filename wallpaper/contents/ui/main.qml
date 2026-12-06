@@ -30,7 +30,7 @@ WallpaperItem {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         cache: false
-        sourceSize.width: wp.width; sourceSize.height: wp.height
+        sourceSize.width: wp.width * Screen.devicePixelRatio; sourceSize.height: wp.height * Screen.devicePixelRatio   // net sur les écrans à mise à l'échelle
         source: StandardPaths.writableLocation(StandardPaths.GenericDataLocation) + "/wallpapers/Ambiances/ambiance-" + wp.ambianceId + ".jpg"
     }
 

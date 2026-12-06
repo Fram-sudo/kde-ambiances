@@ -86,5 +86,21 @@ Singleton {
     property color veilText: "white"
     property string veilName: ""
     property string veilFont: ""
+    property bool veilBusy: false     // point qui pulse sous le texte (déconnexion, redémarrage...)
+    // déconnexion, redémarrage, extinction : le voile couvre l'écran tout de suite avec un mot,
+    // puis KDE ferme la session (ça prend une ou deux secondes, le temps de fermer les applis).
+    // Si KDE annule (une appli refuse de fermer), le voile se lève tout seul.
+    function sessionAction(text, cmd) {
+        ccOpen = false
+        const t = Theme.t
+        veilColor = t.bg; veilAcc = t.acc; veilText = t.tx; veilFont = t.fontDisplay; veilName = text
+        veilBusy = true
+        veil = 1
+        sessionTimer.cmd = cmd
+        sessionTimer.restart()
+        sessionSafety.restart()
+    }
+    Timer { id: sessionTimer; property string cmd: ""; interval: 450; onTriggered: Quickshell.execDetached(["sh", "-c", cmd]) }
+    Timer { id: sessionSafety; interval: 20000; onTriggered: { st.veilBusy = false; st.veil = 0 } }
     function setMode(m) { st.mode = m; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/ambiance-mode", m]) }
 }

@@ -37,9 +37,9 @@ function Prelude(cv, mk, seed0) {
     return c;
   }
   // calque plein écran dessiné en coordonnées normales puis flouté (rayon r en pixels d'écran)
-  // (calculé à demi-définition quand le flou est fort : invisible une fois flouté, deux fois plus rapide)
+  // (toujours en pleine définition jusqu'à la 4K : rien de pixelisé)
   function soft(r, draw) {
-    var s = r >= 6 ? dpr * 0.5 : dpr, c = off(W, H, s);
+    var s = r >= 6 && dpr > 2 ? dpr * 0.6 : dpr, c = off(W, H, s);   // pleine définition (réduite seulement au-delà de la 4K)
     draw(c[1]);
     return blurCanvas(c[0], r * s);
   }
