@@ -36,34 +36,66 @@ Item {
         color: Qt.rgba(Qt.color(h.t.acc).r, Qt.color(h.t.acc).g, Qt.color(h.t.acc).b, 0.16 + 0.14 * h.beat)
     }
 
+    // couleur des barres : bien lisible sur la scène de l'ambiance. Accent sur les scènes claires ;
+    // sur les scènes sombres (ou la nuit de Chocolat) une teinte claire de l'accent.
+    readonly property color barColor: {
+        const a = Qt.color(h.t.acc)
+        if (h.t.clockMu) return h.t.clockMu
+        if (h.t.light) return a
+        return Qt.rgba(a.r + (1 - a.r) * 0.3, a.g + (1 - a.g) * 0.3, a.b + (1 - a.b) * 0.3, 1)
+    }
+
+    // une seule horloge pour toutes les barres, calée sur l'affichage de l'écran : chaque barre glisse
+    // vers sa valeur à chaque image (montée rapide, descente plus douce). Rien ne saute, quel que
+    // soit le rythme d'arrivée des niveaux du son.
+    FrameAnimation { id: frames; running: h.visible && h.opacity > 0 }
+
     Item {
         id: bars
         property int tick: 0
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-        height: 130 * h.k
-        opacity: 0.42   // au-dessus des fonds animés : il doit se voir sur toutes les scènes
+        height: 140 * h.k
         Row {
             anchors.fill: parent
             anchors.leftMargin: 6; anchors.rightMargin: 6
             spacing: 6
             Repeater {
                 model: 48
-                delegate: Rectangle {
+                delegate: Item {
+                    id: bar
                     required property int index
                     readonly property real shape: 0.35 + 0.65 * Math.sin(Math.PI * (index + 0.5) / 48)
-                    readonly property real v: h.live ? (audio.levels[index] || 0) : ((bars.tick, Math.random()) * shape)
+                    readonly property real target: h.live ? Math.min(1, audio.levels[index] || 0) : (bars.tick, Math.random()) * shape * 0.8
+                    property real cur: 0
+                    Connections {
+                        target: frames
+                        function onTriggered() {
+                            const dt = Math.min(0.05, frames.frameTime)
+                            const rate = bar.target > bar.cur ? (h.live ? 28 : 6) : (h.live ? 9 : 4)
+                            bar.cur += (bar.target - bar.cur) * (1 - Math.exp(-rate * dt))
+                        }
+                    }
+                    readonly property real hgt: bar.cur * 128 * h.k
                     anchors.bottom: parent.bottom
                     width: (bars.width - 12 - 47 * 6) / 48
-                    radius: 6
-                    color: h.t.acc
-                    // rien du tout quand c'est silencieux (plus de petits traits qui traînent en bas de l'écran)
-                    height: v < 0.02 ? 0 : v * 125 * h.k
-                    visible: height > 1
-                    Behavior on height { NumberAnimation { duration: h.live ? 70 : 500; easing.type: Easing.OutQuad } }
-                    // fondu vers le haut, comme le masque de la maquette
-                    gradient: Gradient {
-                        GradientStop { position: 0; color: Qt.rgba(Qt.color(h.t.acc).r, Qt.color(h.t.acc).g, Qt.color(h.t.acc).b, 0.25) }
-                        GradientStop { position: 0.7; color: h.t.acc }
+                    height: bars.height
+                    // ombre douce : détache la barre de n'importe quel fond
+                    Rectangle {
+                        anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
+                        width: parent.width + 4; height: bar.hgt + 4
+                        radius: width / 2
+                        color: h.t.light && !h.t.clockMu ? "#ffffff" : "#000000"
+                        opacity: Math.min(0.28, bar.cur * 2) * 0.6
+                    }
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        width: parent.width; height: bar.hgt
+                        radius: Math.min(width / 2, height / 2)
+                        opacity: Math.min(1, bar.cur * 12) * 0.85
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: Qt.rgba(h.barColor.r, h.barColor.g, h.barColor.b, 0.35) }
+                            GradientStop { position: 0.6; color: h.barColor }
+                        }
                     }
                 }
             }
