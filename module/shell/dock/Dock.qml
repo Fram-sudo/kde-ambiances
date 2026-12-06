@@ -68,6 +68,9 @@ PanelWindow {
         return DesktopEntries.byId(id) || DesktopEntries.heuristicLookup(id) || null
     }
     readonly property var items: {
+        // dépend de la liste des applis : si la coque démarre avant que KDE ait tout indexé,
+        // le dock se remplit dès que la liste arrive (avant, il restait vide)
+        const apps = DesktopEntries.applications ? DesktopEntries.applications.values : []
         const out = []
         const seen = {}
         for (const id of Config.launchers) {

@@ -10,7 +10,7 @@ StartLimitIntervalSec=0
 [Service]
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
 Environment=QT_QPA_PLATFORMTHEME=kde
-ExecStart=/usr/bin/qs -p %h/.local/share/ambiances/shell
+ExecStart=%h/.local/bin/ambiances-shell-start
 Restart=on-failure
 RestartSec=2
 

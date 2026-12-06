@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Lance la coque. Elle démarre avec le bureau Plasma, parfois avant que KDE ait publié tout son
+# environnement (dossiers des applis, Flatpak compris) : on l'attend quelques secondes au plus.
+for _ in $(seq 40); do
+  envs=$(systemctl --user show-environment 2>/dev/null)
+  grep -q '^WAYLAND_DISPLAY=' <<<"$envs" && grep -q '^XDG_DATA_DIRS=' <<<"$envs" && break
+  sleep 0.2
+done
+while IFS= read -r line; do
+  case "$line" in WAYLAND_DISPLAY=*|XDG_DATA_DIRS=*|XDG_CURRENT_DESKTOP=*|XCURSOR_*=*) export "$line" ;; esac
+done <<<"$(systemctl --user show-environment 2>/dev/null)"
+exec /usr/bin/qs -p "$HOME/.local/share/ambiances/shell"
