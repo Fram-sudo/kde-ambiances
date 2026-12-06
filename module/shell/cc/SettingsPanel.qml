@@ -12,7 +12,7 @@ Rectangle {
     radius: cc.t.radius
     color: Qt.tint(cc.t.bg, Qt.rgba(Qt.color(cc.t.surf).r, Qt.color(cc.t.surf).g, Qt.color(cc.t.surf).b, 0.6))
     z: 30
-    MouseArea { anchors.fill: parent }
+    MouseArea { anchors.fill: parent; hoverEnabled: true }   // prend aussi le survol : aucune infobulle venue de dessous
     readonly property string home: StandardPaths.writableLocation(StandardPaths.HomeLocation).toString().replace("file://", "")
     property int avatarRev: 0
 
@@ -105,11 +105,16 @@ Rectangle {
                 Row2 {
                     title: st.cc.tr("Ambiance par défaut", "Default ambiance")
                     hint: st.cc.tr("Remise à chaque ouverture de session, même si tu en as changé entre-temps", "Restored at every login, even if you switched in between")
-                    Flow {
-                        width: 560; spacing: 4; layoutDirection: Qt.RightToLeft
-                        Repeater { model: Amb.list.slice().reverse()
-                            delegate: Chip { required property var modelData; cc: st.cc; h: 26; text: modelData.name; active: st.defaultAmb === modelData.id
-                                onClicked: { st.defaultAmb = modelData.id; st.cc.sh('ambiance default ' + modelData.id) } } }
+                    Column {   // deux lignes de 6, alignées à droite, dans l'ordre de lecture
+                        width: 560; spacing: 4
+                        Repeater { model: [Amb.list.slice(0, 6), Amb.list.slice(6)]
+                            delegate: Row {
+                                required property var modelData
+                                anchors.right: parent.right; spacing: 4
+                                Repeater { model: parent.modelData
+                                    delegate: Chip { required property var modelData; cc: st.cc; h: 26; text: modelData.name; active: st.defaultAmb === modelData.id
+                                        onClicked: { st.defaultAmb = modelData.id; st.cc.sh('ambiance default ' + modelData.id) } } }
+                            } }
                     }
                 }
                 Row2 {
@@ -236,7 +241,7 @@ Rectangle {
 
             // ---------------------------------------------------------- Dispositions
             Column {
-                visible: !!st.query || st.cc.settingsTab === "lays"
+                visible: st.query ? st.tabHit("disposition dispositions layout layouts mode") : st.cc.settingsTab === "lays"
                 width: parent.width; spacing: 8
                 Label { cc: st.cc; muted: true; px: 12; width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3
                     text: st.cc.tr("Crée autant de dispositions que tu veux. Sans disposition, le sélecteur disparaît. Lie une disposition à un mode pour qu'elle s'applique toute seule.", "Create as many layouts as you like. With none, the selector disappears. Link a layout to a mode so it applies by itself.") }
@@ -276,10 +281,10 @@ Rectangle {
 
             // ---------------------------------------------------------- Raccourcis
             Column {
-                visible: !!st.query || st.cc.settingsTab === "keys"
+                visible: st.query ? st.tabHit("raccourci raccourcis clavier touche shortcut shortcuts keyboard meta") : st.cc.settingsTab === "keys"
                 width: parent.width; spacing: 8
                 Repeater {
-                    model: [["Ouvrir ou fermer le centre de contrôle", "Open or close the control centre", "Meta + C"], ["Recherche rapide (KRunner)", "Quick search (KRunner)", "Meta + Espace"], ["Verrouiller l'écran", "Lock the screen", "Meta + L"], ["Mode suivant", "Next mode", "Meta + J"], ["Ambiance suivante", "Next ambiance", "Meta + Maj + A"]]
+                    model: [["Ouvrir ou fermer le centre de contrôle", "Open or close the control centre", "Meta + C"], ["Lanceur et recherche", "Launcher and search", "Meta"], ["Presse-papiers", "Clipboard", "Meta + V"], ["Aide-mémoire des raccourcis", "Shortcut cheat sheet", "Meta + /"], ["Verrouiller l'écran", "Lock the screen", "Meta + L"], ["Mode suivant", "Next mode", "Meta + J"], ["Ambiance suivante", "Next ambiance", "Meta + Maj + A"]]
                     delegate: Row2 {
                         required property var modelData
                         title: st.cc.fr ? modelData[0] : modelData[1]
@@ -302,7 +307,7 @@ Rectangle {
 
             // ---------------------------------------------------------- Modes
             Column {
-                visible: !!st.query || st.cc.settingsTab === "modes"
+                visible: st.query ? st.tabHit("mode modes jeu vidéo video travail custom déranger dock veille nuit discord game work") : st.cc.settingsTab === "modes"
                 width: parent.width; spacing: 10
                 property string view: "jeu"
                 id: modesCol
@@ -337,7 +342,7 @@ Rectangle {
 
             // ---------------------------------------------------------- Détection
             Column {
-                visible: !!st.query || st.cc.settingsTab === "hw"
+                visible: st.query ? st.tabHit("détection detection matériel materiel écran ecran écrans manette appli applis hardware screen gamepad") : st.cc.settingsTab === "hw"
                 width: parent.width; spacing: 10
                 Item {
                     width: parent.width; height: 36
@@ -374,6 +379,8 @@ Rectangle {
     // ------------------------------------------------------------------ logique
     property string defaultAmb: ""
     property string query: ""
+    // mots qui font apparaître un onglet entier pendant une recherche (ses réglages ne sont pas des lignes simples)
+    function tabHit(words) { const q = query.toLowerCase(); return words.split(" ").some(w => w.indexOf(q) === 0 || q.indexOf(w) === 0) }
     onVisibleChanged: if (!visible) q.text = ""
     // --- météo : on cherche, on montre les villes trouvées, on garde celle choisie avec ses coordonnées
     property var cityResults: []

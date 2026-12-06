@@ -21,7 +21,8 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             Label { cc: r.cc; display: true; bold: true; px: 17; text: (r.cc.hw.user || {}).firstName || (r.cc.hw.user || {}).login || ""; width: r.width - 70 }
             Label { cc: r.cc; muted: true; px: 11; width: r.width - 70
-                text: r.cc.tr("Allumé depuis ", "Up for ") + Math.floor(r.uptime / 3600) + " h " + String(Math.floor(r.uptime / 60) % 60).padStart(2, "0") + " min" }
+                text: { const u = r.uptime, d = Math.floor(u / 86400), h = Math.floor(u / 3600) % 24, m = Math.floor(u / 60) % 60
+                        return r.cc.tr("Allumé depuis ", "Up for ") + (d ? d + r.cc.tr(" j ", " d ") : "") + h + " h " + String(m).padStart(2, "0") + " min" } }
         }
     }
 }

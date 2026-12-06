@@ -27,11 +27,12 @@ PanelWindow {
             ["Meta + /  ou  Meta + F1", Config.tr("Cet aide-mémoire", "This cheat sheet")]]],
         [Config.tr("Ambiances", "Ambiances"), [
             ["Meta + Maj + A", Config.tr("Ambiance suivante", "Next ambiance")],
+            ["Meta + J", Config.tr("Mode suivant (Jeu, Vidéo…)", "Next mode (Game, Video…)")],
             ["Meta + L", Config.tr("Verrouiller", "Lock")]]],
         [Config.tr("Bureaux", "Desktops"), [
             ["Meta + Ctrl + ← / →", Config.tr("Bureau précédent / suivant", "Previous / next desktop")],
             ["Meta + Ctrl + 1 … 4", Config.tr("Aller au bureau", "Go to desktop")],
-            [Config.tr("Molette sur la pilule de gauche", "Wheel on the left pill"), Config.tr("Changer de bureau", "Switch desktop")]]],
+            [Config.tr("Molette sur la pastille de gauche", "Scroll on the left pill"), Config.tr("Changer de bureau", "Switch desktop")]]],
         [Config.tr("Captures", "Captures"), [
             [Config.tr("Impr. écran", "Print"), "Spectacle"],
             ["Meta + Maj + S", Config.tr("Une zone", "A region")],

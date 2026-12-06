@@ -1,113 +1,214 @@
-# Ambiances v3
+# Ambiances
 
-Thème KDE Plasma 6 pour CachyOS : 12 ambiances (Sakura, Forêt, Néon, Encre, Lo-fi, Golden hour, Course de rue, Abysses, Aurore, Kiku, Hanabi, Chocolat), chacune avec son fond d'écran animé.
+**Français** · [English](README.en.md)
 
-Tout s'installe dans ton dossier personnel. Seul le module (partie B) installe quelques paquets avec sudo.
+Un thème complet pour KDE Plasma 6 : 12 ambiances, chacune avec son fond d'écran animé, ses couleurs, ses polices et son curseur. Une barre du haut en pastilles, un dock, un centre de contrôle à tuiles, un lanceur et un presse-papiers. Tout change d'un coup quand tu passes d'une ambiance à l'autre.
 
-## Ce que contient le dépôt
+![Tour des 12 ambiances](docs/media/tour-des-ambiances.webp)
 
-| Partie | Contenu | Installer | Retirer |
-|---|---|---|---|
-| A. Base | couleurs, style Plasma, curseurs, thèmes globaux, écran de démarrage, fond animé, polices, verrouillage, images de connexion | `./installer.sh` | `./desinstaller.sh` |
-| B. Module | dock du bas, 3 pastilles du haut, centre de contrôle | `./module-installer.sh` | `./module-retirer.sh` |
+[Vidéo en HD](docs/media/tour-des-ambiances.mp4)
 
-Changer d'ambiance : `./appliquer.sh sakura` (ou foret, neon, encre, lofi, golden, course, abysses, aurore, kiku, hanabi, chocolat).
+> Les vidéos de cette page sont générées à partir du vrai code du thème. Les chiffres et les fichiers qu'on y voit sont des exemples.
 
-## Test pas à pas
+## Installer
 
-Ouvre Konsole et tape `bash` avant les commandes.
-
-> **Pourquoi `bash` ?** Le terminal de CachyOS utilise **fish** par défaut. C'est un shell avec sa propre syntaxe : certaines commandes écrites pour bash, celui de presque tous les tutos Linux, n'y marchent pas ou se comportent autrement (variables, boucles, `<<`, `VAR=x commande`). Taper `bash` ouvre bash dans la même fenêtre, et toutes les commandes de ce guide marchent telles quelles. `exit` te ramène à fish. Les scripts `.sh` du dépôt, eux, se lancent toujours avec bash, quel que soit ton shell.
-
-### 0. Filet de sécurité
+Il faut une distribution basée sur Arch (CachyOS, EndeavourOS, Manjaro…) avec **KDE Plasma 6 en session Wayland**. Ouvre un terminal et colle :
 
 ```
-sudo snapper -c root create -d "avant test ambiances" --userdata important=yes
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Fram-sudo/kde-ambiances/main/install.sh)"
 ```
 
-Ce snapshot photographie le système (`/`). Si une installation de paquets casse le démarrage, tu reviens dessus depuis le menu Limine. Il **ne couvre pas ton dossier personnel** (`/home`), où vit le thème : pour le thème, ce sont les scripts de retrait qui servent.
+Le script vérifie ta configuration avant de toucher à quoi que ce soit. Il demande ton mot de passe une fois, pour installer quelques paquets (Quickshell, cava, cliphist…). Le reste s'installe dans ton dossier personnel. Quand il a fini, déconnecte-toi puis reconnecte-toi.
 
-### 1. Récupérer le dépôt
+Sur CachyOS, le terminal utilise fish : la commande ci-dessus marche telle quelle.
 
-```
-cd ~ && git clone -b v3 https://github.com/Fram-sudo/kde-ambiances.git ambiances-v3
-cd ~/ambiances-v3
-```
-Plus tard, pour récupérer une mise à jour : `cd ~/ambiances-v3 && git pull`, puis relance l'installeur concerné.
+| Pour | Commande |
+|---|---|
+| Mettre à jour | `ambiance update` |
+| Tout retirer | `ambiance uninstall` (Breeze et ta barre des tâches d'avant reviennent) |
+| Voir la version | `ambiance version` |
 
-### 2. Base (partie A)
+## Les 12 ambiances
 
-```
-./installer.sh
-./appliquer.sh sakura
-```
-À vérifier :
-- [ ] le fond d'écran animé s'affiche avec l'heure (il faut `qt6-webengine`, installé par le module ; sans lui, l'image fixe de la scène reste affichée)
-- [ ] Réglages du centre > Fond d'écran : Animé, Économe ou Fixe ; l'animation se met en pause en plein écran, en jeu et écran verrouillé
-- [ ] Dolphin et les Paramètres système ont les couleurs Sakura
-- [ ] `./appliquer.sh neon` puis `./appliquer.sh encre` changent bien tout
-- [ ] Meta+L verrouille : fond de l'ambiance, le mot de passe marche
-- [ ] après déconnexion/reconnexion : écran de démarrage de l'ambiance, bon curseur
+| | | |
+|---|---|---|
+| ![Sakura](docs/media/fonds/sakura.jpg) **Sakura** | ![Forêt](docs/media/fonds/foret.jpg) **Forêt** | ![Néon](docs/media/fonds/neon.jpg) **Néon** |
+| ![Encre](docs/media/fonds/encre.jpg) **Encre** | ![Lo-fi](docs/media/fonds/lofi.jpg) **Lo-fi** | ![Golden hour](docs/media/fonds/golden.jpg) **Golden hour** |
+| ![Course de rue](docs/media/fonds/course.jpg) **Course de rue** | ![Abysses](docs/media/fonds/abysses.jpg) **Abysses** | ![Aurore](docs/media/fonds/aurore.jpg) **Aurore** |
+| ![Kiku](docs/media/fonds/kiku.jpg) **Kiku** | ![Hanabi](docs/media/fonds/hanabi.jpg) **Hanabi** | ![Chocolat](docs/media/fonds/chocolat.jpg) **Chocolat** |
 
-Écran de connexion : rien à faire, le module le règle pour qu'il suive l'ambiance. Ne change pas son fond dans les Paramètres, sinon il resterait figé.
+Chaque ambiance change en même temps : couleurs de KDE et des applis, fond d'écran animé avec sa grande horloge, polices, curseur (avec son curseur d'attente), écran de chargement, écran de verrouillage et écran de connexion. Sakura, Encre, Golden hour, Kiku et Chocolat ont aussi une version sombre, avec le même fond d'écran.
 
-**Valide la base avant de passer au module.**
+Les fonds d'écran sont dessinés en direct, à 60 images par seconde. Chacun a sa vidéo : [Sakura](docs/media/fonds/sakura.mp4) · [Forêt](docs/media/fonds/foret.mp4) · [Néon](docs/media/fonds/neon.mp4) · [Encre](docs/media/fonds/encre.mp4) · [Lo-fi](docs/media/fonds/lofi.mp4) · [Golden hour](docs/media/fonds/golden.mp4) · [Course de rue](docs/media/fonds/course.mp4) · [Abysses](docs/media/fonds/abysses.mp4) · [Aurore](docs/media/fonds/aurore.mp4) · [Kiku](docs/media/fonds/kiku.mp4) · [Hanabi](docs/media/fonds/hanabi.mp4) · [Chocolat](docs/media/fonds/chocolat.mp4)
 
-### 3. Module (partie B)
+## Ce que ça donne
 
-```
-./module-installer.sh
-```
-Puis déconnecte-toi et reconnecte-toi.
+### L'accueil
 
-À vérifier :
-- [ ] la barre des tâches Plasma a disparu ; les 3 pastilles sont rangées en haut
-- [ ] souris un quart de seconde sur le bord du haut : seule la pastille au-dessus descend
-- [ ] clic gauche sur Wi-Fi, son, musique, cloche : petit panneau ; clic droit : réglages KDE ; molette sur le son : volume par 5
-- [ ] l'écran (pastille de droite) écarte les fenêtres, un re-clic les remet ; pastilles et dock restent là
-- [ ] le dock se cache en bas et revient quand le curseur reste sur le bord
-- [ ] les icônes grossissent sous le curseur, Firefox se lance depuis le dock
-- [ ] Meta+C ouvre le centre de contrôle, Échap le ferme
-- [ ] Meta+V : historique du presse-papiers
-- [ ] une clé USB branchée propose Ouvrir / Éjecter
-- [ ] changer d'ambiance depuis le centre de contrôle change tout
-- [ ] Meta seul (ou Meta+Espace, Meta+A, le bouton de la pastille de gauche) ouvre le lanceur : épinglés, plus utilisés, tous ; taper cherche ; 12*7 donne 84 ; « Chercher partout » passe à KRunner
-- [ ] pastille de gauche : clic sur un numéro = changer de bureau, « + » = nouveau bureau, clic droit = renommer / supprimer, molette = bureau suivant ; au clavier Meta+Ctrl+← → ou Meta+Ctrl+1..4
-- [ ] capture depuis le centre (ou Impr, Meta+Maj+S) : le centre n'apparaît pas sur l'image
-- [ ] Sakura, Encre, Golden hour, Kiku, Chocolat : le bouton lune/soleil du centre passe en version sombre, même fond d'écran
-- [ ] vidéo plein écran : rien ne gêne, le bord du haut ou du bas fait quand même descendre pastilles et dock
-- [ ] en jeu plein écran, rien ne descend ; Meta+C, Meta+V, Alt+Tab marchent ; Échap ferme d'abord le centre s'il est ouvert
-- [ ] horloges du monde (page Agenda) : heures différentes ; clic droit > Choisir les villes
-- [ ] le curseur change avec l'ambiance
+![Accueil](docs/media/accueil.webp)
 
-## Revenir en arrière
+[Vidéo en HD](docs/media/accueil.mp4)
+
+À l'ouverture de session, « Bonjour » (ou « Bonsoir » après 18 h) s'écrit lettre par lettre avec ton prénom, pendant que KDE charge. Le prénom vient de ton compte, personne n'a rien à régler. Ensuite le bureau apparaît en fondu, sur ton ambiance par défaut.
+
+### Le bureau : pastilles et dock
+
+![Bureau](docs/media/bureau.webp)
+
+[Vidéo en HD](docs/media/bureau.mp4)
+
+La barre des tâches de Plasma laisse la place à trois pastilles en haut et à un dock en bas. Tout reste caché tant que tu n'en as pas besoin :
+
+- **En haut**, garde la souris un instant sur le bord : seule la pastille au-dessus descend.
+  - À gauche : les bureaux virtuels. Un clic change de bureau, « + » en ajoute un, la molette passe au suivant, le clic droit renomme ou supprime.
+  - Au centre : l'heure et le mode en cours. Un clic ouvre le centre de contrôle, le clic droit ouvre l'agenda.
+  - À droite : musique, réseau, son, écran, notifications et applis de fond. Clic gauche pour un petit panneau, clic droit pour les réglages de KDE, molette sur le son pour le volume.
+- **En bas**, le dock remonte quand la souris reste sur le bord. Les icônes grossissent sous le curseur. Un point sous une appli veut dire qu'elle est ouverte. Clic droit pour épingler ou retirer.
+
+En jeu plein écran, rien ne descend tout seul.
+
+### Le centre de contrôle (Meta+C)
+
+Cinq pages de tuiles :
+
+| Page | Tuiles par défaut |
+|---|---|
+| Accueil | profil, alimentation, mode d'énergie, raccourcis rapides (Wi-Fi, Bluetooth, nuit, ne pas déranger, micro, VPN, minuteur, téléphone), volume et luminosité, lecteur de musique, modes, météo, batteries des appareils, Pomodoro |
+| Agenda | notifications, calendrier, prochains événements, tâches, horloges du monde |
+| Audio | mixeur par appli, sortie son, micro |
+| Système | jauges CPU, GPU, RAM, VRAM, graphiques, températures, ventilateurs, disques, processus, mises à jour, noyau, latence |
+| Applis | Steam, OBS, GameMode, Discord, Firefox, captures d'écran |
+
+Les **modes** (Normal, Jeu, Vidéo, Travail, Custom) règlent plusieurs choses d'un coup : ne pas déranger, dock caché, profil Performances, pas de mise en veille, lumière de nuit, Discord en silencieux… La roue dentée à côté permet de choisir ce que fait chacun. Tu peux garder plusieurs **dispositions** et passer de l'une à l'autre en un clic.
+
+Les jauges affichent l'utilisation réelle en %, avec la température dessous. Les tailles sont en unités binaires (Gio), comme dans Dolphin et le Moniteur système de KDE.
+
+### Changer d'ambiance
+
+![Changer d'ambiance](docs/media/ambiance.webp)
+
+[Vidéo en HD](docs/media/ambiance.mp4)
+
+Les pastilles de couleur en haut du centre de contrôle changent d'ambiance. Un voile couvre l'écran, tout change dessous, puis le voile se lève. Le bouton soleil/lune passe à la version sombre quand elle existe. Au clavier : Meta+Maj+A pour l'ambiance suivante.
+
+L'**ambiance par défaut** (Réglages > Général) revient à chaque ouverture de session, même si tu en as changé entre-temps.
+
+### L'éditeur de tuiles
+
+![Éditeur](docs/media/editeur.webp)
+
+[Vidéo en HD](docs/media/editeur.mp4)
+
+Le crayon passe en mode édition. Là seulement, tu peux déplacer une tuile en la tirant (les autres s'écartent), la redimensionner librement par son coin, la retirer avec la croix, ou en ajouter depuis le catalogue. Ctrl+Z annule. Si tu retires une tuile par erreur, un bandeau « Annuler » apparaît quelques secondes. Pareil pour une tâche supprimée ou une note vidée d'un coup.
+
+### Les réglages
+
+![Réglages](docs/media/reglages.webp)
+
+[Vidéo en HD](docs/media/reglages.mp4)
+
+La roue dentée ouvre les réglages. La barre de recherche trouve un réglage par son nom. Quelques-uns :
+
+- **Photo de profil**, utilisée aussi par l'écran de verrouillage et la session KDE.
+- **Ambiance par défaut** au démarrage.
+- **Fond d'écran** : Animé (60 images/s), Économe (30 images/s, moins de calcul), Fixe (une image).
+- **Animations** : Normales ou Réduites (quasi instantanées).
+- **Police du système** : celle de l'ambiance, ou une autre comme Inter.
+- **Heure du bureau** : un autre fuseau que celui de l'ordinateur, avec la ville affichée.
+- **Ville de la météo**, format 24 h ou AM/PM, langue, intensité de la couleur d'accent.
+- **Raccourcis** et **Détection** du matériel (écrans, manettes, applis installées).
+
+### Le lanceur (Meta)
+
+![Lanceur](docs/media/lanceur.webp)
+
+[Vidéo en HD](docs/media/lanceur.mp4)
+
+Meta seul (ou Meta+Espace, ou Alt+Espace) ouvre le lanceur. En haut, les applis épinglées et les plus utilisées. Taper cherche dans les applis, et un calcul comme `12*7` donne le résultat, copié avec Entrée. « Chercher partout » passe à la recherche de KDE (fichiers, réglages…).
+
+### Le presse-papiers (Meta+V)
+
+![Presse-papiers](docs/media/presse-papiers.webp)
+
+[Vidéo en HD](docs/media/presse-papiers.mp4)
+
+L'historique de ce que tu as copié, textes et images avec leur vignette. Les flèches et Entrée pour recoller, Suppr pour retirer une entrée, la recherche pour filtrer. « Tout effacer » vide l'historique : un premier clic arme le bouton, le deuxième confirme.
+
+### Une sortie de session qui prévient
+
+![Fermeture](docs/media/fermeture.webp)
+
+[Vidéo en HD](docs/media/fermeture.mp4)
+
+Avant d'éteindre, de redémarrer ou de fermer la session, le thème vérifie si quelque chose bloque : une mise à jour en cours, un document pas enregistré. Si oui, il te le dit avant de couper, avec de quoi aller sur la fenêtre concernée. Sinon, le voile de l'ambiance descend et c'est parti.
+
+### L'aide-mémoire (Meta+/)
+
+![Aide-mémoire](docs/media/aide.webp)
+
+[Vidéo en HD](docs/media/aide.mp4)
+
+Tous les raccourcis sur un seul écran. Sur un clavier AZERTY, Meta+F1 fait la même chose.
+
+## Léger sur les ressources
+
+- Le fond animé se met **en pause tout seul** quand des fenêtres agrandies couvrent tous les écrans, en plein écran, en jeu et écran verrouillé. Après une minute de pause, il libère même sa mémoire.
+- Sur un portable **sur batterie**, il passe en Économe, et revient en Animé sur secteur.
+- Les barres du son ne tournent que quand du son joue.
+- `ambiance diag` montre ce que consomme chaque morceau du thème (CPU et RAM).
+
+## Raccourcis
+
+| Raccourci | Action |
+|---|---|
+| Meta | Lanceur et recherche (aussi Meta+Espace, Alt+Espace) |
+| Meta+C | Centre de contrôle |
+| Meta+V | Presse-papiers |
+| Meta+/ ou Meta+F1 | Aide-mémoire des raccourcis |
+| Meta+Maj+A | Ambiance suivante |
+| Meta+J | Mode suivant (Normal, Jeu, Vidéo…) |
+| Meta+L | Verrouiller |
+| Meta+Ctrl+← / → | Bureau précédent / suivant |
+| Meta+Ctrl+1 … 4 | Aller au bureau 1 à 4 |
+| Impr. écran | Spectacle |
+| Meta+Maj+S | Capture d'une zone |
+| Meta+Impr. écran | Capture de la fenêtre |
+| Maj+Impr. écran | Capture de tout l'écran |
+| Meta+Maj+R | Enregistrement vidéo |
+| Échap | Ferme ce qui est ouvert |
+| Ctrl+Z | Annule dans l'éditeur de tuiles |
+
+## La commande `ambiance`
+
+| Commande | Effet |
+|---|---|
+| `ambiance set lofi` | Change d'ambiance (sakura, foret, neon, encre, lofi, golden, course, abysses, aurore, kiku, hanabi, chocolat) |
+| `ambiance next` | Ambiance suivante |
+| `ambiance default chocolat` | Ambiance au démarrage |
+| `ambiance police Inter` | Police du système (`ambiance police` seul : celle de l'ambiance) |
+| `ambiance diag` | CPU et RAM de chaque morceau du thème |
+| `ambiance update` | Mise à jour |
+| `ambiance uninstall` | Tout retirer |
+
+## En cas de souci
 
 | Problème | Solution |
 |---|---|
-| Le module ne te plaît pas ou bugue | `cd ~/ambiances-v3 && ./module-retirer.sh` : ta barre des tâches revient |
-| La base ne te plaît pas | `./desinstaller.sh` : retour à Breeze sombre |
-| Bureau vide, plus de barre ni de dock | Alt+F2 ouvre la recherche KDE, tape `konsole`, puis `~/ambiances-v3/module-retirer.sh` |
-| Écran verrouillé qui n'accepte pas le mot de passe | Ctrl+Alt+F3, connecte-toi en texte, `loginctl unlock-sessions`, puis Ctrl+Alt+F1 (ou F2) |
-| Session graphique cassée | Ctrl+Alt+F3, connecte-toi, `bash ~/ambiances-v3/module-retirer.sh; bash ~/ambiances-v3/desinstaller.sh; sudo reboot` |
-| Système qui ne démarre plus | menu Limine au démarrage > Snapshots > "avant test ambiances", puis Btrfs Assistant > Restore |
+| Le thème ne te plaît pas | `ambiance uninstall`, puis déconnexion |
+| Bureau vide, plus de barre ni de dock | Alt+F2 ouvre la recherche de KDE, tape `konsole`, puis `ambiance uninstall` |
+| Écran verrouillé qui refuse le mot de passe | Ctrl+Alt+F3, connecte-toi en texte, `loginctl unlock-sessions`, puis Ctrl+Alt+F1 (ou F2) |
+| Session graphique cassée | Ctrl+Alt+F3, connecte-toi, `ambiance uninstall`, puis `sudo reboot` |
 
-Pour les problèmes, envoie une photo et la sortie de :
+Pour signaler un problème, ouvre une issue avec la sortie de :
+
 ```
+ambiance version
 systemctl --user status ambiances-shell ambiances-bridge --no-pager | tail -20
 journalctl --user -u ambiances-shell -n 30 --no-pager
 ```
 
-## Gérer les snapshots
+## Crédits
 
-| Action | Commande |
-|---|---|
-| Voir la liste | `sudo snapper list` |
-| Créer un snapshot à garder | `sudo snapper -c root create -d "description" --userdata important=yes` |
-| Supprimer un snapshot | `sudo snapper delete 12` (son numéro dans la liste) |
-| Supprimer plusieurs | `sudo snapper delete 12-15` |
-| En interface graphique | appli **Btrfs Assistant**, onglet Snapper |
+Créé par **Framana** ([Fram-sudo](https://github.com/Fram-sudo)). Code sous licence MIT.
 
-- **Les tiens** (créés à la main) ne sont jamais effacés automatiquement. Garde-en peu : "système propre" (le 7), "logiciels et jeux installés", et "avant test ambiances" le temps des tests. Supprime ce dernier une fois le thème validé.
-- **Les automatiques** de snap-pac (une paire avant/après chaque `pacman`, colonne Nettoyer = number) sont effacés tout seuls quand il y en a trop. Rien à faire.
-- **Revenir à un snapshot** : redémarre, menu Limine > Snapshots > choisis-le. Le PC démarre dessus pour que tu vérifies. Si c'est le bon, Btrfs Assistant > Snapper > sélectionne-le > Restore, puis redémarre.
-
+Construit avec [Quickshell](https://quickshell.org) pour la barre, le dock et le centre de contrôle. Les polices viennent de Google Fonts (licence OFL) et sont téléchargées à l'installation. La météo vient d'[Open-Meteo](https://open-meteo.com), sans compte.

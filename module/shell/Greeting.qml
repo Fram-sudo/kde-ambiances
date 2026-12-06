@@ -1,4 +1,4 @@
-// Accueil à l'ouverture de session. « Bonjour Guillaume » s'écrit pendant l'écran de chargement de KDE
+// Accueil à l'ouverture de session. « Bonjour <prénom> » s'écrit pendant l'écran de chargement de KDE
 // (lookandfeel/*/splash/Splash.qml). Quand KDE le ferme, cette fenêtre montre exactement le même texte au
 // même endroit, attend que le bureau soit prêt puis fond : on ne voit pas le passage de l'un à l'autre.
 // Si la coque arrive après la fin de l'écran de chargement, l'accueil n'est pas rejoué.

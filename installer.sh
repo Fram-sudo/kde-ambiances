@@ -16,7 +16,7 @@ printf 'XCURSOR_PATH=${XCURSOR_PATH:-/usr/share/icons}:%s/.local/share/icons:%s/
 L="$HOME/.local/share/plasma/look-and-feel"; W="$HOME/.local/share/plasma/wallpapers"; F="$HOME/.local/share/fonts/ambiances"
 mkdir -p "$L" "$W" "$F"
 for d in lookandfeel/com.framana.ambiances.*; do rm -rf "$L/$(basename "$d")"; cp -r "$d" "$L/"; done
-# prénom de l'accueil (« Bonjour Guillaume ») : premier mot du nom complet du compte, sinon l'identifiant
+# prénom de l'accueil (« Bonjour <prénom> ») : premier mot du nom complet du compte, sinon l'identifiant
 prenom=$(getent passwd "$USER" | cut -d: -f5 | cut -d, -f1 | awk '{print $1}'); [ -n "$prenom" ] || prenom="$USER"
 prenom="$(printf '%s' "${prenom:0:1}" | tr '[:lower:]' '[:upper:]')${prenom:1}"; prenom=${prenom//[\\\"\/&]/}
 sed -i "s/__PRENOM__/$prenom/" "$L"/com.framana.ambiances.*/contents/splash/Splash.qml
