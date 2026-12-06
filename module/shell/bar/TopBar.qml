@@ -31,8 +31,8 @@ PanelWindow {
     readonly property bool hidden: (Bridge.gameFullscreen && !ShellState.ccOpen) || Bridge.locked
     readonly property bool forced: ShellState.ccOpen && !Bridge.locked
 
-    // une pastille descend : souris sur le bord au-dessus (après 60 ms), sur la pastille,
-    // ou panneau/menu ouvert dessous. Elle remonte 0,7 s après.
+    // une pastille descend : souris sur le bord au-dessus (après 120 ms), sur la pastille,
+    // ou panneau/menu ouvert dessous. Elle remonte 0,9 s après, sans se presser.
     component Rev: Item {
         id: rv
         property bool edge: false
@@ -42,16 +42,16 @@ PanelWindow {
         onEdgeChanged: if (edge && !open) dwell.restart(); else dwell.stop()
         onKeepChanged: if (keep) open = true
         onHoldChanged: if (hold) leave.stop(); else leave.restart()
-        Timer { id: dwell; interval: 60; onTriggered: if (rv.edge) rv.open = true }   // 60 ms : imperceptible, mais un simple passage de souris ne déclenche rien
-        Timer { id: leave; interval: 700; onTriggered: if (!rv.hold) rv.open = false }
+        Timer { id: dwell; interval: 120; onTriggered: if (rv.edge) rv.open = true }   // 120 ms : rapide, sans sortir à chaque passage de souris
+        Timer { id: leave; interval: 900; onTriggered: if (!rv.hold) rv.open = false }
     }
     Rev { id: revL; edge: zL.hovered && !bar.hidden; keep: !bar.hidden && (hl.hovered || bar.forced || (panel.visible && bar.panelSide === "l")) }
     Rev { id: revC; edge: zC.hovered && !bar.hidden; keep: !bar.hidden && (cma.containsMouse || bar.forced) }
     Rev { id: revR; edge: zR.hovered && !bar.hidden; keep: !bar.hidden && (hr.hovered || bar.forced || trayMenu.visible || (panel.visible && bar.panelSide === "r")) }
     function off(r) { return (r.open && !hidden) ? 0 : -66 }
-    property real offL: off(revL); Behavior on offL { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
-    property real offC: off(revC); Behavior on offC { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
-    property real offR: off(revR); Behavior on offR { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+    property real offL: off(revL); Behavior on offL { NumberAnimation { duration: 240; easing.type: Easing.InOutCubic } }
+    property real offC: off(revC); Behavior on offC { NumberAnimation { duration: 240; easing.type: Easing.InOutCubic } }
+    property real offR: off(revR); Behavior on offR { NumberAnimation { duration: 240; easing.type: Easing.InOutCubic } }
 
     // bandes du bord : l'écran est partagé en trois, chaque morceau appelle la pastille en dessous
     readonly property real cutL: Math.round((left.x + left.width + clock.x) / 2)
