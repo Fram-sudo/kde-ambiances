@@ -42,7 +42,7 @@ Column {
                     x: (parent.width - fm.tightBoundingRect(parent.modelData).width) / 2 - fm.tightBoundingRect(parent.modelData).x
                     text: parent.modelData
                     font: big0.font
-                    color: parent.colon ? c.t.acc : c.t.tx
+                    color: parent.colon ? c.t.acc : (c.t.clockTx || c.t.tx)
                 }
             }
         }
@@ -59,6 +59,6 @@ Column {
         anchors.horizontalCenter: parent.horizontalCenter
         text: c.now.toLocaleDateString(Qt.locale(c.lang || String(Qt.locale().uiLanguages[0] || Qt.locale().name).replace("-", "_")), "dddd d MMMM yyyy").replace(/(^|\s)(\S)/g, (a, s, l) => s + l.toUpperCase())
         font.family: c.t.fontBody; font.pixelSize: 21 * c.k
-        color: c.t.mu
+        color: c.t.clockMu || c.t.mu
     }
 }

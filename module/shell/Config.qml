@@ -20,10 +20,15 @@ Singleton {
     property alias launcherPins: a.launcherPins
     property alias appUsage: a.appUsage
     property alias darkLight: a.darkLight
+    property alias wallMode: a.wallMode
     readonly property bool fr: (a.lang || Quickshell.env("LANGUAGE") || Quickshell.env("LANG") || Qt.locale().name || "fr").indexOf("fr") === 0   // la langue du système
     onLangChanged: Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
         "--method", "org.kde.PlasmaShell.evaluateScript",
         "desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; d.writeConfig('Lang', '" + (lang === "en" ? "en_GB" : lang === "fr" ? "fr_FR" : "") + "') })"])
+    // fond d'écran animé : anim | eco | fixe (réglage du fond d'écran Plasma)
+    onWallModeChanged: Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
+        "--method", "org.kde.PlasmaShell.evaluateScript",
+        "desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; d.writeConfig('Mode', '" + (wallMode || "anim") + "') })"])
     function tr(f, e) { return fr ? f : e }
 
     FileView {
@@ -34,6 +39,7 @@ Singleton {
         JsonAdapter {
             id: a
             property string lang: ""
+            property string wallMode: "anim"
             property bool use12h: false
             property int accentIntensity: 100
             property string city: ""

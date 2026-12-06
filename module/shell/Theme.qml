@@ -67,4 +67,14 @@ Singleton {
     }
     Timer { id: lift; interval: 380; onTriggered: { safety.stop(); ShellState.veil = 0 } }
     Timer { id: safety; interval: 6000; onTriggered: { ShellState.veil = 0; th.frozen = null } }   // jamais d'écran bloqué
+
+    // à l'ouverture de session : on repart toujours de l'ambiance par défaut (réglages > Ambiance par
+    // défaut), quelle que soit celle qu'on avait en quittant. Une seule fois par session : le témoin
+    // vit dans /run/user (vidé à la déconnexion), donc un redémarrage de la coque ne change rien.
+    Process {
+        id: bootProc
+        command: ["sh", "-c", 'm="${XDG_RUNTIME_DIR:-/tmp}/ambiances-demarrage"; [ -e "$m" ] && exit 0; touch "$m"; cat "$HOME/.config/ambiances/default" 2>/dev/null']
+        stdout: StdioCollector { onStreamFinished: { const d = text.trim(); if (d && Amb.indexOf(d) >= 0 && d !== th.id) th.go(d) } }
+    }
+    Timer { interval: 1500; running: true; onTriggered: bootProc.running = true }
 }

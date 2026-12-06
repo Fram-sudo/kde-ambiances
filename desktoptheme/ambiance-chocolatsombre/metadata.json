@@ -1,0 +1,16 @@
+{
+  "KPlugin": {
+    "Id": "ambiance-chocolatsombre",
+    "Name": "Ambiance Chocolat (sombre)",
+    "Description": "Style Plasma de l'ambiance Chocolat (sombre)",
+    "Authors": [
+      {
+        "Name": "Framana"
+      }
+    ],
+    "License": "MIT",
+    "Version": "1.0",
+    "Website": "https://github.com/Fram-sudo/kde-ambiances"
+  },
+  "X-Plasma-API": "5.0"
+}

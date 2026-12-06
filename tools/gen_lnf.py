@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Génère les 9 thèmes globaux (look-and-feel) : defaults, écran de démarrage, aperçus."""
+"""Génère les thèmes globaux (look-and-feel) : defaults, écran de démarrage, aperçus."""
 import json, os, sys, shutil
 from PIL import Image, ImageDraw, ImageFont
 SRC = sys.argv[1]; OUT = sys.argv[2]
 data = json.load(open(SRC))["ambiances"]
-N = {"sakura":"Sakura","foret":"Foret","neon":"Neon","encre":"Encre","lofi":"Lofi","golden":"Golden","course":"Course","abysses":"Abysses","aurore":"Aurore"}
+N = {"sakura":"Sakura","foret":"Foret","neon":"Neon","encre":"Encre","lofi":"Lofi","golden":"Golden","course":"Course","abysses":"Abysses","aurore":"Aurore","kiku":"Kiku","hanabi":"Hanabi","chocolat":"Chocolat"}
 def rgb(h): h=h.lstrip('#'); h=h[-6:]; return tuple(int(h[i:i+2],16) for i in (0,2,4))
 def dark(h): r,g,b=rgb(h); return (0.299*r+0.587*g+0.114*b) < 128
 font = ImageFont.load_default(size=40) if hasattr(ImageFont,"load_default") else None

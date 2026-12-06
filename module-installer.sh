@@ -8,7 +8,7 @@ SAVE="$S/sauvegarde"
 [ -d "$HOME/.local/share/plasma/look-and-feel/com.framana.ambiances.sakura" ] || { echo "Installe d'abord la base : ./installer.sh"; exit 1; }
 
 echo "1/6 Paquets nécessaires (snap-pac fait un snapshot automatiquement)"
-sudo pacman -S --needed --noconfirm quickshell cava python-gobject qt6-websockets wl-clipboard libnotify kde-cli-tools ddcutil cliphist
+sudo pacman -S --needed --noconfirm quickshell cava python-gobject qt6-websockets qt6-webengine wl-clipboard libnotify kde-cli-tools ddcutil cliphist
 
 # luminosité des écrans externes (DDC/CI)
 echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null; sudo modprobe i2c-dev 2>/dev/null || true   # déjà intégré au noyau, ou chargé au prochain démarrage
@@ -17,13 +17,13 @@ if [ -d "$HOME/.local/share/fonts/ambiances" ]; then sudo mkdir -p /usr/local/sh
 
 # image de l'écran de connexion, mise à jour à chaque changement d'ambiance
 sudo install -d -m 755 /usr/local/share/ambiances
-[ -f /usr/local/share/ambiances/connexion.png ] || sudo install -m 644 -o "$USER" "$HOME/.local/share/wallpapers/Ambiances/ambiance-sakura.png" /usr/local/share/ambiances/connexion.png
+[ -f /usr/local/share/ambiances/connexion.png ] || sudo install -m 644 -o "$USER" "$HOME/.local/share/wallpapers/Ambiances/ambiance-sakura.jpg" /usr/local/share/ambiances/connexion.png
 # l'écran de connexion lit directement cette image (ses réglages copient sinon une image figée ailleurs)
 [ -f /etc/plasmalogin.conf ] && sudo kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file:///usr/local/share/ambiances/connexion.png"
 
 # écran de connexion : couleurs, police et style de l'ambiance (règle sudo limitée à un seul script)
 C=/usr/local/share/ambiances/connexion; T=$(mktemp -d)
-declare -A POL=([sakura]=Quicksand [foret]=Nunito [neon]="Chakra Petch" [encre]="Zen Kaku Gothic New" [lofi]=Nunito [golden]=Nunito [course]=Inter [abysses]=Nunito [aurore]=Outfit [sakurasombre]=Quicksand [encresombre]="Zen Kaku Gothic New" [goldensombre]=Nunito)
+declare -A POL=([sakura]=Quicksand [foret]=Nunito [neon]="Chakra Petch" [encre]="Zen Kaku Gothic New" [lofi]=Nunito [golden]=Nunito [course]=Inter [abysses]=Nunito [aurore]=Outfit [sakurasombre]=Quicksand [encresombre]="Zen Kaku Gothic New" [goldensombre]=Nunito [kiku]="Zen Maru Gothic" [hanabi]="M PLUS Rounded 1c" [chocolat]=Nunito [kikusombre]="Zen Maru Gothic" [chocolatsombre]=Nunito)
 for f in color-schemes/Ambiance*.colors; do
   id=$(basename "$f" .colors); id=${id#Ambiance}; id=${id,,}
   { cat "$f"; printf '\n[General]\nfont=%s,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\n' "${POL[$id]}"; } > "$T/$id.kdeglobals"

@@ -37,9 +37,23 @@ ZenKakuGothicNew-Bold.ttf zenkakugothicnew/ZenKakuGothicNew-Bold.ttf
 ShipporiMincho-Regular.ttf shipporimincho/ShipporiMincho-Regular.ttf
 ShipporiMincho-SemiBold.ttf shipporimincho/ShipporiMincho-SemiBold.ttf
 ShipporiMincho-Bold.ttf shipporimincho/ShipporiMincho-Bold.ttf
+ZenOldMincho-Regular.ttf zenoldmincho/ZenOldMincho-Regular.ttf
+ZenOldMincho-SemiBold.ttf zenoldmincho/ZenOldMincho-SemiBold.ttf
+ZenOldMincho-Bold.ttf zenoldmincho/ZenOldMincho-Bold.ttf
+ZenMaruGothic-Regular.ttf zenmarugothic/ZenMaruGothic-Regular.ttf
+ZenMaruGothic-Medium.ttf zenmarugothic/ZenMaruGothic-Medium.ttf
+ZenMaruGothic-Bold.ttf zenmarugothic/ZenMaruGothic-Bold.ttf
+MochiyPopOne-Regular.ttf mochiypopone/MochiyPopOne-Regular.ttf
+MPLUSRounded1c-Regular.ttf mplusrounded1c/MPLUSRounded1c-Regular.ttf
+MPLUSRounded1c-Medium.ttf mplusrounded1c/MPLUSRounded1c-Medium.ttf
+MPLUSRounded1c-Bold.ttf mplusrounded1c/MPLUSRounded1c-Bold.ttf
+Fraunces.ttf fraunces/Fraunces%5BSOFT%2CWONK%2Copsz%2Cwght%5D.ttf
+Fraunces-Italic.ttf fraunces/Fraunces-Italic%5BSOFT%2CWONK%2Copsz%2Cwght%5D.ttf
+KaushanScript-Regular.ttf kaushanscript/KaushanScript-Regular.ttf
+PinyonScript-Regular.ttf pinyonscript/PinyonScript-Regular.ttf
 LISTE
-mkdir -p "$HOME/.local/share/wallpapers/Ambiances"; rm -f "$HOME/.local/share/wallpapers/Ambiances/"*.jpg; cp -f images/*.png "$HOME/.local/share/wallpapers/Ambiances/"
+mkdir -p "$HOME/.local/share/wallpapers/Ambiances"; rm -f "$HOME/.local/share/wallpapers/Ambiances/"*.png; cp -f images/*.jpg "$HOME/.local/share/wallpapers/Ambiances/"
 fc-cache -f "$F" >/dev/null 2>&1 || true
-echo "OK : 9 jeux de couleurs et 9 styles Plasma, 9 curseurs, 9 thèmes globaux et le fond animé installés."
+echo "OK : 12 jeux de couleurs et 12 styles Plasma, 12 curseurs, 12 thèmes globaux et les fonds animés installés."
 echo "Ils apparaissent dans Paramètres système > Couleurs et thèmes > Thème global."
-echo "Raccourci : ./appliquer.sh sakura (ou foret, neon, encre, lofi, golden, course, abysses, aurore)"
+echo "Raccourci : ./appliquer.sh sakura (ou foret, neon, encre, lofi, golden, course, abysses, aurore, kiku, hanabi, chocolat)"

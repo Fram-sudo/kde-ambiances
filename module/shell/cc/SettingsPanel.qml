@@ -63,6 +63,7 @@ Rectangle {
     }
 
     Flickable {
+        id: setFlick
         x: 16; y: head.y + head.height + 12
         width: parent.width - 32; height: parent.height - y - 16
         contentHeight: body.height
@@ -89,12 +90,22 @@ Rectangle {
                 }
                 Row2 {
                     title: st.cc.tr("Ambiance par défaut", "Default ambiance")
-                    hint: st.cc.tr("Celle que l'installeur et « ambiance default » appliquent", "The one the installer applies")
+                    hint: st.cc.tr("Remise à chaque ouverture de session, même si tu en as changé entre-temps", "Restored at every login, even if you switched in between")
                     Flow {
                         width: 560; spacing: 4; layoutDirection: Qt.RightToLeft
                         Repeater { model: Amb.list.slice().reverse()
                             delegate: Chip { required property var modelData; cc: st.cc; h: 26; text: modelData.name; active: st.defaultAmb === modelData.id
                                 onClicked: { st.defaultAmb = modelData.id; st.cc.sh('ambiance default ' + modelData.id) } } }
+                    }
+                }
+                Row2 {
+                    title: st.cc.tr("Fond d'écran", "Wallpaper")
+                    hint: st.cc.tr("Économe : moins d'images par seconde. Fixe : une image, aucune animation. Toujours en pause en plein écran, en jeu et écran verrouillé",
+                                   "Saver: fewer frames per second. Still: one picture, no animation. Always paused in fullscreen, in games and when locked")
+                    Repeater {
+                        model: [["anim", st.cc.tr("Animé", "Animated")], ["eco", st.cc.tr("Économe", "Saver")], ["fixe", st.cc.tr("Fixe", "Still")]]
+                        delegate: Chip { required property var modelData; cc: st.cc; h: 28; text: modelData[1]; active: (Config.wallMode || "anim") === modelData[0]
+                            onClicked: Config.wallMode = modelData[0] }
                     }
                 }
                 Row2 {
@@ -421,4 +432,5 @@ Rectangle {
         nameFilters: ["Images (*.png *.jpg *.jpeg *.webp)"]
         onAccepted: st.cc.helper("avatar " + st.cc.q(String(selectedFile).replace("file://", "")), function () { st.avatarRev++ })
     }
+    ScrollHint { target: setFlick; color: st.color; accent: st.cc.t.acc }
 }

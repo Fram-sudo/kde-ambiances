@@ -59,6 +59,20 @@ Item {
         return o
     }
 
+    component AmbDot: AmbianceDot {
+        id: dot
+        required property var modelData
+        amb: modelData
+        active: ctl.ambianceId === modelData.id
+        ring: ctl.t.acc
+        edge: Qt.rgba(Qt.color(ctl.t.tx).r, Qt.color(ctl.t.tx).g, Qt.color(ctl.t.tx).b, 0.22)
+        onClicked: ctl.setAmbiance(modelData.id)
+        onHovered: (on) => { if (on) ctl.showTip(dot, modelData.name); else ctl.hideTip(dot) }
+    }
+    // fonds réels (opaques) sous les listes : pour les fondus de défilement
+    readonly property color panelBg: Theme.solid
+    readonly property color tileBg: Qt.tint(Theme.solid, t.tl)
+
     // --------------------------------------------------------------- données persistées (dispositions, tâches...)
     function loadData() {
         let d = {}
@@ -175,6 +189,8 @@ Item {
         menu.items = items
         menu.open(p.x, p.y)
     }
+    // à la fermeture du centre : rien ne doit rester ouvert pour la fois suivante
+    function dismissPopups() { menu.visible = false; tipTimer.stop(); tip.visible = false; tipItem = null; confirmBox.visible = false }
     function confirm(text, action) { confirmBox.ask = false; confirmBox.text = text; confirmBox.action = action; confirmBox.visible = true }
     // demande un mot de passe (Wi-Fi...) : action(motDePasse)
     function askPassword(text, action) { confirmBox.ask = true; pwField.text = ""; confirmBox.text = text; confirmBox.action = action; confirmBox.visible = true; pwField.forceActiveFocus() }
@@ -248,24 +264,10 @@ Item {
                     id: dots
                     anchors.centerIn: parent
                     spacing: 6
-                    Repeater {
-                        model: Amb.list
-                        delegate: Rectangle {
-                            required property var modelData
-                            width: 17; height: 17; radius: 9
-                            color: modelData.swatch[1]
-                            border.width: ctl.ambianceId === modelData.id ? 2 : 0
-                            border.color: ctl.ambianceId === modelData.id ? ctl.t.acc : ctl.t.bd
-                            Rectangle { width: 8; height: 17; x: 8.5; radius: 0; color: modelData.swatch[0]; clip: true; anchors.verticalCenter: parent.verticalCenter; opacity: 0.95
-                                topRightRadius: 9; bottomRightRadius: 9 }
-                            MouseArea {
-                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: ctl.setAmbiance(modelData.id)
-                                onEntered: ctl.showTip(parent, modelData.name)
-                                onExited: ctl.hideTip(parent)
-                            }
-                        }
-                    }
+                    // claires à gauche, sombres à droite, un petit trait entre les deux
+                    Repeater { model: Amb.list.filter(a => a.light); delegate: AmbDot {} }
+                    Rectangle { width: 1; height: 16; anchors.verticalCenter: parent.verticalCenter; color: ctl.t.mu; opacity: 0.35 }
+                    Repeater { model: Amb.list.filter(a => !a.light); delegate: AmbDot {} }
                 }
             }
             // ambiance claire : version claire ou sombre (même fond d'écran), retenue pour chaque ambiance
@@ -353,6 +355,7 @@ Item {
     }
 
     // --------------------------------------------------------------- surcouches
+    ScrollHint { target: gridArea; color: ctl.panelBg; accent: ctl.t.acc; visible: !ctl.settingsOpen && !ctl.clocksOpen }
     Catalog { id: catalog; cc: ctl; visible: ctl.catalogOpen; x: parent.width - width - 12; y: header.y + header.height + 10; height: parent.height - y - 12 }
     SettingsPanel { cc: ctl; visible: ctl.settingsOpen; anchors.fill: parent }
     ClockPicker { cc: ctl; visible: ctl.clocksOpen; anchors.fill: parent }
