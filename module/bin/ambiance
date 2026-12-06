@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
-# ambiance set <id> | next | current - utilisé par le centre de contrôle et les raccourcis
+# ambiance set <id> | next | current | default [<id>] - utilisé par le centre de contrôle et les raccourcis
+# « default » lit l'ambiance de démarrage, « default <id> » l'enregistre (sans changer l'ambiance en cours)
 set -euo pipefail
-L=(sakura foret neon encre lofi golden course abysses aurore)
+L=(sakura foret neon encre lofi golden course abysses aurore kiku hanabi chocolat)
 CUR="$HOME/.config/ambiances/current"
 cur() { cat "$CUR" 2>/dev/null || echo sakura; }
 case "${1:-current}" in
   set) "$HOME/.local/share/ambiances/appliquer.sh" "${2:?nom de lambiance manquant}" ;;
   next) qs -p "$HOME/.local/share/ambiances/shell" ipc call ambiance next >/dev/null 2>&1 && exit 0   # avec le voile de transition
-        c=$(cur); for i in "${!L[@]}"; do [ "${L[$i]}" = "$c" ] && n=${L[$(( (i+1) % 9 ))]}; done
+        c=$(cur); for i in "${!L[@]}"; do [ "${L[$i]}" = "$c" ] && n=${L[$(( (i+1) % ${#L[@]} ))]}; done
         "$HOME/.local/share/ambiances/appliquer.sh" "${n:-sakura}" ;;
   current) cur ;;
-  default) cat "$HOME/.config/ambiances/default" 2>/dev/null || echo sakura ;;
-  *) echo "usage : ambiance set <nom> | next | current"; exit 1 ;;
+  default) if [ -n "${2:-}" ]; then
+             [[ " ${L[*]} " == *" $2 "* ]] || { echo "Ambiance inconnue : $2"; exit 1; }
+             mkdir -p "$HOME/.config/ambiances"; echo "$2" > "$HOME/.config/ambiances/default"
+           else cat "$HOME/.config/ambiances/default" 2>/dev/null || echo sakura; fi ;;
+  *) echo "usage : ambiance set <nom> | next | current | default [<nom>]"; exit 1 ;;
 esac

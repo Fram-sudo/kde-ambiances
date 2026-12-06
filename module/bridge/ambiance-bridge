@@ -71,6 +71,25 @@ def check_video():
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
+wall_paused = None
+
+
+def check_wall_pause():
+    """Fond animé en pause quand on ne le voit pas : fenêtre en plein écran (jeu, vidéo) ou écran
+    verrouillé. Le réglage « Paused » du fond d'écran est écrit seulement quand l'état change."""
+    global wall_paused
+    a = state["active"]
+    p = bool(state["locked"] or (a and a.get("fullScreen")) or game_fullscreen())
+    if p == wall_paused:
+        return
+    wall_paused = p
+    js = ("desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; "
+          "d.writeConfig('Paused', %s) })" % ("true" if p else "false"))
+    subprocess.Popen(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
+                      "--method", "org.kde.PlasmaShell.evaluateScript", js],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
 def broadcast():
     data = (json.dumps(snapshot(), ensure_ascii=False) + "\n").encode()
     with lock:
@@ -228,6 +247,7 @@ def on_method(conn, sender, path, iface, method, params, invocation):
     invocation.return_value(None)
     if method == "active":
         check_video()
+        check_wall_pause()
     broadcast()
 
 
@@ -243,6 +263,7 @@ def watch_gamemode():
             on = False
         if on != state["gamemode"]:
             state["gamemode"] = on
+            check_wall_pause()
             broadcast()
     bus.signal_subscribe("com.feralinteractive.GameMode", "org.freedesktop.DBus.Properties", "PropertiesChanged",
                          "/com/feralinteractive/GameMode", None, Gio.DBusSignalFlags.NONE, update)
@@ -253,6 +274,7 @@ def watch_lock():
     """Verrouillage de l'écran : la coque fait entrer la barre et le dock au déverrouillage."""
     def changed(conn, sender, path, iface, signal, params):
         state["locked"] = bool(params.unpack()[0])
+        check_wall_pause()
         broadcast()
     bus.signal_subscribe(None, "org.freedesktop.ScreenSaver", "ActiveChanged", None, None, Gio.DBusSignalFlags.NONE, changed)
 
@@ -268,6 +290,7 @@ def main():
         load_watcher()
         watch_gamemode()
         watch_lock()
+        check_wall_pause()      # au démarrage : on enlève une pause restée d'une session précédente
         log("prêt, socket", SOCK)
 
     def lost(*_):

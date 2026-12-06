@@ -20,6 +20,7 @@ Rectangle {
         return Tiles.categories[catIndex][3].filter(id => used.indexOf(id) < 0 && Tiles.available(id, cc.hw))
     }
     Flickable {
+        id: catFlick
         anchors.fill: parent; anchors.margins: 14
         contentHeight: col.height
         clip: true
@@ -59,4 +60,5 @@ Rectangle {
             }
         }
     }
+    ScrollHint { target: catFlick; color: cat.color; accent: cat.cc.t.acc }
 }

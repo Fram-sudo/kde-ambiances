@@ -1,5 +1,10 @@
-// Fond d'écran Ambiances : fond + motif animé, heure et date, halo qui bat avec la musique.
+// Fond d'écran Ambiances : la scène animée de l'ambiance (moteur web), l'heure et la date,
+// et le halo qui bat avec la musique.
+// Sous la scène : l'image fixe de la même scène (au chargement, en mode « Fixe », ou si le moteur
+// web manque), et tout en dessous l'ancien fond en dégradé si même l'image manque.
+// Réglages : Mode = anim | eco | fixe ; Paused est écrit par le pont (plein écran, jeu, verrouillage).
 import QtQuick
+import QtCore
 import org.kde.plasma.plasmoid
 import "Ambiances.js" as Amb
 
@@ -7,16 +12,55 @@ WallpaperItem {
     id: wp
     readonly property string ambianceId: wp.configuration.Ambiance || Amb.defaultId
     readonly property var t: Amb.byId(ambianceId)
+    readonly property string mode: wp.configuration.Mode || "anim"
+    readonly property bool paused: !!wp.configuration.Paused
+    // une pause restée d'une session précédente (plein écran ou verrouillage au moment de quitter) est
+    // levée au chargement ; le pont la remet tout de suite si besoin
+    Component.onCompleted: if (wp.configuration.Paused) wp.configuration.Paused = false
 
     Backdrop {
         anchors.fill: parent
         ambianceId: wp.ambianceId
-        animated: wp.configuration.Animated
+        animated: false
+    }
+
+    Image {
+        id: still
+        anchors.fill: parent
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        cache: false
+        sourceSize.width: wp.width; sourceSize.height: wp.height
+        source: StandardPaths.writableLocation(StandardPaths.GenericDataLocation) + "/wallpapers/Ambiances/ambiance-" + wp.ambianceId + ".jpg"
+    }
+
+    Loader {
+        id: scene
+        anchors.fill: parent
+        active: wp.mode !== "fixe"
+        source: "SceneView.qml"
+        opacity: item && item.ready ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 600 } }
+        onLoaded: {
+            item.ambiance = Qt.binding(() => wp.ambianceId)
+            item.mode = Qt.binding(() => wp.mode)
+            item.font = Qt.binding(() => wp.t.fontBody)
+            item.paused = Qt.binding(() => wp.paused)
+        }
+    }
+
+    // halo très doux derrière l'heure et la date sur les fonds sombres (comme sur la maquette)
+    ClockHalo {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: parent.height * (150 / 810)
+        width: parent.height * (760 / 810); height: parent.height * (330 / 810)
+        visible: wp.configuration.ShowClock && (!wp.t.light || !!wp.t.clockHalo)
+        color: wp.t.clockHalo || Qt.rgba(Qt.color(wp.t.bg).r, Qt.color(wp.t.bg).g, Qt.color(wp.t.bg).b, 0.6)
     }
 
     DesktopClock {
         anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * 0.133
+        y: parent.height * (212 / 810)
         visible: wp.configuration.ShowClock
         t: wp.t
         k: wp.height / 900

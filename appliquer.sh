@@ -4,11 +4,11 @@ set -uo pipefail
 mkdir -p "$HOME/.cache/ambiances"; exec > >(tee "$HOME/.cache/ambiances/appliquer.log") 2>&1
 export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-KDE}" KDE_FULL_SESSION=true
 export XCURSOR_PATH="/usr/share/icons:$HOME/.local/share/icons:$HOME/.icons:${XCURSOR_PATH:-}"
-declare -A N=([sakura]=Sakura [foret]=Foret [neon]=Neon [encre]=Encre [lofi]=Lofi [golden]=Golden [course]=Course [abysses]=Abysses [aurore]=Aurore)
+declare -A N=([sakura]=Sakura [foret]=Foret [neon]=Neon [encre]=Encre [lofi]=Lofi [golden]=Golden [course]=Course [abysses]=Abysses [aurore]=Aurore [kiku]=Kiku [hanabi]=Hanabi [chocolat]=Chocolat)
 a="${1:-sakura}"; n="${N[$a]:-}"
 [ -n "$n" ] || { echo "Ambiance inconnue : $a (choix : ${!N[*]})"; exit 1; }
 pids=()
-icons=breeze; case "$a" in foret|neon|lofi|course|abysses|aurore) icons=breeze-dark ;; esac
+icons=breeze; case "$a" in foret|neon|lofi|course|abysses|aurore|hanabi) icons=breeze-dark ;; esac
 # ambiance claire passée en sombre (interrupteur du centre) : mêmes fond, curseur et police, reste sombre
 v="$a"; vn="$n"
 if [ -f "$HOME/.local/share/color-schemes/Ambiance${n}Sombre.colors" ] && grep -qx "$a" "$HOME/.config/ambiances/sombre" 2>/dev/null; then
@@ -25,7 +25,7 @@ desktops().forEach(d => {
   d.writeConfig('Ambiance', '$a');
 })" >/dev/null & pids+=($!)
 # Police de l'ambiance pour KDE (menus, clic droit, fenêtres) et effet de clic à sa couleur
-declare -A X=([sakura]='#be185d|Quicksand' [foret]='#5fbf8f|Nunito' [neon]='#22d3ee|Chakra Petch' [encre]='#b3261e|Zen Kaku Gothic New' [lofi]='#ffb4a2|Nunito' [golden]='#d9506f|Nunito' [course]='#ff9f1c|Inter' [abysses]='#5eead4|Nunito' [aurore]='#7cf2c4|Outfit')
+declare -A X=([sakura]='#be185d|Quicksand' [foret]='#5fbf8f|Nunito' [neon]='#22d3ee|Chakra Petch' [encre]='#b3261e|Zen Kaku Gothic New' [lofi]='#ffb4a2|Nunito' [golden]='#d9506f|Nunito' [course]='#ff9f1c|Inter' [abysses]='#5eead4|Nunito' [aurore]='#7cf2c4|Outfit' [kiku]='#a8480c|Zen Maru Gothic' [hanabi]='#ffb648|M PLUS Rounded 1c' [chocolat]='#8a4523|Nunito')
 acc="${X[$a]%%|*}"; police="${X[$a]#*|}"
 # pas d'effet de clic (retiré à ta demande), splash de l'ambiance
 ( kwriteconfig6 --file kwinrc --group Plugins --key mouseclickEnabled false
@@ -33,12 +33,12 @@ acc="${X[$a]%%|*}"; police="${X[$a]#*|}"
   kwriteconfig6 --file ksplashrc --group KSplash --key Theme "com.framana.ambiances.$a" ) & pids+=($!)
 
 # Écran de connexion : l'image partagée choisie une fois dans ses réglages prend l'ambiance en cours
-[ -w /usr/local/share/ambiances/connexion.png ] && cp -f "$HOME/.local/share/wallpapers/Ambiances/ambiance-$a.png" /usr/local/share/ambiances/connexion.png
+[ -w /usr/local/share/ambiances/connexion.png ] && cp -f "$HOME/.local/share/wallpapers/Ambiances/ambiance-$a.jpg" /usr/local/share/ambiances/connexion.png
 
 ( sudo -n /usr/local/bin/ambiance-connexion "$v" >/dev/null 2>&1 ) & pids+=($!)
 
 # Écran de verrouillage KDE : image de l'ambiance en pleine définition
-img="$HOME/.local/share/wallpapers/Ambiances/ambiance-$a.png"
+img="$HOME/.local/share/wallpapers/Ambiances/ambiance-$a.jpg"
 K=(--file kscreenlockerrc --group Greeter)
 ( kwriteconfig6 "${K[@]}" --key WallpaperPlugin org.kde.image
   kwriteconfig6 "${K[@]}" --group Wallpaper --group org.kde.image --group General --key Image "file://$img"

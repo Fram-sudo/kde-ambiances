@@ -1,8 +1,8 @@
 #!/bin/sh
 # ambiance-connexion <id> : met l'écran de connexion aux couleurs, police et style de l'ambiance.
-# Lancé par root via une règle sudo limitée à ce seul script ; il n'accepte que les noms connus (9 ambiances, 3 versions sombres).
+# Lancé par root via une règle sudo limitée à ce seul script ; il n'accepte que les noms connus (12 ambiances, 5 versions sombres).
 set -eu
-case "${1:-}" in sakura|foret|neon|encre|lofi|golden|course|abysses|aurore|sakurasombre|encresombre|goldensombre) ;; *) echo "ambiance inconnue" >&2; exit 1 ;; esac
+case "${1:-}" in sakura|foret|neon|encre|lofi|golden|course|abysses|aurore|kiku|hanabi|chocolat|sakurasombre|encresombre|goldensombre|kikusombre|chocolatsombre) ;; *) echo "ambiance inconnue" >&2; exit 1 ;; esac
 D=/usr/local/share/ambiances/connexion
 H=$(getent passwd plasmalogin | cut -d: -f6); [ -n "$H" ] || exit 0
 install -d -o plasmalogin -g plasmalogin "$H/.config"

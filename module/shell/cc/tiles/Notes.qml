@@ -5,6 +5,7 @@ Rectangle {
     property var cc; property var tile
     radius: r.cc.t.radiusTile * 0.7; color: r.cc.t.surf
     Flickable {
+        id: noteFlick
         anchors.fill: parent; anchors.margins: 10; clip: true
         contentHeight: ed.contentHeight
         TextEdit {
@@ -16,4 +17,5 @@ Rectangle {
         }
     }
     Timer { id: saveT; interval: 800; onTriggered: { r.cc.store.notes = ed.text; r.cc.saveData() } }
+    ScrollHint { target: noteFlick; color: r.color; accent: r.cc.t.acc }
 }

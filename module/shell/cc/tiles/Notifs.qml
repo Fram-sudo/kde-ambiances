@@ -65,4 +65,5 @@ Item {
         }
         Label { visible: list.count === 0; anchors.centerIn: parent; cc: r.cc; muted: true; px: 13; text: r.cc.tr("Tout est lu", "All caught up") }
     }
+    ScrollHint { target: list; color: r.cc.tileBg; accent: r.cc.t.acc }
 }

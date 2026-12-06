@@ -18,6 +18,7 @@ Item {
         Label { anchors.right: parent.right; cc: r.cc; muted: true; bold: true; px: 11; text: r.streams.length + r.cc.tr(" flux", " streams") } }
     Label { visible: !r.streams.length; anchors.centerIn: parent; cc: r.cc; muted: true; px: 12; text: r.cc.tr("Aucune appli ne joue de son", "No app is playing sound") }
     ListView {
+        id: mixList
         y: head.height + 6; width: parent.width; height: parent.height - y
         clip: true; spacing: 4; model: r.streams
         boundsBehavior: Flickable.StopAtBounds
@@ -43,4 +44,5 @@ Item {
             }
         }
     }
+    ScrollHint { target: mixList; color: r.cc.tileBg; accent: r.cc.t.acc }
 }

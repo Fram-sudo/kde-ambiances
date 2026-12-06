@@ -81,7 +81,7 @@ PanelWindow {
         target: ShellState
         function onCcOpenChanged() {
             if (ShellState.ccOpen) { closing.stop(); win.alive = true; opening.restart(); focusLater.restart() }
-            else { opening.stop(); closing.restart() }
+            else { opening.stop(); closing.restart(); cc.dismissPopups() }
         }
         function onCcPageChanged() { cc.page = ShellState.ccPage; cc.settingsOpen = false; cc.clocksOpen = false; cc.edit = false }
     }

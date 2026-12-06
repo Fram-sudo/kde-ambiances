@@ -21,6 +21,7 @@ Item {
         TileHead { cc: r.cc; icon: "list"; text: r.cc.tr("Processus", "Processes") }
         Label { anchors.right: parent.right; cc: r.cc; muted: true; px: 11; text: "CPU · RAM" } }
     ListView {
+        id: procList
         y: head.height + 4; width: parent.width; height: parent.height - y
         clip: true; model: r.procs; boundsBehavior: Flickable.StopAtBounds
         delegate: Item {
@@ -34,4 +35,5 @@ Item {
                 onClicked: r.cc.openMenu(r.menu(modelData), this, 0, height) }
         }
     }
+    ScrollHint { target: procList; color: r.cc.tileBg; accent: r.cc.t.acc }
 }

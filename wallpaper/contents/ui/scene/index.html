@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- Fond animé d'une ambiance : la même scène que sur la maquette, dessinée dans un canvas.
+     Paramètres : a = ambiance, m = anim | eco, f = police du texte de l'ambiance.
+     Le fond d'écran (SceneView.qml) appelle ambPause(true/false) : plein écran, jeu, verrouillage. -->
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  canvas { position: absolute; display: block; }
+  /* lettres peintes des tasses (Chocolat) : la police voyage avec le fond d'écran (licence OFL) */
+  @font-face { font-family: 'Kaushan Script'; src: url('fonts/KaushanScript-Regular.ttf'); }
+</style>
+<script src="_prelude.js"></script>
+<script src="kiku.js"></script>
+<script src="hanabi.js"></script>
+<script src="chocolat.js"></script>
+<script src="sakura.js"></script>
+<script src="foret.js"></script>
+<script src="neon.js"></script>
+<script src="encre.js"></script>
+<script src="lofi.js"></script>
+<script src="golden.js"></script>
+<script src="course.js"></script>
+<script src="abysses.js"></script>
+<script src="aurore.js"></script>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+(function () {
+  const Q = new URLSearchParams(location.search);
+  const id = Q.get('a') || 'sakura';
+  const eco = Q.get('m') === 'eco';
+  const font = Q.get('f') || 'sans-serif';
+  const SCENES = { kiku: KikuScene, hanabi: HanabiScene, chocolat: ChocolatScene, sakura: SakuraScene, foret: ForetScene, neon: NeonScene,
+                   encre: EncreScene, lofi: LofiScene, golden: GoldenScene, course: CourseScene, abysses: AbyssesScene, aurore: AuroreScene };
+  const cv = document.getElementById('cv');
+  let sc = null, paused = false, raf = 0, last = 0, clock = 0, prev = 0;
+
+  // la scène est dessinée en 1440 × 810 puis agrandie pour couvrir l'écran (comme une image « remplir »)
+  function layout() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const k = Math.max(vw / 1440, vh / 810);
+    cv.style.width = (1440 * k) + 'px'; cv.style.height = (810 * k) + 'px';
+    cv.style.left = ((vw - 1440 * k) / 2) + 'px'; cv.style.top = ((vh - 810 * k) / 2) + 'px';
+    return Math.min(3, k * (window.devicePixelRatio || 1) * (eco ? 0.75 : 1));
+  }
+  function build() {
+    const mk = {
+      dpr: layout(), serif: '"Fraunces", Georgia, serif', sans: '"' + font + '", system-ui, sans-serif', variant: 'A',
+      fonts: { script: '"Pinyon Script", cursive', brush: '"Kaushan Script", cursive' },
+      canvas: (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+    };
+    sc = (SCENES[id] || SakuraScene)(cv, mk);
+    sc.frame(clock);
+    document.title = 'ready:' + id;
+  }
+  // horloge de la scène : elle s'arrête pendant la pause, et repart d'où elle était
+  function loop(now) {
+    raf = 0;
+    if (paused || !sc) return;
+    const step = 1000 / ((sc.fps || 24) / (eco ? 2 : 1));
+    if (!prev) prev = now;
+    if (now - last >= step - 2) {
+      clock += Math.min(0.25, (now - prev) / 1000); prev = now; last = now;
+      sc.frame(clock);
+    }
+    raf = requestAnimationFrame(loop);
+  }
+  window.ambPause = function (p) {
+    paused = !!p;
+    if (paused) { if (raf) cancelAnimationFrame(raf); raf = 0; }
+    else if (!raf) { prev = 0; raf = requestAnimationFrame(loop); }
+  };
+  let resizeT = 0;
+  window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(build, 400); });
+
+  const fonts = ['italic 600 104px Fraunces', '128px "Pinyon Script"', '104px "Kaushan Script"', '700 60px "' + font + '"'];
+  const go = () => { build(); raf = requestAnimationFrame(loop); };
+  if (document.fonts && document.fonts.load) Promise.all(fonts.map((f) => document.fonts.load(f).catch(() => null))).then(go, go);
+  else go();
+})();
+</script>
+</body>
+</html>

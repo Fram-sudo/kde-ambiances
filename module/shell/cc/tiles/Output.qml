@@ -70,4 +70,5 @@ Item {
             onMoved: (v) => Audio.setVolume(v / 100) }
         Label { cc: r.cc; width: 42; horizontalAlignment: Text.AlignRight; bold: true; px: 12; anchors.verticalCenter: parent.verticalCenter; text: Math.round(Audio.volume * 100) + " %" }
     }
+    ScrollHint { target: lv; color: r.cc.tileBg; accent: r.cc.t.acc; visible: lv.visible }
 }

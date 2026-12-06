@@ -1,6 +1,6 @@
 # Ambiances v3
 
-Thème KDE Plasma 6 pour CachyOS : 9 ambiances (Sakura, Forêt, Néon, Encre, Lo-fi, Golden hour, Course de rue, Abysses, Aurore).
+Thème KDE Plasma 6 pour CachyOS : 12 ambiances (Sakura, Forêt, Néon, Encre, Lo-fi, Golden hour, Course de rue, Abysses, Aurore, Kiku, Hanabi, Chocolat), chacune avec son fond d'écran animé.
 
 Tout s'installe dans ton dossier personnel. Seul le module (partie B) installe quelques paquets avec sudo.
 
@@ -11,7 +11,7 @@ Tout s'installe dans ton dossier personnel. Seul le module (partie B) installe q
 | A. Base | couleurs, style Plasma, curseurs, thèmes globaux, écran de démarrage, fond animé, polices, verrouillage, images de connexion | `./installer.sh` | `./desinstaller.sh` |
 | B. Module | dock du bas, 3 pastilles du haut, centre de contrôle | `./module-installer.sh` | `./module-retirer.sh` |
 
-Changer d'ambiance : `./appliquer.sh sakura` (ou foret, neon, encre, lofi, golden, course, abysses, aurore).
+Changer d'ambiance : `./appliquer.sh sakura` (ou foret, neon, encre, lofi, golden, course, abysses, aurore, kiku, hanabi, chocolat).
 
 ## Test pas à pas
 
@@ -42,7 +42,8 @@ Plus tard, pour récupérer une mise à jour : `cd ~/ambiances-v3 && git pull`, 
 ./appliquer.sh sakura
 ```
 À vérifier :
-- [ ] le fond d'écran animé s'affiche avec l'heure
+- [ ] le fond d'écran animé s'affiche avec l'heure (il faut `qt6-webengine`, installé par le module ; sans lui, l'image fixe de la scène reste affichée)
+- [ ] Réglages du centre > Fond d'écran : Animé, Économe ou Fixe ; l'animation se met en pause en plein écran, en jeu et écran verrouillé
 - [ ] Dolphin et les Paramètres système ont les couleurs Sakura
 - [ ] `./appliquer.sh neon` puis `./appliquer.sh encre` changent bien tout
 - [ ] Meta+L verrouille : fond de l'ambiance, le mot de passe marche
@@ -73,7 +74,7 @@ Puis déconnecte-toi et reconnecte-toi.
 - [ ] Meta seul (ou Meta+Espace, Meta+A, le bouton de la pastille de gauche) ouvre le lanceur : épinglés, plus utilisés, tous ; taper cherche ; 12*7 donne 84 ; « Chercher partout » passe à KRunner
 - [ ] pastille de gauche : clic sur un numéro = changer de bureau, « + » = nouveau bureau, clic droit = renommer / supprimer, molette = bureau suivant ; au clavier Meta+Ctrl+← → ou Meta+Ctrl+1..4
 - [ ] capture depuis le centre (ou Impr, Meta+Maj+S) : le centre n'apparaît pas sur l'image
-- [ ] Sakura, Encre, Golden hour : le bouton lune/soleil du centre passe en version sombre, même fond d'écran
+- [ ] Sakura, Encre, Golden hour, Kiku, Chocolat : le bouton lune/soleil du centre passe en version sombre, même fond d'écran
 - [ ] vidéo plein écran : rien ne gêne, le bord du haut ou du bas fait quand même descendre pastilles et dock
 - [ ] en jeu plein écran, rien ne descend ; Meta+C, Meta+V, Alt+Tab marchent ; Échap ferme d'abord le centre s'il est ouvert
 - [ ] horloges du monde (page Agenda) : heures différentes ; clic droit > Choisir les villes

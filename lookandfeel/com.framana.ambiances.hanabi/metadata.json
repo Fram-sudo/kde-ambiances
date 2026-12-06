@@ -1,0 +1,17 @@
+{
+  "KPlugin": {
+    "Id": "com.framana.ambiances.hanabi",
+    "Name": "Ambiance Hanabi",
+    "Description": "Thème global Ambiances : Hanabi",
+    "Authors": [
+      {
+        "Name": "Framana"
+      }
+    ],
+    "License": "MIT",
+    "Version": "3.0",
+    "Website": "https://github.com/Fram-sudo/kde-ambiances"
+  },
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "X-Plasma-APIVersion": "2"
+}

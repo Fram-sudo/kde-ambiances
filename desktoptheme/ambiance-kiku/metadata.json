@@ -1,0 +1,16 @@
+{
+  "KPlugin": {
+    "Id": "ambiance-kiku",
+    "Name": "Ambiance Kiku",
+    "Description": "Style Plasma de l'ambiance Kiku",
+    "Authors": [
+      {
+        "Name": "Framana"
+      }
+    ],
+    "License": "MIT",
+    "Version": "1.0",
+    "Website": "https://github.com/Fram-sudo/kde-ambiances"
+  },
+  "X-Plasma-API": "5.0"
+}

@@ -6,6 +6,7 @@ Item {
     readonly property var tasks: { r.cc.dataRev; return r.cc.store.tasks || [] }
     TileHead { id: head; cc: r.cc; icon: "list"; text: r.cc.tr("Tâches", "Tasks") }
     ListView {
+        id: taskList
         y: head.height + 6; width: parent.width; height: parent.height - y - 30
         clip: true; spacing: 4; model: r.tasks
         delegate: Row {
@@ -24,4 +25,5 @@ Item {
             onAccepted: { if (text.trim()) { r.cc.store.tasks.push({ text: text.trim(), done: false }); r.cc.saveData(); text = "" } }
             Label { cc: r.cc; muted: true; px: 12; text: r.cc.tr("Nouvelle tâche…", "New task…"); visible: !inp.text && !inp.activeFocus; anchors.verticalCenter: parent.verticalCenter } }
     }
+    ScrollHint { target: taskList; color: r.cc.tileBg; accent: r.cc.t.acc }
 }
