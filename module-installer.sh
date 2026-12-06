@@ -144,7 +144,7 @@ gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --met
 
 echo "6/6 Démarrage des services"
 systemctl --user daemon-reload
-systemctl --user reenable ambiances-shell.service >/dev/null 2>&1 || true   # la coque démarre maintenant avec le bureau Plasma
+systemctl --user reenable ambiances-shell.service >/dev/null 2>&1 || true   # remet la coque sur la session graphique (une version l'a fait démarrer trop tôt)
 systemctl --user enable --now ambiances-bridge.service ambiances-audio.service ambiances-shell.service ambiances-clip.service ambiances-usb.service
 systemctl --user enable ambiances-detect.service
 systemctl --user restart ambiances-bridge.service ambiances-audio.service ambiances-shell.service ambiances-clip.service ambiances-usb.service   # prend tout de suite la nouvelle version

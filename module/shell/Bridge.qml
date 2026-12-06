@@ -37,7 +37,8 @@ Singleton {
         }
         onConnectionStateChanged: if (!connected) retry.restart()
     }
-    Timer { id: retry; interval: 2000; onTriggered: { sock.connected = false; sock.connected = true } }
+    // tant que le pont n'est pas joignable, on réessaie : la coque peut démarrer avant lui
+    Timer { id: retry; interval: 1500; repeat: true; running: !sock.connected; onTriggered: { sock.connected = false; sock.connected = true } }
 
     signal unlocked()
     signal launcherRequested()

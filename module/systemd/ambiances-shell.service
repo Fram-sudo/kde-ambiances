@@ -1,9 +1,10 @@
 [Unit]
 Description=Ambiances : dock, barre et centre de contrôle
-# démarre dès que KWin est là, en même temps que le bureau Plasma (pas après) : la coque est prête
-# pendant l'écran de chargement et prend le relais de l'accueil sans attendre
+# démarre avec la session graphique, une fois l'environnement de KDE en place (liste des applis du
+# dock, lanceur) et après le pont (fenêtres, bureaux, touche Meta). Plus tôt, tout ça manque.
 PartOf=graphical-session.target
-After=plasma-kwin_wayland.service
+After=graphical-session.target ambiances-bridge.service
+Wants=ambiances-bridge.service
 # si elle démarre un poil trop tôt (Wayland pas encore prêt), elle réessaie sans jamais abandonner
 StartLimitIntervalSec=0
 
@@ -15,4 +16,4 @@ Restart=on-failure
 RestartSec=2
 
 [Install]
-WantedBy=plasma-workspace.target
+WantedBy=graphical-session.target
