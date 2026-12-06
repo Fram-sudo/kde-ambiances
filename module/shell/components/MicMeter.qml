@@ -3,15 +3,15 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
-Row {
+Item {
     id: m
+    clip: true
     property var cc
     property bool muted: false
     property bool active: false
     property string sourceName: ""
     property var hist: []
     property real level: 0
-    spacing: 3
     Process {
         id: cava
         running: m.active && m.sourceName !== ""
@@ -25,16 +25,29 @@ Row {
             }
         }
     }
-    Timer { interval: 80; repeat: true; running: m.active
-        onTriggered: { const v = m.muted ? 0 : m.level; m.hist = m.hist.concat([v]).slice(-28) } }
-    Repeater {
-        model: 28
-        delegate: Rectangle {
-            required property int index
-            readonly property real v: m.hist[m.hist.length - 28 + index] || 0
-            width: (m.width - 27 * 3) / 28; height: Math.max(3, m.height * (0.08 + 0.92 * v))
-            anchors.verticalCenter: parent.verticalCenter
-            radius: 2; color: m.cc ? m.cc.t.acc : "gray"; opacity: v > 0.02 ? 1 : 0.35
+    // l'historique avance d'une barre toutes les 80 ms, et défile en continu entre deux (60 i/s)
+    readonly property real step: (m.width - 27 * 3) / 28 + 3
+    property real phase: 0
+    FrameAnimation {
+        running: m.active
+        onTriggered: {
+            m.phase += Math.min(0.05, frameTime) / 0.08
+            while (m.phase >= 1) { m.phase -= 1; const v = m.muted ? 0 : m.level; m.hist = m.hist.concat([v]).slice(-29) }
+        }
+    }
+    Row {
+        spacing: 3
+        height: m.height
+        x: -m.phase * m.step
+        Repeater {
+            model: 29
+            delegate: Rectangle {
+                required property int index
+                readonly property real v: m.hist[m.hist.length - 29 + index] || 0
+                width: (m.width - 27 * 3) / 28; height: Math.max(3, m.height * (0.08 + 0.92 * v))
+                anchors.verticalCenter: parent.verticalCenter
+                radius: 2; color: m.cc ? m.cc.t.acc : "gray"; opacity: v > 0.02 ? 1 : 0.35
+            }
         }
     }
 }

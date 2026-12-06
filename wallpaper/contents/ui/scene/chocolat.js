@@ -237,5 +237,5 @@ function ChocolatScene(cv, mk) {
     });
     g.globalAlpha = 1;
   }
-  return { frame: frame, fps: 24 };
+  return { frame: frame, fps: 60 };
 }

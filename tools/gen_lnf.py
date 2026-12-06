@@ -41,38 +41,15 @@ Theme={pid}
 """)
     open(d+"/splash/Splash.qml","w").write(f"""import QtQuick
 
+// Écran de chargement de KDE : une couleur unie, celle de l'ambiance. L'accueil de la coque
+// (« Bonjour … ») prend le relais sur la même couleur, sans que la transition se voie.
 Rectangle {{
     id: root
     color: "{a['bg']}"
     property int stage
-
-    Column {{
-        anchors.centerIn: parent
-        spacing: 26
-        Text {{
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: "{a['name']}"
-            color: "{a['tx']}"
-            font.family: "{a['fontDisplay']}"
-            font.pixelSize: 44
-            font.weight: Font.DemiBold
-            opacity: root.stage > 0 ? 1 : 0
-            Behavior on opacity {{ NumberAnimation {{ duration: 500 }} }}
-        }}
-        Rectangle {{
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 220; height: 4; radius: 2
-            color: Qt.rgba({rgb(a['acc'])[0]/255:.3f}, {rgb(a['acc'])[1]/255:.3f}, {rgb(a['acc'])[2]/255:.3f}, 0.18)
-            Rectangle {{
-                height: parent.height; radius: 2
-                color: "{a['acc']}"
-                width: parent.width * Math.min(root.stage, 6) / 6
-                Behavior on width {{ NumberAnimation {{ duration: 400; easing.type: Easing.OutCubic }} }}
-            }}
-        }}
-    }}
 }}
 """)
+
     for fname, size in (("preview.png",(400,250)),("fullscreenpreview.jpg",(1920,1080))):
         im = Image.new("RGB", size, rgb(a["bg"])); dr = ImageDraw.Draw(im); w,h = size; k = w/400
         dr.rounded_rectangle([w*.08,h*.06,w*.92,h*.06+18*k], radius=9*k, fill=tuple(int(c*.85+ (255 if not dark(a['bg']) else 40)*.15) for c in rgb(a["bg"])))

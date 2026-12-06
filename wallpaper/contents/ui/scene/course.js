@@ -75,5 +75,5 @@ function CourseScene(cv, mk) {
     g.restore();
     g.fillStyle = '#060608'; g.fillRect(0, 760, W, 50); for (var i = 0; i < 40; i++) g.fillRect(i * 38, 700, 6, 70); g.fillRect(0, 696, W, 8);
   }
-  return { frame: frame, fps: 30 };
+  return { frame: frame, fps: 60 };
 }

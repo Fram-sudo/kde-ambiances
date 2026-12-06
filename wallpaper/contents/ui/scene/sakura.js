@@ -102,5 +102,5 @@ function SakuraScene(cv, mk) {
       g.fillStyle = p.c; g.fill(); g.restore();
     });
   }
-  return { frame: frame, fps: 24 };
+  return { frame: frame, fps: 60 };
 }

@@ -72,5 +72,5 @@ function AbyssesScene(cv, mk) {
       g.closePath(); g.fill();
     });
   }
-  return { frame: frame, fps: 24 };
+  return { frame: frame, fps: 60 };
 }

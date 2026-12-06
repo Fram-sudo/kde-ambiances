@@ -31,7 +31,7 @@ PanelWindow {
     readonly property bool hidden: (Bridge.gameFullscreen && !ShellState.ccOpen) || Bridge.locked
     readonly property bool forced: ShellState.ccOpen && !Bridge.locked
 
-    // une pastille descend : souris sur le bord au-dessus (après un court arrêt), sur la pastille,
+    // une pastille descend : souris sur le bord au-dessus (après 60 ms), sur la pastille,
     // ou panneau/menu ouvert dessous. Elle remonte 0,7 s après.
     component Rev: Item {
         id: rv
@@ -42,7 +42,7 @@ PanelWindow {
         onEdgeChanged: if (edge && !open) dwell.restart(); else dwell.stop()
         onKeepChanged: if (keep) open = true
         onHoldChanged: if (hold) leave.stop(); else leave.restart()
-        Timer { id: dwell; interval: 250; onTriggered: if (rv.edge) rv.open = true }
+        Timer { id: dwell; interval: 60; onTriggered: if (rv.edge) rv.open = true }   // 60 ms : imperceptible, mais un simple passage de souris ne déclenche rien
         Timer { id: leave; interval: 700; onTriggered: if (!rv.hold) rv.open = false }
     }
     Rev { id: revL; edge: zL.hovered && !bar.hidden; keep: !bar.hidden && (hl.hovered || bar.forced || (panel.visible && bar.panelSide === "l")) }
@@ -245,8 +245,8 @@ PanelWindow {
                             property real fake: 0.4
                             width: 3; radius: 1.5; color: Theme.acc
                             anchors.bottom: parent.bottom
-                            height: 3 + 11 * (audio.live && audio.levels.length ? Math.min(1, audio.levels[[2, 10, 22][index]] * 1.3) : fake)
-                            Behavior on height { NumberAnimation { duration: audio.live ? 60 : 300 } }
+                            Glide { id: eqv; target: audio.live && audio.levels.length ? Math.min(1, audio.levels[[2, 10, 22][index]] * 1.3) : parent.fake; up: audio.live ? 28 : 7; down: audio.live ? 9 : 5 }
+                            height: 3 + 11 * eqv.value
                             Timer { interval: [790, 530, 310][index]; repeat: true; running: !!bar.player && !audio.live; onTriggered: parent.fake = 0.15 + Math.random() * 0.85 }
                         }
                     }

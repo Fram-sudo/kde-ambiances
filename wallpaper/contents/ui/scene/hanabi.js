@@ -184,5 +184,5 @@ function HanabiScene(cv, mk) {
     });
     g.drawImage(fgc[0], 0, 0, W, H);
   }
-  return { frame: frame, fps: 30 };
+  return { frame: frame, fps: 60 };
 }

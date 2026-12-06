@@ -41,13 +41,13 @@ PanelWindow {
             layer.enabled: true
             layer.smooth: true
             transform: Translate { id: lift; y: 10 }
-            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 14; height: 14; radius: 7; color: ShellState.veilAcc; antialiasing: true
+            Rectangle { id: dotV; anchors.horizontalCenter: parent.horizontalCenter; width: 14; height: 14; radius: 7; color: ShellState.veilAcc; antialiasing: true
                 // pendant une déconnexion : le point respire, on voit que ça travaille
                 SequentialAnimation on opacity {
                     running: ShellState.veilBusy; loops: Animation.Infinite
                     NumberAnimation { to: 0.25; duration: 520; easing.type: Easing.InOutSine }
                     NumberAnimation { to: 1; duration: 520; easing.type: Easing.InOutSine }
-                    onStopped: parent.opacity = 1
+                    onStopped: dotV.opacity = 1
                 } }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter

@@ -39,5 +39,5 @@ function GoldenScene(cv, mk) {
     specks.forEach(function (s) { var x = s.x + Math.sin(t * s.sp + s.ph) * 30 + t * 4 % W, y = s.y + Math.sin(t * s.sp * 1.4 + s.ph) * 14; var a = 0.3 + 0.3 * Math.sin(t + s.ph); P.glow(g, x % W, y, 6, '255,230,170', a.toFixed(2)); });
     g.restore();
   }
-  return { frame: frame, fps: 24 };
+  return { frame: frame, fps: 60 };
 }

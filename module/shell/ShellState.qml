@@ -79,6 +79,9 @@ Singleton {
     }
     Timer { interval: 3000; repeat: true; running: true; triggeredOnStart: true; onTriggered: if (st.ccOpen || !st.avatarUrl) faceProc.running = true }
 
+    // accueil d'ouverture de session : null = on ne sait pas encore, true = à afficher, false = non
+    property var greet: null
+
     // voile de transition entre deux ambiances
     property real veil: 0
     property color veilColor: "black"
@@ -90,17 +93,30 @@ Singleton {
     // déconnexion, redémarrage, extinction : le voile couvre l'écran tout de suite avec un mot,
     // puis KDE ferme la session (ça prend une ou deux secondes, le temps de fermer les applis).
     // Si KDE annule (une appli refuse de fermer), le voile se lève tout seul.
-    function sessionAction(text, cmd) {
+    function sessionAction(text, cmd, kind) {
         ccOpen = false
+        blocked = null
         const t = Theme.t
         veilColor = t.bg; veilAcc = t.acc; veilText = t.tx; veilFont = t.fontDisplay; veilName = text
         veilBusy = true
         veil = 1
         sessionTimer.cmd = cmd
+        sessionTimer.kind = kind || ""
         sessionTimer.restart()
-        sessionSafety.restart()
+        sessionWatch.stop()
     }
-    Timer { id: sessionTimer; property string cmd: ""; interval: 450; onTriggered: Quickshell.execDetached(["sh", "-c", cmd]) }
-    Timer { id: sessionSafety; interval: 20000; onTriggered: { st.veilBusy = false; st.veil = 0 } }
+    // le mot reste lisible 1,8 s, puis KDE ferme la session
+    Timer { id: sessionTimer; property string cmd: ""; property string kind: ""; interval: 1800
+        onTriggered: { Quickshell.execDetached(["sh", "-c", cmd]); sessionWatch.restart() } }
+    // toujours là 8 s plus tard : quelque chose retient la session (document non enregistré, appli
+    // qui demande une confirmation...). On lève le voile et on dit quelles fenêtres sont encore ouvertes.
+    property var blocked: null    // { kind, cmd, windows: [titres] }
+    Timer { id: sessionWatch; interval: 8000
+        onTriggered: {
+            const wins = (Bridge.windows || []).map(w => (w.title || w.cls || w.appId)).filter(x => x)
+            st.blocked = { kind: sessionTimer.kind, cmd: sessionTimer.cmd, windows: wins.slice(0, 6) }
+            st.veilBusy = false; st.veil = 0
+        } }
+    function retrySession() { const b = blocked; blocked = null; if (b) sessionAction(veilName, b.cmd, b.kind) }
     function setMode(m) { st.mode = m; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/ambiance-mode", m]) }
 }

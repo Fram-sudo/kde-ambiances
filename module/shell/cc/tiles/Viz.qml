@@ -2,6 +2,7 @@
 // Sans cava, elles bougent doucement quand un lecteur joue (MPRIS).
 import QtQuick
 import "../.."
+import "../../components"
 Item {
     id: r
     property var cc; property var tile
@@ -25,9 +26,9 @@ Item {
                 width: (r.width - (r.n - 1) * 3) / r.n
                 anchors.bottom: parent.bottom
                 radius: 2; color: r.cc.t.acc
-                opacity: 0.35 + 0.65 * (height / r.height)
-                height: r.playing ? Math.max(4, v * r.height) : 4
-                Behavior on height { NumberAnimation { duration: r.live ? 70 : 420; easing.type: Easing.OutQuad } }
+                Glide { id: vg; target: r.playing ? parent.v : 0; up: r.live ? 28 : 5; down: r.live ? 9 : 4 }
+                opacity: 0.35 + 0.65 * vg.value
+                height: Math.max(4, vg.value * r.height)
             }
         }
     }
