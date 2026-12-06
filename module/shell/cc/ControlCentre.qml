@@ -150,7 +150,8 @@ Item {
     Timer { interval: 600000; repeat: true; running: ctl.expanded && ctl.agendaConfigured; triggeredOnStart: true
         onTriggered: ctl.helper("ics", o => { if (o && o.events) ctl.events = o.events }) }
     function fmtBytes(b, perSec) {
-        const u = ctl.fr ? ["o", "Ko", "Mo", "Go", "To"] : ["B", "KB", "MB", "GB", "TB"]
+        // unités binaires (1 Kio = 1024 o) : les mêmes chiffres et les mêmes noms que Dolphin et le Moniteur système
+        const u = ctl.fr ? ["o", "Kio", "Mio", "Gio", "Tio"] : ["B", "KiB", "MiB", "GiB", "TiB"]
         let i = 0; while (b >= 1024 && i < 4) { b /= 1024; i++ }
         return (i >= 2 ? b.toFixed(1) : Math.round(b)).toString().replace(".", ctl.fr ? "," : ".") + " " + u[i] + (perSec ? "/s" : "")
     }

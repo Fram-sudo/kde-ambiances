@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Ambiances : installation complète en une commande.
+#   bash -c "$(curl -fsSL https://raw.githubusercontent.com/Fram-sudo/kde-ambiances/main/install.sh)"
+# Lancé depuis le web, il récupère le dépôt dans ~/.local/share/ambiances-src puis se relance de là.
+# Lancé depuis un clone (./install.sh), il installe ce clone. Relancer = mettre à jour.
+set -euo pipefail
+REPO="https://github.com/Fram-sudo/kde-ambiances.git"; BRANCH="${AMBIANCES_BRANCH:-main}"
+SRC="$HOME/.local/share/ambiances-src"
+rouge() { printf '\033[31m%s\033[0m\n' "$*"; }
+etape() { printf '\n\033[1m%s\033[0m\n' "$*"; }
+
+# ---------------------------------------------------------------- vérifications
+[ "$(id -u)" -ne 0 ] || { rouge "Lance-le avec ton compte, pas avec sudo : il demandera le mot de passe quand il le faut."; exit 1; }
+command -v pacman >/dev/null || { rouge "Ambiances s'installe sur Arch et ses dérivées (CachyOS, EndeavourOS, Manjaro…). pacman est introuvable ici."; exit 1; }
+v=$(plasmashell --version 2>/dev/null | grep -oE '[0-9]+' | head -1 || true)
+[ "${v:-0}" -ge 6 ] || { rouge "Il faut KDE Plasma 6 (trouvé : ${v:-aucun})."; exit 1; }
+[ "${XDG_SESSION_TYPE:-}" = wayland ] || { rouge "Ouvre une session Plasma (Wayland) puis relance. Session actuelle : ${XDG_SESSION_TYPE:-inconnue}."; exit 1; }
+
+# ---------------------------------------------------------------- dépôt
+here="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
+if [ -z "$here" ] || [ ! -f "$here/installer.sh" ] || [ ! -f "$here/module-installer.sh" ]; then
+  command -v git >/dev/null || sudo pacman -S --needed --noconfirm git
+  if [ -d "$SRC/.git" ]; then etape "Mise à jour du dépôt"; git -C "$SRC" pull --ff-only
+  else etape "Téléchargement du dépôt"; git clone --depth 1 -b "$BRANCH" "$REPO" "$SRC"; fi
+  exec bash "$SRC/install.sh"
+fi
+cd "$here"
+
+etape "Ambiances $(cat VERSION 2>/dev/null)"
+echo "Base : couleurs, styles, curseurs, polices, fonds animés, écran de chargement"
+./installer.sh
+echo
+echo "Module : dock, pilules du haut, centre de contrôle (demande le mot de passe pour les paquets)"
+./module-installer.sh
+mkdir -p "$HOME/.config/ambiances"; printf '%s' "$here" > "$HOME/.config/ambiances/source"
+etape "C'est installé."
+echo "Déconnecte-toi puis reconnecte-toi pour que tout soit actif."
+echo "Ensuite : Meta + / affiche tous les raccourcis. Mise à jour : ambiance update. Tout retirer : ambiance uninstall."
