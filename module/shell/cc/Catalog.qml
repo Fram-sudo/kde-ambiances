@@ -54,7 +54,16 @@ Rectangle {
                         Row { x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 10
                             Icon { name: Tiles.icons[modelData]; size: 17; color: cat.cc.t.acc; anchors.verticalCenter: parent.verticalCenter }
                             Label { cc: cat.cc; text: cat.cc.tileName(modelData); px: 12; bold: true; anchors.verticalCenter: parent.verticalCenter } }
-                        MouseArea { id: hov; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cat.cc.addTile(modelData) }
+                        // clic : à la première place libre ; glisser : la poser où on veut dans la grille
+                        MouseArea { id: hov; anchors.fill: parent; hoverEnabled: true; preventStealing: true
+                            cursorShape: moved ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                            property real px0; property real py0; property bool moved: false
+                            onPressed: (m) => { px0 = m.x; py0 = m.y; moved = false }
+                            onPositionChanged: (m) => { if (!pressed) return
+                                if (!moved && Math.hypot(m.x - px0, m.y - py0) > 6) moved = true
+                                if (moved) { const p = mapToItem(cat.cc, m.x, m.y); cat.cc.newDragMove(modelData, p.x, p.y) } }
+                            onReleased: (m) => { if (moved) { const p = mapToItem(cat.cc, m.x, m.y); cat.cc.newDragEnd(modelData, p.x, p.y); moved = false } else cat.cc.addTile(modelData) }
+                            onCanceled: { if (moved) cat.cc.newDragEnd(modelData, -1, -1); moved = false } }
                     }
                 }
             }

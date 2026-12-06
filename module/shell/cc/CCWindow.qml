@@ -47,7 +47,8 @@ PanelWindow {
 
     // Échap ferme le centre, où que soit le focus dans la fenêtre
     // Échap : ferme d'abord la fenêtre ouverte dans le centre (villes, réglages), puis le centre
-    function closeTop() { if (cc.clocksOpen) cc.clocksOpen = false; else if (cc.settingsOpen) cc.settingsOpen = false; else ShellState.ccOpen = false }
+    function closeTop() { if (cc.clocksOpen) cc.clocksOpen = false; else if (cc.settingsOpen) cc.settingsOpen = false; else if (cc.catalogOpen) cc.catalogOpen = false; else if (cc.edit) cc.edit = false; else ShellState.ccOpen = false }
+    Shortcut { sequences: [StandardKey.Undo]; enabled: win.shown && cc.edit; context: Qt.WindowShortcut; onActivated: cc.undo() }
     Shortcut { sequences: ["Escape"]; enabled: win.shown; context: Qt.WindowShortcut; onActivated: win.closeTop() }
     Item { focus: win.shown; Keys.onEscapePressed: win.closeTop() }
 
