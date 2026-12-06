@@ -18,5 +18,53 @@ case "${1:-current}" in
              [[ " ${L[*]} " == *" $2 "* ]] || { echo "Ambiance inconnue : $2"; exit 1; }
              mkdir -p "$HOME/.config/ambiances"; echo "$2" > "$HOME/.config/ambiances/default"
            else cat "$HOME/.config/ambiances/default" 2>/dev/null || echo sakura; fi ;;
-  *) echo "usage : ambiance set <nom> | next | current | default [<nom>]"; exit 1 ;;
+  # ce que consomme chaque morceau du thème, mesuré sur 3 secondes
+  diag) exec python3 - "${2:-3}" <<'PY'
+import os, sys, time
+GROUPS = [("Coque (qs)", lambda a: a[0].endswith("qs") or "quickshell" in a[0]),
+          ("Pont D-Bus", lambda a: "ambiance-bridge" in " ".join(a[:2])),
+          ("Audio (barres)", lambda a: "ambiance-audio" in " ".join(a[:2])),
+          ("cava", lambda a: a[0].endswith("cava")),
+          ("Assistant", lambda a: "ambiance-helper" in " ".join(a[:2])),
+          ("Bureau (plasmashell)", lambda a: a[0].endswith("plasmashell")),
+          ("Fond animé (WebEngine)", lambda a: "QtWebEngineProcess" in a[0]),
+          ("KWin", lambda a: a[0].endswith("kwin_wayland"))]
+tck, page, ncpu = os.sysconf("SC_CLK_TCK"), os.sysconf("SC_PAGE_SIZE"), os.cpu_count() or 1
+def snap():
+    out = {}
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit(): continue
+        try:
+            args = open(f"/proc/{pid}/cmdline", "rb").read().split(b"\0")
+            args = [x.decode(errors="ignore") for x in args if x]
+            if not args: continue
+            st = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()
+            rss = int(open(f"/proc/{pid}/statm").read().split()[1]) * page
+            out[pid] = (args, int(st[11]) + int(st[12]), rss)
+        except OSError: pass
+    return out
+dur = float(sys.argv[1]); a = snap(); time.sleep(dur); b = snap()
+rows = []
+for name, match in GROUPS:
+    cpu = ram = n = 0
+    for pid, (args, t, rss) in b.items():
+        if args[0].startswith("python") and len(args) > 1: args = args[1:]
+        if not match(args): continue
+        n += 1; ram += rss
+        cpu += (t - a[pid][1]) / tck / dur * 100 if pid in a else 0
+    rows.append((name, n, cpu, ram))
+print(f"{'Morceau':<26}{'proc.':>6}{'CPU':>9}{'RAM':>10}")
+for name, n, cpu, ram in rows:
+    print(f"{name:<26}{n:>6}{(f'{cpu:.1f} %' if n else '-'):>9}{(f'{ram/2**20:.0f} Mo' if n else '-'):>10}")
+tc, tr = sum(r[2] for r in rows), sum(r[3] for r in rows)
+print(f"{'Total':<32}{f'{tc:.1f} %':>9}{f'{tr/2**20:.0f} Mo':>10}")
+print(f"\nCPU en % d'un cœur ({ncpu} cœurs au total), mesuré sur {dur:g} s.")
+try:
+    import subprocess
+    m = subprocess.run(["kreadconfig6", "--file", "plasma-org.kde.plasma.desktop-appletsrc", "--group", "Containments", "--group", "1", "--group", "Wallpaper", "--group", "com.framana.ambiances.wallpaper", "--group", "General", "--key", "Mode"], capture_output=True, text=True).stdout.strip()
+    if m: print(f"Fond d'écran : {dict(anim='Animé', eco='Économe', fixe='Fixe').get(m, m)}")
+except Exception: pass
+PY
+;;
+  *) echo "usage : ambiance set <nom> | next | current | default [<nom>] | police [<nom>] | diag [secondes]"; exit 1 ;;
 esac

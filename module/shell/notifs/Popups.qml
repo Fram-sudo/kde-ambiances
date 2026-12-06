@@ -45,7 +45,7 @@ PanelWindow {
                 Timer { interval: 30000; repeat: true; running: true; onTriggered: card.ago = Math.floor((Date.now() - card.born) / 60000) }
                 x: 400
                 Component.onCompleted: slideIn.start()
-                NumberAnimation { id: slideIn; target: card; property: "x"; from: 400; to: 0; duration: 260; easing.type: Easing.OutCubic }
+                NumberAnimation { id: slideIn; target: card; property: "x"; from: 400; to: 0; duration: Motion.normal; easing.type: Easing.OutCubic }
 
                 Timer {   // disparition automatique (pas pour les urgences)
                     interval: card.n.expireTimeout > 0 ? card.n.expireTimeout : 6500

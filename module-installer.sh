@@ -104,6 +104,15 @@ cap video "vidéo" "Meta+Shift+R"
 for k in _launch ActiveWindowScreenShot FullScreenScreenShot RectangularRegionScreenShot RecordRegion; do
     kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.spectacle.desktop --key "$k" none
 done
+cat > "$A/ambiances-aide.desktop" <<D
+[Desktop Entry]
+Type=Application
+Name=Ambiances : aide-mémoire des raccourcis
+Exec=qs -p $S/shell ipc call aide toggle
+X-KDE-Shortcuts=Meta+/,Meta+F1
+NoDisplay=true
+D
+kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-aide.desktop --key _launch "$(printf 'Meta+/\tMeta+F1')"
 cat > "$A/ambiances-next.desktop" <<D
 [Desktop Entry]
 Type=Application
@@ -135,6 +144,7 @@ gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --met
 
 echo "6/6 Démarrage des services"
 systemctl --user daemon-reload
+systemctl --user reenable ambiances-shell.service >/dev/null 2>&1 || true   # la coque démarre maintenant avec le bureau Plasma
 systemctl --user enable --now ambiances-bridge.service ambiances-audio.service ambiances-shell.service ambiances-clip.service ambiances-usb.service
 systemctl --user enable ambiances-detect.service
 systemctl --user restart ambiances-bridge.service ambiances-audio.service ambiances-shell.service ambiances-clip.service ambiances-usb.service   # prend tout de suite la nouvelle version

@@ -15,6 +15,7 @@ Rectangle {
     color: cc.t.tl
     clip: true
     onTileIdChanged: loader.load()
+    Connections { target: tile.cc; function onEverOpenedChanged() { loader.load() } }
 
     Loader {
         id: loader
@@ -23,7 +24,7 @@ Rectangle {
         asynchronous: false
         Component.onCompleted: load()
         property string loadedId: ""
-        function load() { if (tile.tileId && tile.tileId !== loadedId) { loadedId = tile.tileId; setSource("tiles/" + Tiles.file[tile.tileId] + ".qml", { cc: tile.cc, tile: tile }) } }
+        function load() { if (tile.cc.everOpened && tile.tileId && tile.tileId !== loadedId) { loadedId = tile.tileId; setSource("tiles/" + Tiles.file[tile.tileId] + ".qml", { cc: tile.cc, tile: tile }) } }
     }
     Column {
         visible: loader.status === Loader.Error

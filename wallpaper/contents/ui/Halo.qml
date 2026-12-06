@@ -19,7 +19,8 @@ Item {
     Behavior on opacity { NumberAnimation { duration: 600 } }
 
     Loader { id: probe; source: "MprisProbe.qml" }   // isolé : si le module MPRIS manque, le halo reste calme
-    AudioLevels { id: audio; enabled: h.visible }
+    property bool paused: false     // fond caché (fenêtre agrandie, plein écran...) : on n'écoute plus le son
+    AudioLevels { id: audio; enabled: h.visible && !h.paused }
 
     // sans le son en direct : battement doux, comme la maquette
     Timer {
@@ -48,7 +49,7 @@ Item {
     // une seule horloge pour toutes les barres, calée sur l'affichage de l'écran : chaque barre glisse
     // vers sa valeur à chaque image (montée rapide, descente plus douce). Rien ne saute, quel que
     // soit le rythme d'arrivée des niveaux du son.
-    FrameAnimation { id: frames; running: h.visible && h.opacity > 0 }
+    FrameAnimation { id: frames; running: h.visible && h.opacity > 0 && !h.paused }
 
     Item {
         id: bars

@@ -54,7 +54,7 @@
     };
     sc = (SCENES[id] || SakuraScene)(cv, mk);
     sc.frame(clock);
-    document.title = 'ready:' + id;
+    document.title = 'ready:' + id + ':' + Date.now();   // unique : le fond d'écran le voit à chaque (re)chargement
   }
   // horloge de la scène : elle s'arrête pendant la pause, et repart d'où elle était
   function loop(now) {

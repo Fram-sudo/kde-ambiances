@@ -25,6 +25,7 @@ Singleton {
     property alias darkLight: a.darkLight
     property alias wallMode: a.wallMode
     property alias sysFont: a.sysFont
+    property alias reduceMotion: a.reduceMotion
     property alias deskTz: a.deskTz
     property alias deskTzLabel: a.deskTzLabel
     readonly property bool fr: (a.lang || Quickshell.env("LANGUAGE") || Quickshell.env("LANG") || Qt.locale().name || "fr").indexOf("fr") === 0   // la langue du système
@@ -47,6 +48,7 @@ Singleton {
             id: a
             property string lang: ""
             property string wallMode: "anim"
+            property bool reduceMotion: false  // animations quasi instantanées
             property string sysFont: ""      // police du système (vide = celle de l'ambiance)
             property string deskTz: ""       // fuseau de l'heure du bureau (vide = celui du système)
             property string deskTzLabel: ""  // ville affichée à côté de la date
@@ -85,6 +87,7 @@ Singleton {
         function onAppUsageChanged() { cfg.save() }
         function onDarkLightChanged() { cfg.save() }
         function onWallModeChanged() { cfg.save() }
+        function onReduceMotionChanged() { cfg.save() }
         function onSysFontChanged() { cfg.save(); if (cfg.loaded) Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/ambiance", "police", cfg.sysFont]) }
         function onDeskTzChanged() { cfg.save() }
         function onDeskTzLabelChanged() { cfg.save() }

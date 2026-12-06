@@ -2,7 +2,8 @@
 """ambiance-audio : analyse le son en direct (cava) et l'envoie aux widgets des Ambiances.
 
 Petit serveur WebSocket sur 127.0.0.1:47800. Il lance cava seulement quand un widget
-l'écoute (fond d'écran, centre de contrôle, barre du haut) et l'arrête 3 s après le dernier.
+l'écoute (fond d'écran, centre de contrôle, barre du haut) ET que du son est vraiment joué
+(un flux PipeWire actif, vérifié toutes les 2 s) ; il l'arrête 3 s après, sinon.
 Chaque message : 48 valeurs de 0 à 1000 séparées par des « ; ».
 """
 import asyncio, base64, hashlib, os, shutil, struct, sys
@@ -77,6 +78,42 @@ async def stop_later():
         cava.terminate()
 
 
+async def sound_playing():
+    """Un flux de lecture non suspendu existe-t-il ? (pactl, compatible PipeWire)"""
+    try:
+        p = await asyncio.create_subprocess_exec("pactl", "-f", "json", "list", "sink-inputs",
+                                                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        out, _ = await asyncio.wait_for(p.communicate(), 3)
+        import json
+        return any(not x.get("corked", False) for x in json.loads(out or b"[]"))
+    except Exception:
+        return True     # dans le doute, on garde l'analyse
+
+
+async def supervise():
+    """cava ne tourne que s'il y a des widgets ET du son : silence 3 s = cava arrêté, zéro envoyé."""
+    quiet = 0
+    while True:
+        await asyncio.sleep(2)
+        if not clients:
+            continue
+        playing = await sound_playing()
+        if playing:
+            quiet = 0
+            if cava is None:
+                asyncio.create_task(run_cava())
+        else:
+            quiet += 1
+            if quiet >= 2 and cava:
+                cava.terminate()
+                msg = frame(";".join(["0"] * BARS))
+                for w in list(clients):
+                    try:
+                        w.write(msg)
+                    except Exception:
+                        clients.discard(w)
+
+
 async def handle(reader, writer):
     global stop_task
     try:
@@ -98,7 +135,7 @@ async def handle(reader, writer):
     if stop_task:
         stop_task.cancel()
         stop_task = None
-    if cava is None:
+    if cava is None and await sound_playing():
         asyncio.create_task(run_cava())
     try:
         while True:
@@ -118,6 +155,7 @@ async def handle(reader, writer):
 
 async def main():
     server = await asyncio.start_server(handle, HOST, PORT)
+    asyncio.create_task(supervise())
     async with server:
         await server.serve_forever()
 

@@ -1,5 +1,6 @@
 // Bouton à icône seule, infobulle au survol (nom + raccourci), clic droit = menu.
 import QtQuick
+import ".."
 
 Rectangle {
     id: b
@@ -20,7 +21,7 @@ Rectangle {
     color: danger && ma.containsMouse ? "#ef4444" : bg
     scale: ma.pressed ? 0.94 : 1
     Behavior on scale { NumberAnimation { duration: 90 } }
-    Behavior on color { ColorAnimation { duration: 150 } }
+    Behavior on color { ColorAnimation { duration: Motion.fast } }
     Rectangle { anchors.fill: parent; radius: parent.radius; color: b.fg; opacity: ma.containsMouse && !b.active ? 0.08 : 0 }
     Icon { anchors.centerIn: parent; name: b.icon; size: b.iconSize; color: b.danger && ma.containsMouse ? "white" : b.fg }
     MouseArea {

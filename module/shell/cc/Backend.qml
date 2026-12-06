@@ -29,7 +29,37 @@ Item {
             }
         }
     }
-    function run(cmd, cb) { procC.createObject(be, { command: ["sh", "-c", "export PATH=\"$HOME/.local/bin:$PATH\"; " + cmd], cb: cb || null }) }
+    // assistant permanent (ambiance-helper serve) : les tuiles l'interrogent sans relancer Python à
+    // chaque fois. S'il n'est pas là (ancienne version), on retombe sur un lancement par demande.
+    property int seq: 0
+    property var pending: ({})
+    Process {
+        id: daemon
+        command: ["sh", "-c", "export PATH=\"$HOME/.local/bin:$PATH\"; exec ambiance-helper serve"]
+        running: true
+        stdinEnabled: true
+        stdout: SplitParser {
+            onRead: (line) => {
+                const i = line.indexOf("\t"); if (i < 0) return
+                const n = line.slice(0, i); let t = ""
+                try { t = JSON.parse(line.slice(i + 1)) } catch (e) { t = "" }
+                const cb = be.pending[n]; delete be.pending[n]
+                if (cb) cb(t, 0)
+            }
+        }
+        onExited: { const p = be.pending; be.pending = {}; for (const k in p) if (p[k]) p[k]("", 1); restartDaemon.restart() }
+    }
+    Timer { id: restartDaemon; interval: 1500; onTriggered: daemon.running = true }
+    function run(cmd, cb) {
+        const pre = "ambiance-helper "
+        if (daemon.running && cmd.indexOf(pre) === 0) {
+            const n = String(++seq)
+            pending[n] = cb || null
+            daemon.write(n + "\t" + cmd.slice(pre.length).replace(/\n/g, " ") + "\n")
+            return
+        }
+        procC.createObject(be, { command: ["sh", "-c", "export PATH=\"$HOME/.local/bin:$PATH\"; " + cmd], cb: cb || null })
+    }
     function launch(id, fallback) { ShellState.openApp(id, fallback || id) }
     function spawn(cmd) { ShellState.runFromCC(["sh", "-c", "export PATH=\"$HOME/.local/bin:$PATH\"; " + cmd]) }
 }

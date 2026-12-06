@@ -19,7 +19,20 @@ WebEngineView {
     settings.playbackRequiresUserGesture: true
     url: Qt.resolvedUrl("scene/index.html") + "?a=" + ambiance + "&m=" + mode + "&f=" + encodeURIComponent(font)
     onUrlChanged: ready = false
-    onTitleChanged: if (title === "ready:" + ambiance) { ready = true; web.runJavaScript("window.ambPause(" + paused + ")") }
-    onPausedChanged: if (ready) web.runJavaScript("window.ambPause(" + paused + ")")
+    onTitleChanged: if (title.indexOf("ready:" + ambiance + ":") === 0) { ready = true; web.runJavaScript("window.ambPause(" + paused + ")") }
+    // en pause (fenêtre agrandie, plein écran, verrouillage) : l'animation s'arrête tout de suite, le
+    // moteur web est gelé après 2 s (plus rien ne tourne), et libéré après 1 min (mémoire rendue).
+    // Au retour, l'image fixe est dessous le temps que la scène se recharge.
+    onPausedChanged: {
+        if (ready) web.runJavaScript("window.ambPause(" + paused + ")")
+        if (paused) { freezeT.restart(); discardT.restart() }
+        else {
+            freezeT.stop(); discardT.stop()
+            if (web.lifecycleState === WebEngineView.LifecycleState.Discarded) { web.ready = false; web.visible = true; web.lifecycleState = WebEngineView.LifecycleState.Active; web.reload() }
+            else { web.visible = true; web.lifecycleState = WebEngineView.LifecycleState.Active }
+        }
+    }
+    Timer { id: freezeT; interval: 2000; onTriggered: if (web.paused) { web.visible = false; web.lifecycleState = WebEngineView.LifecycleState.Frozen } }   // caché d'abord : Qt ne gèle qu'une page invisible
+    Timer { id: discardT; interval: 60000; onTriggered: if (web.paused) { web.ready = false; web.visible = false; web.lifecycleState = WebEngineView.LifecycleState.Discarded } }
     onContextMenuRequested: (request) => request.accepted = true
 }

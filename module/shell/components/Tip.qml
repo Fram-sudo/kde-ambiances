@@ -57,6 +57,6 @@ PopupWindow {
         }
     }
     ParallelAnimation { id: pop
-        NumberAnimation { target: box; property: "opacity"; from: 0; to: 1; duration: 120 }
-        NumberAnimation { target: box; property: "scale"; from: 0.92; to: 1; duration: 140; easing.type: Easing.OutCubic } }
+        NumberAnimation { target: box; property: "opacity"; from: 0; to: 1; duration: Motion.fast }
+        NumberAnimation { target: box; property: "scale"; from: 0.92; to: 1; duration: Motion.fast; easing.type: Easing.OutCubic } }
 }

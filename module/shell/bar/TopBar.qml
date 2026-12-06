@@ -49,9 +49,9 @@ PanelWindow {
     Rev { id: revC; edge: zC.hovered && !bar.hidden; keep: !bar.hidden && (cma.containsMouse || bar.forced) }
     Rev { id: revR; edge: zR.hovered && !bar.hidden; keep: !bar.hidden && (hr.hovered || bar.forced || trayMenu.visible || (panel.visible && bar.panelSide === "r")) }
     function off(r) { return (r.open && !hidden) ? 0 : -66 }
-    property real offL: off(revL); Behavior on offL { NumberAnimation { duration: 240; easing.type: Easing.InOutCubic } }
-    property real offC: off(revC); Behavior on offC { NumberAnimation { duration: 240; easing.type: Easing.InOutCubic } }
-    property real offR: off(revR); Behavior on offR { NumberAnimation { duration: 240; easing.type: Easing.InOutCubic } }
+    property real offL: off(revL); Behavior on offL { NumberAnimation { duration: Motion.normal; easing.type: Easing.InOutCubic } }
+    property real offC: off(revC); Behavior on offC { NumberAnimation { duration: Motion.normal; easing.type: Easing.InOutCubic } }
+    property real offR: off(revR); Behavior on offR { NumberAnimation { duration: Motion.normal; easing.type: Easing.InOutCubic } }
 
     // bandes du bord : l'écran est partagé en trois, chaque morceau appelle la pastille en dessous
     readonly property real cutL: Math.round((left.x + left.width + clock.x) / 2)
@@ -128,7 +128,7 @@ PanelWindow {
                     width: 30; height: 28; radius: 14
                     anchors.verticalCenter: parent.verticalCenter
                     color: cur ? Theme.acc : (dma.containsMouse ? bar.t.track : "transparent")
-                    Behavior on color { ColorAnimation { duration: 160 } }
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
                     Text {
                         anchors.centerIn: parent
                         text: index + 1
@@ -171,7 +171,7 @@ PanelWindow {
         width: crow.width + 36
         color: ShellState.ccOpen ? Theme.acc : (cma.containsMouse ? Qt.tint(Theme.solid, bar.t.tl) : Theme.solid)
         border.width: 0
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color { ColorAnimation { duration: Motion.fast } }
         property date now: new Date()
         Timer { interval: 1000; running: true; repeat: true; onTriggered: clock.now = new Date() }
         Row {

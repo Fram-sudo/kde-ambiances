@@ -134,7 +134,7 @@ PanelWindow {
     Connections { target: Bridge; function onLauncherRequested() { ln.toggle() } }
     Connections { target: ShellState; function onHideAllRequested() { ln.close() } }
 
-    NumberAnimation { id: fade; target: box; property: "opacity"; duration: 150; easing.type: Easing.OutCubic }
+    NumberAnimation { id: fade; target: box; property: "opacity"; duration: Motion.fast; easing.type: Easing.OutCubic }
     Timer { id: focusT; interval: 30; onTriggered: field.forceActiveFocus() }
 
     // ------------------------------------------------------------------ dessin
@@ -211,7 +211,7 @@ PanelWindow {
                 for (let i = 0; i < ch.length; i++) if (ch[i].visible && ch[i].rowIndex === r) return ch[i]
                 return null
             }
-            Behavior on contentY { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+            Behavior on contentY { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
             Column {
                 id: content
                 width: flick.width

@@ -12,7 +12,12 @@ Rectangle {
             id: ed; width: parent.width
             text: r.cc.store.notes || ""
             wrapMode: TextEdit.Wrap; color: r.cc.t.tx; font.family: r.cc.t.fontBody; font.pixelSize: 12; selectByMouse: true
-            onTextChanged: saveT.restart()
+            property string last: text
+            // note vidée d'un coup (tout sélectionné puis effacé) : on propose de la récupérer
+            onTextChanged: {
+                if (!text && last.length > 20) { const old = last; r.cc.toast(r.cc.tr("Note effacée", "Note cleared"), () => { ed.text = old }) }
+                last = text; saveT.restart()
+            }
             Label { cc: r.cc; muted: true; px: 12; text: r.cc.tr("Écris une note…", "Write a note…"); visible: !ed.text && !ed.activeFocus }
         }
     }

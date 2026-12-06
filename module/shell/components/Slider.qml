@@ -1,5 +1,6 @@
 // Curseur aux couleurs de l'ambiance (piste, remplissage, poignée).
 import QtQuick
+import ".."
 
 Item {
     id: s
@@ -25,7 +26,7 @@ Item {
         width: 16; height: 16; radius: 8; color: s.cc.t.acc
         border.width: 3; border.color: s.cc.t.surf
         scale: ma.containsMouse || ma.pressed ? 1.2 : 1
-        Behavior on scale { NumberAnimation { duration: 120 } }
+        Behavior on scale { NumberAnimation { duration: Motion.fast } }
     }
     MouseArea {
         id: ma

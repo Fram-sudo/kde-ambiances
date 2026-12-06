@@ -15,7 +15,7 @@ Rectangle {
     implicitWidth: 32; implicitHeight: 32
     radius: height / 2
     color: active ? Theme.acc : (ma.containsMouse ? Theme.t.track : "transparent")
-    Behavior on color { ColorAnimation { duration: 130 } }
+    Behavior on color { ColorAnimation { duration: Motion.fast } }
     scale: ma.pressed ? 0.92 : 1
     Behavior on scale { NumberAnimation { duration: 90 } }
     Icon { anchors.centerIn: parent; name: bb.icon; size: 17; color: bb.active ? Theme.t.af : Theme.t.tx }

@@ -5,6 +5,15 @@ const BUS = "fr.framana.Ambiances", PATH = "/Bridge", IFACE = "fr.framana.Ambian
 function tracked(w) {
     return w && w.normalWindow && !w.skipTaskbar && !w.specialWindow && !w.dock && !w.desktopWindow;
 }
+function covers(w) {
+    try {
+        const g = w.frameGeometry, o = w.output && w.output.geometry;
+        if (!g || !o) return false;
+        const ix = Math.max(0, Math.min(g.x + g.width, o.x + o.width) - Math.max(g.x, o.x));
+        const iy = Math.max(0, Math.min(g.y + g.height, o.y + o.height) - Math.max(g.y, o.y));
+        return ix * iy >= 0.92 * o.width * o.height;
+    } catch (e) { return false; }
+}
 function info(w) {
     return {
         id: String(w.internalId),
@@ -14,7 +23,8 @@ function info(w) {
         minimized: !!w.minimized,
         fullScreen: !!w.fullScreen,
         desktops: w.onAllDesktops ? ["*"] : (w.desktops || []).map(d => String(d.id)),
-        output: w.output ? String(w.output.name) : ""
+        output: w.output ? String(w.output.name) : "",
+        covers: covers(w)      // la fenêtre cache tout son écran (agrandie ou presque) : fond animé invisible
     };
 }
 function sendWindows() {
@@ -28,7 +38,8 @@ function sendActive() {
 }
 function sendDesktops() {
     const list = workspace.desktops.map(d => ({ id: String(d.id), name: String(d.name) }));
-    callDBus(BUS, PATH, IFACE, "desktops", JSON.stringify({ list: list, current: workspace.currentDesktop ? String(workspace.currentDesktop.id) : "" }));
+    const outputs = (workspace.screens || []).map(s => String(s.name));
+    callDBus(BUS, PATH, IFACE, "desktops", JSON.stringify({ list: list, current: workspace.currentDesktop ? String(workspace.currentDesktop.id) : "", outputs: outputs, showingDesktop: !!workspace.showingDesktop }));
 }
 
 // regroupe les rafales de changements (une fenêtre qui s'ouvre en émet plusieurs)
@@ -46,13 +57,15 @@ function soon() {
 }
 
 function wire(w) {
-    for (const s of ["captionChanged", "minimizedChanged", "fullScreenChanged", "desktopsChanged", "outputChanged", "skipTaskbarChanged"])
+    for (const s of ["captionChanged", "minimizedChanged", "fullScreenChanged", "desktopsChanged", "outputChanged", "skipTaskbarChanged", "frameGeometryChanged"])
         if (w[s]) w[s].connect(soon);
 }
 workspace.windowAdded.connect(w => { wire(w); soon(); });
 workspace.windowRemoved.connect(soon);
 workspace.windowActivated.connect(soon);
-workspace.currentDesktopChanged.connect(sendDesktops);
+workspace.currentDesktopChanged.connect(() => { sendDesktops(); soon(); });
+if (workspace.screensChanged) workspace.screensChanged.connect(sendDesktops);
+if (workspace.showingDesktopChanged) workspace.showingDesktopChanged.connect(sendDesktops);   // Afficher le bureau : le fond redevient visible
 workspace.desktopsChanged.connect(() => { wireDesktops(); sendDesktops(); });
 // renommer un bureau ne change pas la liste : on suit le nom de chacun
 const wiredD = [];

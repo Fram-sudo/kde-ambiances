@@ -47,7 +47,7 @@ Item {
             readonly property bool on: modelData === Audio.sink
             width: lv.width; height: 36; radius: r.cc.t.radiusTile * 0.7
             color: on ? r.cc.t.acc : (dma.containsMouse ? r.cc.t.track : r.cc.t.surf)
-            Behavior on color { ColorAnimation { duration: 140 } }
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
             Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; name: Audio.deviceIcon(modelData); size: 17; color: parent.on ? r.cc.t.af : r.cc.t.acc }
             Column {
                 x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 80
