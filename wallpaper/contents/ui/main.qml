@@ -51,21 +51,23 @@ WallpaperItem {
 
     // halo très doux derrière l'heure et la date sur les fonds sombres (comme sur la maquette)
     ClockHalo {
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * (150 / 810)
-        width: parent.height * (760 / 810); height: parent.height * (330 / 810)
-        visible: wp.configuration.ShowClock && (!wp.t.light || !!wp.t.clockHalo)
+        anchors.centerIn: clock
+        width: clock.width + parent.height * (300 / 810); height: clock.height + parent.height * (120 / 810)
+        visible: clock.visible && (!wp.t.light || !!wp.t.clockHalo)
         color: wp.t.clockHalo || Qt.rgba(Qt.color(wp.t.bg).r, Qt.color(wp.t.bg).g, Qt.color(wp.t.bg).b, 0.6)
     }
 
     DesktopClock {
+        id: clock
         anchors.horizontalCenter: parent.horizontalCenter
-        y: parent.height * (212 / 810)
+        y: parent.height * (226 / 810)
         visible: wp.configuration.ShowClock
         t: wp.t
         k: wp.height / 900
         use12h: wp.configuration.Use12h
         lang: wp.configuration.Lang || ""   // vide = langue du système
+        shift: wp.configuration.TzShift || 0
+        zoneLabel: wp.configuration.TzLabel || ""
     }
 
     Halo {

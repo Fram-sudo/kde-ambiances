@@ -79,6 +79,32 @@ Singleton {
     }
     Timer { interval: 3000; repeat: true; running: true; triggeredOnStart: true; onTriggered: if (st.ccOpen || !st.avatarUrl) faceProc.running = true }
 
+    // heure du bureau dans un autre fuseau (Réglages > Heure du bureau) : on calcule l'écart avec
+    // l'heure de l'ordinateur (heure d'été comprise) et on le donne au fond d'écran. Revu toutes les 5 min.
+    property int deskShift: 0
+    property string deskShiftSent: ""
+    Process {
+        id: tzProc
+        command: [Quickshell.env("HOME") + "/.local/bin/ambiance-helper", "tz", Config.deskTz || "UTC"]
+        stdout: StdioCollector { onStreamFinished: {
+            let o = null; try { o = JSON.parse(text) } catch (e) {}
+            const z = Config.deskTz
+            st.sendDeskTz(z && o && o[z] !== undefined ? o[z] + new Date().getTimezoneOffset() : 0, z ? (Config.deskTzLabel || z.split("/").pop().replace(/_/g, " ")) : "")
+        } }
+    }
+    function refreshDeskTz() { if (!Config.loaded) return; if (!Config.deskTz) sendDeskTz(0, ""); else tzProc.running = true }
+    function sendDeskTz(shift, label) {
+        const key = shift + "|" + label
+        if (key === deskShiftSent) return
+        deskShiftSent = key
+        const js = "desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; d.writeConfig('TzShift', " + shift + "); d.writeConfig('TzLabel', " + JSON.stringify(label) + ") })"
+        Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell", "--method", "org.kde.PlasmaShell.evaluateScript", js])
+    }
+    Connections { target: Config
+        function onDeskTzChanged() { st.refreshDeskTz() }
+        function onLoadedChanged() { st.refreshDeskTz() } }
+    Timer { interval: 300000; repeat: true; running: true; onTriggered: st.refreshDeskTz() }
+
     // accueil d'ouverture de session : null = on ne sait pas encore, true = à afficher, false = non
     property var greet: null
 

@@ -48,9 +48,10 @@ fi
 echo "3/6 Copie des fichiers"
 rm -rf "$S/shell" "$S/bridge"; cp -r module/shell module/bridge "$S/"
 cp -f appliquer.sh "$S/appliquer.sh"
+cp -f polices.sh "$S/polices.sh"
 find module/bin -maxdepth 1 -type f -exec cp -f {} "$B/" \;
 ln -sf "$S/bridge/ambiance-bridge" "$B/ambiance-bridge"
-chmod +x "$B"/ambiance* "$S/bridge/ambiance-bridge" "$S/appliquer.sh"
+chmod +x "$B"/ambiance* "$S/bridge/ambiance-bridge" "$S/appliquer.sh" "$S/polices.sh"
 cp -f module/systemd/*.service "$U/"
 [ -f "$HOME/.config/ambiances/current" ] || { mkdir -p "$HOME/.config/ambiances"; echo sakura > "$HOME/.config/ambiances/current"; }
 

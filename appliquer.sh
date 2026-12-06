@@ -51,10 +51,5 @@ dbus-update-activation-environment --systemd XCURSOR_THEME="Ambiance-$n" 2>/dev/
 gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure >/dev/null 2>&1 || true
 # kdeglobals seulement après les outils KDE (ils réécrivent ce fichier en entier)
 kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage "com.framana.ambiances.$a"
-fams=$(fc-list : family 2>/dev/null)
-if [[ "${fams,,}" == *"${police,,}"* ]]; then
-  for k in font menuFont toolBarFont; do kwriteconfig6 --notify --file kdeglobals --group General --key "$k" "$police,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"; done
-  kwriteconfig6 --notify --file kdeglobals --group General --key smallestReadableFont "$police,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
-  kwriteconfig6 --notify --file kdeglobals --group WM --key activeFont "$police,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1"
-fi
+"$(dirname "$0")/polices.sh" "$a"   # police de l'ambiance, ou celle choisie dans les réglages
 echo "Ambiance $n appliquée."
