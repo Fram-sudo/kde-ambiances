@@ -41,6 +41,8 @@ ShellRoot {
     Variants { model: Quickshell.screens; delegate: TransitionVeil {} }
     Variants { model: Quickshell.screens; delegate: SessionNotice {} }
     Variants { model: Quickshell.screens; delegate: SessionGuard {} }
+    HelpWindow { id: helpWin; modelData: Quickshell.screens[0] }
+    IpcHandler { target: "aide"; function toggle(): void { helpWin.toggle() } }
     Variants { model: Quickshell.screens; delegate: Greeting {} }   // en dernier : par-dessus le voile des ambiances
 
     // raccourcis clavier (déclarés dans KDE, ils appellent « qs ipc call ... »)

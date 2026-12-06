@@ -89,11 +89,11 @@ PanelWindow {
     // ouverture : il descend du haut ; fermeture : il remonte. Une seule animation, sans saut.
     Timer { id: focusLater; interval: 30; onTriggered: { win.contentItem.forceActiveFocus(); box.forceActiveFocus() } }
     ParallelAnimation { id: opening
-        NumberAnimation { target: box; property: "opacity"; to: 1; duration: 220; easing.type: Easing.OutCubic }
-        NumberAnimation { target: shift; property: "y"; from: -40; to: 0; duration: 260; easing.type: Easing.OutCubic } }
+        NumberAnimation { target: box; property: "opacity"; to: 1; duration: Motion.normal; easing.type: Easing.OutCubic }
+        NumberAnimation { target: shift; property: "y"; from: -40; to: 0; duration: Motion.normal; easing.type: Easing.OutCubic } }
     SequentialAnimation { id: closing
         ParallelAnimation {
-            NumberAnimation { target: box; property: "opacity"; to: 0; duration: 180; easing.type: Easing.InCubic }
-            NumberAnimation { target: shift; property: "y"; to: -40; duration: 200; easing.type: Easing.InCubic } }
+            NumberAnimation { target: box; property: "opacity"; to: 0; duration: Motion.normal; easing.type: Easing.InCubic }
+            NumberAnimation { target: shift; property: "y"; to: -40; duration: Motion.normal; easing.type: Easing.InCubic } }
         ScriptAction { script: win.alive = false } }
 }

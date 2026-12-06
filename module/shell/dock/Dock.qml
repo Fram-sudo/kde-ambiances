@@ -31,7 +31,7 @@ PanelWindow {
     // calculée sur la position « au repos » (pas de va-et-vient quand les icônes s'écartent)
     property real mouseX: -1          // position de la souris, repère de la rangée au repos
     property real hoverK: (area.containsMouse || dock.menuOpen) && dock.shown && Config.dockMagnify ? 1 : 0
-    Behavior on hoverK { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+    Behavior on hoverK { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
     readonly property real restW: items.length * tile + Math.max(0, items.length - 1) * gap
     function grow(i) {
         if (mouseX < 0 || hoverK === 0) return 0
@@ -195,7 +195,7 @@ PanelWindow {
                         Rectangle {   // point sous les applis ouvertes
                             visible: slot.running
                             width: slot.isActive ? 12 : 5; height: 5; radius: 3
-                            Behavior on width { NumberAnimation { duration: 160 } }
+                            Behavior on width { NumberAnimation { duration: Motion.fast } }
                             anchors.horizontalCenter: parent.horizontalCenter
                             y: dock.tile + 4
                             color: Theme.acc
@@ -227,8 +227,8 @@ PanelWindow {
                         // petit rebond quand on lance une appli
                         property real hop: 0
                         SequentialAnimation { id: bounce
-                            NumberAnimation { target: slot; property: "hop"; to: -16; duration: 150; easing.type: Easing.OutQuad }
-                            NumberAnimation { target: slot; property: "hop"; to: 0; duration: 260; easing.type: Easing.OutBounce } }
+                            NumberAnimation { target: slot; property: "hop"; to: -16; duration: Motion.fast; easing.type: Easing.OutQuad }
+                            NumberAnimation { target: slot; property: "hop"; to: 0; duration: Motion.normal; easing.type: Easing.OutBounce } }
                     }
                 }
             }

@@ -16,7 +16,11 @@ Item {
                 onToggled: (on) => { r.cc.store.tasks[index].done = on; r.cc.saveData() } }
             Label { cc: r.cc; px: 12; text: modelData.text; opacity: modelData.done ? 0.5 : 1; font.strikeout: modelData.done; width: r.width - 60; anchors.verticalCenter: parent.verticalCenter }
             IconButton { cc: r.cc; size: 20; round: true; icon: "x"; bg: "transparent"; tip: r.cc.tr("Supprimer", "Delete"); anchors.verticalCenter: parent.verticalCenter
-                onClicked: { r.cc.store.tasks.splice(index, 1); r.cc.saveData() } }
+                onClicked: {
+                    const gone = r.cc.store.tasks.splice(index, 1)[0], at = index
+                    r.cc.saveData()
+                    r.cc.toast(r.cc.tr("Tâche supprimée", "Task deleted"), () => { r.cc.store.tasks.splice(at, 0, gone); r.cc.saveData() })
+                } }
         }
     }
     Rectangle {

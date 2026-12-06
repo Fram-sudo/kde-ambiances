@@ -3,6 +3,7 @@
 // montre au survol ou pendant le défilement. Rien du tout si tout tient dans la zone.
 // Usage : ScrollHint { target: maListe; color: <couleur du fond sous la liste>; accent: ... }
 import QtQuick
+import ".."
 
 Item {
     id: h
@@ -22,14 +23,14 @@ Item {
     Rectangle {
         width: parent.width; height: h.fade
         opacity: h.up ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 160 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
         gradient: Gradient { GradientStop { position: 0; color: h.color } GradientStop { position: 1; color: h.clear } }
     }
     Rectangle {
         anchors.bottom: parent.bottom
         width: parent.width; height: h.fade
         opacity: h.down ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 160 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
         gradient: Gradient { GradientStop { position: 0; color: h.clear } GradientStop { position: 1; color: h.color } }
     }
     // petit chevron en bas (ou en haut une fois arrivé tout en bas)
@@ -41,7 +42,7 @@ Item {
         y: h.down ? parent.height - 16 : 2
         rotation: h.down ? 90 : -90
         opacity: h.more && !h.target.moving && (h.down || h.up) ? 0.75 : 0
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.normal } }
     }
     // barre : visible au survol et pendant le défilement
     HoverHandler { id: hov }
@@ -53,6 +54,6 @@ Item {
         height: Math.max(18, parent.height * ratio)
         y: h.target ? (parent.height - height) * Math.max(0, Math.min(1, h.target.contentY / Math.max(1, h.target.contentHeight - h.target.height))) : 0
         opacity: h.target && (h.target.moving || hov.hovered) ? 0.55 : 0.18
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.normal } }
     }
 }

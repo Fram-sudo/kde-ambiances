@@ -1,6 +1,7 @@
 // Menu contextuel aux couleurs de l'ambiance. Entrées : { sec }, { sep }, { label, icon, right, checked, danger, action }.
 import QtQuick
 import "../components"
+import ".."
 
 Item {
     id: pm
@@ -16,8 +17,8 @@ Item {
     }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: pm.visible = false }
     ParallelAnimation { id: showAnim
-        NumberAnimation { target: box; property: "opacity"; to: 1; duration: 130 }
-        NumberAnimation { target: box; property: "scale"; to: 1; duration: 130 } }
+        NumberAnimation { target: box; property: "opacity"; to: 1; duration: Motion.fast }
+        NumberAnimation { target: box; property: "scale"; to: 1; duration: Motion.fast } }
     Rectangle {
         id: box
         width: 250

@@ -13,6 +13,9 @@ Item {
     // --------------------------------------------------------------- liens avec Plasma (voir main.qml)
     property var backend                      // run(cmd, cb), spawn(cmd), config, saveConfig(key, value)
     property bool expanded: true
+    // les tuiles ne sont créées qu'à la première ouverture : la coque démarre plus vite et plus légère
+    property bool everOpened: false
+    onExpandedChanged: { if (expanded) everOpened = true; else { toastTimer.stop(); toastText = ""; toastUndo = null } }
     signal requestClose()
 
     // --------------------------------------------------------------- état
@@ -348,10 +351,10 @@ Item {
             radius: ctl.t.radiusTile
             color: Qt.rgba(Qt.color(ctl.t.acc).r, Qt.color(ctl.t.acc).g, Qt.color(ctl.t.acc).b, 0.14)
             border.width: 2; border.color: Qt.rgba(Qt.color(ctl.t.acc).r, Qt.color(ctl.t.acc).g, Qt.color(ctl.t.acc).b, 0.6)
-            Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-            Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+            Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
         }
 
         Repeater {
@@ -372,11 +375,11 @@ Item {
                 width: cs * ctl.cellW + (cs - 1) * ctl.gap
                 height: rs * ctl.cellH + (rs - 1) * ctl.gap
                 scale: held ? 1.03 : 1
-                Behavior on x { enabled: !td.held; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                Behavior on y { enabled: !td.held; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                Behavior on x { enabled: !td.held; NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
+                Behavior on y { enabled: !td.held; NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+                Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
             }
         }
         Rectangle {   // + Ajouter une tuile (sous la dernière rangée)
@@ -470,7 +473,15 @@ Item {
         setPage(JSON.parse(u.list))
     }
     function resizeTile(idx, cs, rs) { const s = Tiles.snap(pageList[idx].id, cs, rs); commit(idx, { cs: s[0], rs: s[1] }) }
-    function removeTile(idx) { pushUndo(); const l = pageList.slice(); l.splice(idx, 1); setPage(l) }
+    function removeTile(idx) {
+        pushUndo(); const l = pageList.slice(); l.splice(idx, 1); setPage(l)
+        toast(tr("Tuile retirée", "Tile removed"), () => undo())
+    }
+    // ------------------------------------------------------------ bandeau « Annuler » après une suppression
+    property string toastText: ""
+    property var toastUndo: null
+    function toast(text, undoFn) { toastText = text; toastUndo = undoFn; toastTimer.restart() }
+    Timer { id: toastTimer; interval: 5000; onTriggered: { ctl.toastText = ""; ctl.toastUndo = null } }
     // nouvelle tuile : à la case donnée (glissée depuis le catalogue) ou à la première place libre
     function addTile(id, cell) {
         const s = Tiles.sizes[id][0]
@@ -583,6 +594,34 @@ Item {
     PopupMenu { id: menu; cc: ctl; anchors.fill: parent }
 
     Rectangle {
+        id: toastBox
+        z: 90
+        readonly property bool on: ctl.toastText !== ""
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: parent.height - height - (on ? 18 : 4)
+        width: toastRow.width + 28; height: 40; radius: 14
+        color: ctl.t.bg; border.width: 1; border.color: ctl.t.bd
+        opacity: on ? 1 : 0; visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: Motion.normal } }
+        Behavior on y { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
+        Row {
+            id: toastRow
+            anchors.centerIn: parent; spacing: 14
+            Label { cc: ctl; text: ctl.toastText; px: 12; anchors.verticalCenter: parent.verticalCenter }
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: undoL.width + 20; height: 26; radius: 9
+                color: undoMa.containsMouse ? ctl.t.acc : Qt.rgba(Qt.color(ctl.t.acc).r, Qt.color(ctl.t.acc).g, Qt.color(ctl.t.acc).b, 0.18)
+                Behavior on color { ColorAnimation { duration: Motion.fast } }
+                Label { id: undoL; cc: ctl; anchors.centerIn: parent; text: ctl.tr("Annuler", "Undo"); px: 12; bold: true }
+                MouseArea { id: undoMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: { const f = ctl.toastUndo; toastTimer.stop(); ctl.toastText = ""; ctl.toastUndo = null; if (f) f() } }
+            }
+        }
+        HoverHandler { onHoveredChanged: hovered ? toastTimer.stop() : (toastBox.on && toastTimer.restart()) }
+    }
+
+    Rectangle {
         id: tip
         visible: false
         z: 100
@@ -598,7 +637,7 @@ Item {
         width: tipRow.width + 22; height: 30; radius: 12
         color: Qt.tint(ctl.t.bg, Qt.rgba(Qt.color(ctl.t.surf).r, Qt.color(ctl.t.surf).g, Qt.color(ctl.t.surf).b, 0.7))
         onVisibleChanged: if (visible) { opacity = 0; tipIn.restart() }
-        NumberAnimation { id: tipIn; target: tip; property: "opacity"; from: 0; to: 1; duration: 160 }
+        NumberAnimation { id: tipIn; target: tip; property: "opacity"; from: 0; to: 1; duration: Motion.fast }
         Row {
             id: tipRow
             anchors.centerIn: parent

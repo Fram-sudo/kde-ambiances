@@ -79,15 +79,49 @@ def check_wall_pause():
     verrouillé. Le réglage « Paused » du fond d'écran est écrit seulement quand l'état change."""
     global wall_paused
     a = state["active"]
-    p = bool(state["locked"] or (a and a.get("fullScreen")) or game_fullscreen())
+    p = bool(state["locked"] or (a and a.get("fullScreen")) or game_fullscreen() or desktop_hidden())
+    global pause_timer
+    if pause_timer:
+        GLib.source_remove(pause_timer)
+        pause_timer = None
     if p == wall_paused:
         return
+    # on attend que ça se stabilise (déplacer une fenêtre agrandie envoie des rafales)
+    pause_timer = GLib.timeout_add(350, apply_wall_pause, p)
+
+
+pause_timer = None
+
+
+def desktop_hidden():
+    """Chaque écran est couvert par une fenêtre agrandie (ou plein écran) du bureau virtuel affiché :
+    le fond d'écran ne se voit nulle part."""
+    if state["desktops"].get("showingDesktop"):
+        return False
+    cur = state["desktops"].get("current", "")
+    outs = state["desktops"].get("outputs") or []
+    covered = set()
+    for w in state["windows"]:
+        if w.get("minimized") or not (w.get("covers") or w.get("fullScreen")):
+            continue
+        ds = w.get("desktops") or []
+        if "*" in ds or cur in ds:
+            covered.add(w.get("output", ""))
+    return bool(covered) and (not outs or all(o in covered for o in outs))
+
+
+def apply_wall_pause(p):
+    global wall_paused, pause_timer
+    pause_timer = None
+    if p == wall_paused:
+        return False
     wall_paused = p
     js = ("desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; "
           "d.writeConfig('Paused', %s) })" % ("true" if p else "false"))
     subprocess.Popen(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
                       "--method", "org.kde.PlasmaShell.evaluateScript", js],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    return False
 
 
 def broadcast():
@@ -247,7 +281,7 @@ def on_method(conn, sender, path, iface, method, params, invocation):
     invocation.return_value(None)
     if method == "active":
         check_video()
-        check_wall_pause()
+    check_wall_pause()      # fenêtres, fenêtre active ou bureau affiché : le fond est-il visible ?
     broadcast()
 
 
@@ -279,6 +313,35 @@ def watch_lock():
     bus.signal_subscribe(None, "org.freedesktop.ScreenSaver", "ActiveChanged", None, None, Gio.DBusSignalFlags.NONE, changed)
 
 
+def watch_power():
+    """PC portable sur batterie : le fond animé passe tout seul en Économe (réglage OnBattery du fond
+    d'écran), et revient en Animé sur secteur. Rien à faire sur un PC fixe."""
+    sysbus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+    last = [None]
+
+    def update(*_):
+        try:
+            v = sysbus.call_sync("org.freedesktop.UPower", "/org/freedesktop/UPower", "org.freedesktop.DBus.Properties", "Get",
+                                 GLib.Variant("(ss)", ("org.freedesktop.UPower", "OnBattery")), None, Gio.DBusCallFlags.NONE, 1000, None).unpack()[0]
+        except GLib.Error:
+            return
+        on = bool(v)
+        if on == last[0]:
+            return
+        last[0] = on
+        js = ("desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; "
+              "d.writeConfig('OnBattery', %s) })" % ("true" if on else "false"))
+        subprocess.Popen(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
+                          "--method", "org.kde.PlasmaShell.evaluateScript", js],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    try:
+        sysbus.signal_subscribe("org.freedesktop.UPower", "org.freedesktop.DBus.Properties", "PropertiesChanged",
+                                "/org/freedesktop/UPower", None, Gio.DBusSignalFlags.NONE, update)
+        update()
+    except GLib.Error:
+        pass
+
+
 def main():
     global bus
     bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
@@ -290,6 +353,7 @@ def main():
         load_watcher()
         watch_gamemode()
         watch_lock()
+        watch_power()
         check_wall_pause()      # au démarrage : on enlève une pause restée d'une session précédente
         log("prêt, socket", SOCK)
 

@@ -12,7 +12,8 @@ WallpaperItem {
     id: wp
     readonly property string ambianceId: wp.configuration.Ambiance || Amb.defaultId
     readonly property var t: Amb.byId(ambianceId)
-    readonly property string mode: wp.configuration.Mode || "anim"
+    // sur batterie (PC portable), « Animé » passe tout seul en « Économe »
+    readonly property string mode: { const m = wp.configuration.Mode || "anim"; return m === "anim" && wp.configuration.OnBattery ? "eco" : m }
     readonly property bool paused: !!wp.configuration.Paused
     // une pause restée d'une session précédente (plein écran ou verrouillage au moment de quitter) est
     // levée au chargement ; le pont la remet tout de suite si besoin
@@ -73,6 +74,7 @@ WallpaperItem {
     Halo {
         anchors.fill: parent
         visible: wp.configuration.ShowHalo
+        paused: wp.paused
         t: wp.t
         k: wp.height / 900
     }

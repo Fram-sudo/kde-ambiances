@@ -21,6 +21,8 @@ Rectangle {
         property alias hint: hl.text
         default property alias content: right.data
         width: body.width; height: Math.max(52, right.height + 20); radius: st.cc.t.radiusTile; color: st.cc.t.tl
+        // recherche : seules les lignes dont le titre ou l'explication contient le mot restent
+        visible: !st.query || (tl.text + " " + hl.text).toLowerCase().indexOf(st.query.toLowerCase()) >= 0
         Column { x: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.42
             Label { id: tl; cc: st.cc; px: 13; bold: true; width: parent.width }
             Label { id: hl; cc: st.cc; px: 11; muted: true; visible: text !== ""; width: parent.width } }
@@ -53,6 +55,18 @@ Rectangle {
         Row {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             spacing: 4
+            // recherche dans tous les réglages (« police », « fuseau »...)
+            Rectangle {
+                width: 190; height: 30; radius: 15; color: st.cc.t.surf; anchors.verticalCenter: parent.verticalCenter
+                border.width: 1; border.color: Qt.rgba(Qt.color(st.cc.t.tx).r, Qt.color(st.cc.t.tx).g, Qt.color(st.cc.t.tx).b, 0.12)
+                Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 13; color: st.cc.t.mu }
+                TextInput { id: q; x: 30; width: parent.width - 40; anchors.verticalCenter: parent.verticalCenter; clip: true; selectByMouse: true
+                    color: st.cc.t.tx; font.family: st.cc.t.fontBody; font.pixelSize: 12
+                    onTextChanged: st.query = text.trim()
+                    Keys.onEscapePressed: (e) => { if (text) { text = ""; e.accepted = true } else e.accepted = false }
+                    Label { cc: st.cc; muted: true; px: 12; text: st.cc.tr("Rechercher", "Search"); visible: !parent.text && !parent.activeFocus; anchors.verticalCenter: parent.verticalCenter } }
+            }
+            Item { width: 4; height: 1 }
             Repeater {
                 model: [["gen", "Général", "General"], ["lays", "Dispositions", "Layouts"], ["keys", "Raccourcis", "Shortcuts"], ["modes", "Modes", "Modes"], ["hw", "Détection", "Detection"]]
                 delegate: Chip { required property var modelData; cc: st.cc; h: 30; text: st.cc.fr ? modelData[1] : modelData[2]; active: st.cc.settingsTab === modelData[0]; onClicked: st.cc.settingsTab = modelData[0] }
@@ -76,7 +90,7 @@ Rectangle {
 
             // ---------------------------------------------------------- Général
             Column {
-                visible: st.cc.settingsTab === "gen"
+                visible: !!st.query || st.cc.settingsTab === "gen"
                 width: parent.width; spacing: 8
                 Row2 {
                     title: st.cc.tr("Photo de profil", "Profile picture")
@@ -166,6 +180,12 @@ Rectangle {
                     }
                 }
                 Row2 {
+                    title: st.cc.tr("Animations", "Animations")
+                    hint: st.cc.tr("Réduites : tout s'ouvre et se ferme quasi instantanément", "Reduced: everything opens and closes almost instantly")
+                    Chip { cc: st.cc; h: 28; text: st.cc.tr("Normales", "Normal"); active: !Config.reduceMotion; onClicked: Config.reduceMotion = false }
+                    Chip { cc: st.cc; h: 28; text: st.cc.tr("Réduites", "Reduced"); active: Config.reduceMotion; onClicked: Config.reduceMotion = true }
+                }
+                Row2 {
                     title: st.cc.tr("Heure du bureau", "Desktop clock")
                     hint: st.cc.tr("Fuseau de l'heure et de la date affichées sur le fond d'écran", "Time zone of the clock shown on the wallpaper")
                     Column {
@@ -216,7 +236,7 @@ Rectangle {
 
             // ---------------------------------------------------------- Dispositions
             Column {
-                visible: st.cc.settingsTab === "lays"
+                visible: !!st.query || st.cc.settingsTab === "lays"
                 width: parent.width; spacing: 8
                 Label { cc: st.cc; muted: true; px: 12; width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3
                     text: st.cc.tr("Crée autant de dispositions que tu veux. Sans disposition, le sélecteur disparaît. Lie une disposition à un mode pour qu'elle s'applique toute seule.", "Create as many layouts as you like. With none, the selector disappears. Link a layout to a mode so it applies by itself.") }
@@ -256,7 +276,7 @@ Rectangle {
 
             // ---------------------------------------------------------- Raccourcis
             Column {
-                visible: st.cc.settingsTab === "keys"
+                visible: !!st.query || st.cc.settingsTab === "keys"
                 width: parent.width; spacing: 8
                 Repeater {
                     model: [["Ouvrir ou fermer le centre de contrôle", "Open or close the control centre", "Meta + C"], ["Recherche rapide (KRunner)", "Quick search (KRunner)", "Meta + Espace"], ["Verrouiller l'écran", "Lock the screen", "Meta + L"], ["Mode suivant", "Next mode", "Meta + J"], ["Ambiance suivante", "Next ambiance", "Meta + Maj + A"]]
@@ -282,7 +302,7 @@ Rectangle {
 
             // ---------------------------------------------------------- Modes
             Column {
-                visible: st.cc.settingsTab === "modes"
+                visible: !!st.query || st.cc.settingsTab === "modes"
                 width: parent.width; spacing: 10
                 property string view: "jeu"
                 id: modesCol
@@ -317,7 +337,7 @@ Rectangle {
 
             // ---------------------------------------------------------- Détection
             Column {
-                visible: st.cc.settingsTab === "hw"
+                visible: !!st.query || st.cc.settingsTab === "hw"
                 width: parent.width; spacing: 10
                 Item {
                     width: parent.width; height: 36
@@ -329,7 +349,7 @@ Rectangle {
                         onClicked: st.runDetect() }
                 }
                 Rectangle { width: parent.width; height: 4; radius: 2; color: st.cc.t.track
-                    Rectangle { height: 4; radius: 2; color: st.cc.t.acc; width: parent.width * st.detShown / 8; Behavior on width { NumberAnimation { duration: 350 } } } }
+                    Rectangle { height: 4; radius: 2; color: st.cc.t.acc; width: parent.width * st.detShown / 8; Behavior on width { NumberAnimation { duration: Motion.slow } } } }
                 Grid {
                     columns: 2; spacing: 6; width: parent.width
                     Repeater {
@@ -353,6 +373,8 @@ Rectangle {
 
     // ------------------------------------------------------------------ logique
     property string defaultAmb: ""
+    property string query: ""
+    onVisibleChanged: if (!visible) q.text = ""
     // --- météo : on cherche, on montre les villes trouvées, on garde celle choisie avec ses coordonnées
     property var cityResults: []
     // --- heure du bureau : une ville, et son fuseau (donné par Open-Meteo)

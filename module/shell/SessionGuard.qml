@@ -31,7 +31,7 @@ PanelWindow {
         anchors.fill: parent
         color: Qt.rgba(0, 0, 0, 0.45)
         opacity: g.visible ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.normal } }
         MouseArea { anchors.fill: parent }   // rien derrière ne réagit
     }
     Item { focus: g.visible; Keys.onEscapePressed: ShellState.guard = null }
@@ -43,7 +43,7 @@ PanelWindow {
         width: 520; height: col.height + 44; radius: g.t.radius
         color: g.t.bg; border.width: 1; border.color: g.t.bd
         scale: g.visible ? 1 : 0.96
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
         Column {
             id: col
             x: 24; y: 22; width: parent.width - 48; spacing: 14

@@ -30,13 +30,13 @@ Item {
         clip: true; spacing: 6
         boundsBehavior: Flickable.StopAtBounds
         model: Notifs.history
-        add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 180 } }
+        add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.normal } }
         delegate: Rectangle {
             id: row
             required property var modelData
             width: list.width; height: Math.max(54, col.height + 18); radius: r.cc.t.radiusTile * 0.8
             color: hov.containsMouse ? r.cc.t.track : r.cc.t.surf
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
             MouseArea {
                 id: hov; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                 onClicked: {

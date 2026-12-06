@@ -3,6 +3,7 @@
 // un point dessous ; au survol la pastille grossit un peu.
 import QtQuick
 import QtQuick.Shapes
+import ".."
 
 Item {
     id: d
@@ -21,7 +22,7 @@ Item {
         color: "transparent"
         border.width: 2; border.color: d.ring
         opacity: d.active ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 160 } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
     }
     Rectangle {   // point sous l'ambiance active
         anchors.horizontalCenter: parent.horizontalCenter
@@ -34,7 +35,7 @@ Item {
         id: disc
         anchors.fill: parent
         scale: ma.containsMouse && !d.active ? 1.18 : 1
-        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
         Shape {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
