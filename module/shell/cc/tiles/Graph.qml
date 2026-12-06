@@ -11,7 +11,7 @@ Item {
         if (!s) return "--"
         if (kind === "cpuGraph") return Math.round(s.cpu) + " % · " + s.cpuGHz.toFixed(1).replace(".", r.cc.fr ? "," : ".") + " GHz"
         if (kind === "gpuGraph") return Math.round(s.gpuLoad) + " %" + (s.gpuW > 0 ? " · " + Math.round(s.gpuW) + " W" : "")
-        return "↓ " + r.cc.fmtBytes(s.down, true)
+        return "↓ " + r.cc.fmtBytes(s.down, true) + "  ↑ " + r.cc.fmtBytes(s.up, true)
     }
     Item { id: head; width: parent.width; height: 18
         TileHead { cc: r.cc; icon: r.kind === "cpuGraph" ? "cpu" : r.kind === "gpuGraph" ? "gauge" : "net"; text: r.kind === "cpuGraph" ? "CPU" : r.kind === "gpuGraph" ? "GPU" : r.cc.tr("Réseau", "Network") }

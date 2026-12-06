@@ -4,7 +4,9 @@ PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-ExecStart=/usr/bin/wl-paste --watch /usr/bin/cliphist store
+# deux veilleurs : les textes, et les images (captures, images copiées depuis le navigateur)
+ExecStart=/bin/sh -c '/usr/bin/wl-paste --type text --watch /usr/bin/cliphist store & exec /usr/bin/wl-paste --type image --watch /usr/bin/cliphist store'
+KillMode=control-group
 Restart=on-failure
 RestartSec=2
 

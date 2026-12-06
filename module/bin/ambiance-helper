@@ -72,14 +72,25 @@ def gdbus(dest, path, method, *args, system=False):
 def sensors():
     temps, fans = [], []
     LABELS = {"Tctl": "CPU", "Tdie": "CPU", "Package id 0": "CPU", "edge": "GPU", "junction": "GPU point chaud", "mem": "VRAM", "Composite": "NVMe"}
+    # plusieurs cartes graphiques (ex. Ryzen avec GPU intégré + carte dédiée) : chacune son nom,
+    # la carte dédiée = celle qui a le plus de mémoire vidéo
+    def vram(h):
+        try:
+            return int(read(os.path.join(h, "device", "mem_info_vram_total"), "0"))
+        except ValueError:
+            return 0
+    gpus = sorted((h for h in glob.glob("/sys/class/hwmon/hwmon*") if read(os.path.join(h, "name")) in ("amdgpu", "nouveau", "i915", "xe")), key=vram, reverse=True)
     for h in sorted(glob.glob("/sys/class/hwmon/hwmon*")):
         chip = read(os.path.join(h, "name"))
+        gpu_suffix = "" if len(gpus) < 2 or h == gpus[0] else (" intégré" if vram(h) < 4 << 30 else " " + str(gpus.index(h) + 1))
         for f in sorted(glob.glob(os.path.join(h, "temp*_input"))):
             v = read(f)
             if not v.lstrip("-").isdigit():
                 continue
             lab = read(f.replace("_input", "_label"), "")
             name = LABELS.get(lab, lab or chip)
+            if h in gpus:
+                name = name.replace("GPU", "GPU" + gpu_suffix) if "GPU" in name else name + gpu_suffix
             if chip == "nvme":
                 name = "NVMe " + os.path.basename(os.path.realpath(os.path.join(h, "device")))[:12]
             if chip == "drivetemp":
@@ -185,7 +196,14 @@ def renice(pid, level):
 
 
 def updates():
-    repo = len(run("checkupdates", timeout=60).splitlines()) if shutil.which("checkupdates") else -1
+    # checkupdates : code 0 = des mises à jour, 2 = aucune, autre = échec (réseau…) → -1, jamais « à jour » par erreur
+    repo = -1
+    if shutil.which("checkupdates"):
+        try:
+            r = subprocess.run(["checkupdates"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=90)
+            repo = len(r.stdout.strip().splitlines()) if r.returncode == 0 and r.stdout.strip() else (0 if r.returncode == 2 else -1)
+        except subprocess.TimeoutExpired:
+            repo = -1
     helper = next((h for h in ("paru", "yay") if shutil.which(h)), "")
     aur = len(run(helper, "-Qua", timeout=60).splitlines()) if helper else 0
     out({"repo": repo, "aur": aur, "helper": helper})
@@ -513,7 +531,7 @@ def clipboard():
     """Historique du presse-papiers (cliphist), les 20 derniers textes."""
     if shutil.which("cliphist"):
         lines = run("sh", "-c", "cliphist list | head -20").splitlines()
-        return out([l.split("\t", 1)[1] for l in lines if "\t" in l])
+        return out([l.split("\t", 1)[1] for l in lines if "\t" in l and "[[ binary data" not in l])   # la tuile ne montre que les textes
     out([])
 
 

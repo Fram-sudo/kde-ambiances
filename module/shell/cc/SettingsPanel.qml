@@ -168,7 +168,7 @@ Rectangle {
                     hint: st.cc.tr("Données Open-Meteo, sans compte", "Open-Meteo data, no account")
                     Column {
                         spacing: 6
-                        Field { placeholder: Config.cityLabel || "Pau"; onDone: (v) => st.searchCity(v) }
+                        Field { placeholder: Config.cityLabel || Config.tr("Ta ville", "Your city"); onDone: (v) => st.searchCity(v) }
                         Flow {   // villes trouvées : on choisit la bonne
                             width: 330; spacing: 6; visible: st.cityResults.length > 0
                             Repeater {
