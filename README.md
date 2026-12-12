@@ -152,8 +152,8 @@ Tous les raccourcis sur un seul écran. Sur un clavier AZERTY, Meta+F1 fait la m
 
 ## Léger sur les ressources
 
-- Le fond animé se met **en pause tout seul** quand des fenêtres agrandies couvrent tous les écrans, en plein écran, en jeu et écran verrouillé. Après une minute de pause, il libère même sa mémoire.
-- Sur un portable **sur batterie**, il passe en Économe, et revient en Animé sur secteur.
+- Le fond animé tourne dès que le bureau peut se voir. Il ne se met **en pause** que quand il est invisible : plein écran sur tous les écrans, ou écran verrouillé. Après une minute de pause, il libère même sa mémoire.
+- Sur un portable **sur batterie**, il passe en Économe et revient à ton réglage sur secteur. Ça se désactive dans Réglages > Sur batterie.
 - Les barres du son ne tournent que quand du son joue.
 - `ambiance diag` montre ce que consomme chaque morceau du thème (CPU et RAM).
 

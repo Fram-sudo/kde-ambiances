@@ -152,8 +152,8 @@ Every shortcut on one screen. On keyboards where "/" needs Shift (AZERTY), Meta+
 
 ## Light on resources
 
-- The animated wallpaper **pauses by itself** when maximized windows cover every screen, in fullscreen, in games and when the screen is locked. After a minute paused, it even frees its memory.
-- On a laptop **on battery**, it switches to Saver, and back to Animated on AC.
+- The animated wallpaper runs whenever the desktop can be seen. It only **pauses** when it's invisible: fullscreen on every screen, or a locked screen. After a minute paused, it even frees its memory.
+- On a laptop **on battery**, it switches to Saver and back to your setting on AC. This can be turned off in Settings > On battery.
 - The sound bars only run when sound is playing.
 - `ambiance diag` shows what each part of the theme uses (CPU and RAM).
 

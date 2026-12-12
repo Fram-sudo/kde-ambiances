@@ -13,7 +13,7 @@ WallpaperItem {
     readonly property string ambianceId: wp.configuration.Ambiance || Amb.defaultId
     readonly property var t: Amb.byId(ambianceId)
     // sur batterie (PC portable), « Animé » passe tout seul en « Économe »
-    readonly property string mode: { const m = wp.configuration.Mode || "anim"; return m === "anim" && wp.configuration.OnBattery ? "eco" : m }
+    readonly property string mode: { const m = wp.configuration.Mode || "anim"; return m === "anim" && wp.configuration.OnBattery && wp.configuration.EcoOnBattery !== false ? "eco" : m }
     readonly property bool paused: !!wp.configuration.Paused
     // une pause restée d'une session précédente (plein écran ou verrouillage au moment de quitter) est
     // levée au chargement ; le pont la remet tout de suite si besoin
