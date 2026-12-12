@@ -79,7 +79,9 @@ def check_wall_pause():
     verrouillé. Le réglage « Paused » du fond d'écran est écrit seulement quand l'état change."""
     global wall_paused
     a = state["active"]
-    p = bool(state["locked"] or (a and a.get("fullScreen")) or game_fullscreen() or desktop_hidden())
+    # en pause seulement quand le fond ne peut pas se voir : écran verrouillé, ou plein écran sur tous
+    # les écrans. Une fenêtre simplement agrandie ne met plus en pause (le bureau doit toujours s'animer)
+    p = bool(state["locked"] or fullscreen_everywhere())
     global pause_timer
     if pause_timer:
         GLib.source_remove(pause_timer)
@@ -93,21 +95,23 @@ def check_wall_pause():
 pause_timer = None
 
 
-def desktop_hidden():
-    """Chaque écran est couvert par une fenêtre agrandie (ou plein écran) du bureau virtuel affiché :
-    le fond d'écran ne se voit nulle part."""
+def fullscreen_everywhere():
+    """Chaque écran est occupé par une fenêtre en vrai plein écran (jeu, vidéo) du bureau affiché."""
     if state["desktops"].get("showingDesktop"):
         return False
     cur = state["desktops"].get("current", "")
     outs = state["desktops"].get("outputs") or []
     covered = set()
     for w in state["windows"]:
-        if w.get("minimized") or not (w.get("covers") or w.get("fullScreen")):
+        if w.get("minimized") or not w.get("fullScreen"):
             continue
         ds = w.get("desktops") or []
         if "*" in ds or cur in ds:
             covered.add(w.get("output", ""))
-    return bool(covered) and (not outs or all(o in covered for o in outs))
+    if not outs:   # liste des écrans inconnue : on se fie à la fenêtre active
+        a = state["active"]
+        return bool(a and a.get("fullScreen") and not a.get("minimized"))
+    return all(o in covered for o in outs)
 
 
 def apply_wall_pause(p):

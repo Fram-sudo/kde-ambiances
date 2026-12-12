@@ -119,12 +119,23 @@ Rectangle {
                 }
                 Row2 {
                     title: st.cc.tr("Fond d'écran", "Wallpaper")
-                    hint: st.cc.tr("Économe : moins d'images par seconde. Fixe : une image, aucune animation. Toujours en pause en plein écran, en jeu et écran verrouillé",
-                                   "Saver: fewer frames per second. Still: one picture, no animation. Always paused in fullscreen, in games and when locked")
+                    hint: st.cc.tr("Économe : 30 images par seconde au lieu de 60. Fixe : une image. L'animation ne s'arrête que quand le bureau ne peut pas se voir : plein écran et écran verrouillé",
+                                   "Saver: 30 frames per second instead of 60. Still: one picture. The animation only stops when the desktop can't be seen: fullscreen and lock screen")
                     Repeater {
                         model: [["anim", st.cc.tr("Animé", "Animated")], ["eco", st.cc.tr("Économe", "Saver")], ["fixe", st.cc.tr("Fixe", "Still")]]
                         delegate: Chip { required property var modelData; cc: st.cc; h: 28; text: modelData[1]; active: (Config.wallMode || "anim") === modelData[0]
                             onClicked: Config.wallMode = modelData[0] }
+                    }
+                }
+                Row2 {
+                    visible: !!st.cc.hw.battery && (!st.query || (title + " " + hint).toLowerCase().indexOf(st.query.toLowerCase()) >= 0)
+                    title: st.cc.tr("Sur batterie", "On battery")
+                    hint: st.cc.tr("Portable débranché : le fond passe en Économe pour durer plus longtemps, puis revient à ton réglage sur secteur",
+                                   "Unplugged laptop: the wallpaper switches to Saver to last longer, and back to your setting on AC")
+                    Repeater {
+                        model: [[true, st.cc.tr("Économe", "Saver")], [false, st.cc.tr("Comme réglé", "As set")]]
+                        delegate: Chip { required property var modelData; cc: st.cc; h: 28; text: modelData[1]; active: Config.ecoOnBattery === modelData[0]
+                            onClicked: Config.ecoOnBattery = modelData[0] }
                     }
                 }
                 Row2 {

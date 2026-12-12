@@ -26,6 +26,7 @@ Singleton {
     property alias wallMode: a.wallMode
     property alias sysFont: a.sysFont
     property alias reduceMotion: a.reduceMotion
+    property alias ecoOnBattery: a.ecoOnBattery
     property alias deskTz: a.deskTz
     property alias deskTzLabel: a.deskTzLabel
     readonly property bool fr: (a.lang || Quickshell.env("LANGUAGE") || Quickshell.env("LANG") || Qt.locale().name || "fr").indexOf("fr") === 0   // la langue du système
@@ -36,6 +37,14 @@ Singleton {
     onWallModeChanged: Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
         "--method", "org.kde.PlasmaShell.evaluateScript",
         "desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; d.writeConfig('Mode', '" + (wallMode || "anim") + "') })"])
+    onEcoOnBatteryChanged: wallKey("EcoOnBattery", ecoOnBattery ? "true" : "false")
+    // au chargement : le fond d'écran reprend les réglages enregistrés (au cas où il les aurait perdus)
+    onLoadedChanged: if (loaded) { wallKey("Mode", "'" + (wallMode || "anim") + "'"); wallKey("EcoOnBattery", ecoOnBattery ? "true" : "false") }
+    function wallKey(k, v) {
+        Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
+            "--method", "org.kde.PlasmaShell.evaluateScript",
+            "desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; d.writeConfig('" + k + "', " + v + ") })"])
+    }
     function tr(f, e) { return fr ? f : e }
 
     FileView {
@@ -49,6 +58,7 @@ Singleton {
             property string lang: ""
             property string wallMode: "anim"
             property bool reduceMotion: false  // animations quasi instantanées
+            property bool ecoOnBattery: true   // portable débranché : fond en Économe
             property string sysFont: ""      // police du système (vide = celle de l'ambiance)
             property string deskTz: ""       // fuseau de l'heure du bureau (vide = celui du système)
             property string deskTzLabel: ""  // ville affichée à côté de la date
