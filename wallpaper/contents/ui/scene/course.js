@@ -5,7 +5,7 @@ function CourseScene(cv, mk) {
   var P = Prelude(cv, mk, 91), W = P.W, H = P.H, g = P.g, R = P.R, rnd = P.rnd, lin = P.lin, rad = P.rad;
   var bgc = P.off(W, H), b = bgc[1];
   b.fillStyle = lin(b, 0, 0, 0, H, [[0, '#07080c'], [0.55, '#1b1a22'], [0.75, '#3a2a22'], [1, '#14110f']]); b.fillRect(0, 0, W, H);
-  P.glow(b, 720, 560, 760, '255,150,60', 0.25);
+  P.glow(b, 720, 640, 560, '255,150,60', 0.25);   // lueur de la ville : basse, elle ne fait plus de tache claire au-dessus de l'heure
   var wins = [];
   // zone calme derrière l'heure : moins de fenêtres, et plus faibles
   function calm(x, y) { var dx = (x - 720) / 430, dy = (y - 320) / 190, d = dx * dx + dy * dy; return d >= 1 ? 1 : 0.15 + 0.85 * d * d; }
