@@ -5,133 +5,127 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ambiances · démo</title>
 <!-- Démo en direct du thème Ambiances pour KDE Plasma 6.
-     Les fonds animés sont les vrais (mêmes fichiers que sur le bureau : wallpaper/contents/ui/scene).
-     Les pastilles, le dock et le centre de contrôle sont refaits en web pour l'aperçu : le vrai
-     bureau les dessine avec Quickshell. Couleurs, polices et icônes viennent des fichiers du thème. -->
+     - Le fond animé est le vrai (wallpaper/contents/ui/scene, les mêmes fichiers que sur le bureau).
+     - Le centre de contrôle est une capture du vrai (le QML de module/shell rendu par Qt), une par
+       ambiance, langue et page : tools/demo-cc/render.py les refait.
+     - Les pastilles, le dock, l'horloge du bureau, la lueur de la musique, les infobulles et le voile
+       de transition sont recopiés du QML : mêmes tailles, mêmes couleurs, mêmes durées, mêmes courbes. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Outfit:wght@400;600;700&family=Nunito:wght@400;600;700;800&family=Chakra+Petch:wght@500;600;700&family=Shippori+Mincho:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600;700&family=Zen+Old+Mincho:wght@500;600;700&family=Zen+Maru+Gothic:wght@500;700&family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400..700&family=Outfit:wght@400..800&family=Nunito:wght@400..800&family=Chakra+Petch:wght@400;500;600;700&family=Shippori+Mincho:wght@400;500;600;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Space+Grotesk:wght@400..700&family=Inter:wght@400..800&family=Zen+Old+Mincho:wght@400;500;600;700&family=Zen+Maru+Gothic:wght@400;500;700&family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Fraunces:opsz,wght@9..144,400..800&display=block" rel="stylesheet">
 <style>
-  :root { --bg:#111; --surf:#222; --tx:#fff; --mu:#aaa; --acc:#f0a; --af:#fff; --tl:rgba(255,255,255,.06); --track:rgba(255,255,255,.12); --bd:rgba(255,255,255,.12);
-          --solid:#1a1a1a; --r:22px; --rt:16px; --body:sans-serif; --disp:sans-serif; --ease:cubic-bezier(.2,.8,.2,1); }
+  :root { --bg:#111; --tx:#fff; --mu:#aaa; --acc:#f0a; --af:#fff; --tl:transparent; --track:rgba(255,255,255,.12); --bd:rgba(255,255,255,.12);
+          --solid:#1a1a1a; --shadow:rgba(0,0,0,.35); --r:22px; --rt:16px; --body:sans-serif; --disp:sans-serif; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: var(--body); color: var(--tx); -webkit-font-smoothing: antialiased; }
-  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: var(--body); color: var(--tx); -webkit-font-smoothing: antialiased; user-select: none; }
   #scene { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
-  #veil { position: fixed; inset: 0; background: var(--bg); opacity: 0; pointer-events: none; transition: opacity .45s ease; z-index: 50; }
-  #veil.on { opacity: 1; }
+  canvas.layer { position: fixed; left: 0; top: 0; pointer-events: none; }
+  #wclock { z-index: 1; } #wfx { z-index: 2; }
 
-  /* ------------------------------------------------ horloge du bureau */
-  #clock { position: fixed; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; z-index: 2; white-space: nowrap; }
-  #clock .t { font-family: var(--disp); line-height: 1; letter-spacing: .02em; }
-  #clock .t b { color: var(--acc); font-weight: inherit; padding: 0 .06em; }
-  #clock .t small { font-size: .29em; color: var(--acc); margin-left: .25em; font-weight: 700; }
-  #clock .d { font-family: var(--body); margin-top: .35em; }
-  #halo, #glow { position: fixed; left: 50%; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; z-index: 1; }
-  #glow { transition: opacity .6s ease; opacity: 0; }
-  #bars { position: fixed; left: 0; right: 0; bottom: 0; height: 13vh; display: flex; align-items: flex-end; gap: .35vw; padding: 0 .5vw; opacity: 0; transition: opacity .6s ease; pointer-events: none; z-index: 1; }
-  #bars i { flex: 1; background: var(--acc); opacity: .3; border-radius: 3px 3px 0 0; height: 2px; }
-  body.music #glow, body.music #bars { opacity: 1; }
-
-  /* ------------------------------------------------ pastilles du haut */
-  .edge { position: fixed; left: 0; right: 0; height: 6px; z-index: 30; }
-  .edge.top { top: 0; } .edge.bot { bottom: 0; }
-  .pill { position: fixed; top: 12px; height: 50px; border-radius: 16px; background: var(--solid); display: flex; align-items: center; gap: 4px; padding: 0 10px;
-          box-shadow: 0 6px 24px rgba(0,0,0,.22); transform: translateY(-80px); transition: transform .24s var(--ease); z-index: 31; font-size: 14px; }
-  .pill.on { transform: none; }
-  #pl { left: 14px; } #pc { left: 50%; transform: translate(-50%, -80px); } #pc.on { transform: translate(-50%, 0); } #pr { right: 14px; }
-  .pill .ib { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: var(--tx); position: relative; }
-  .pill .ib:hover { background: var(--track); }
-  .desk { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: var(--mu); }
+  /* ------------------------------------------------ pastilles (bar/TopBar.qml) */
+  #bar { position: fixed; inset: 0 0 auto 0; height: 0; z-index: 40; }
+  .zone { position: absolute; top: 0; height: 3px; }
+  .pill { position: absolute; top: 10px; height: 42px; background: var(--solid); display: flex; align-items: center; white-space: nowrap; will-change: transform; }
+  .pill::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 3px 10px var(--shadow); z-index: -1; }
+  .bb { width: 32px; height: 32px; border-radius: 16px; display: grid; place-items: center; color: var(--tx); position: relative; cursor: pointer; flex: none;
+        transition: background-color .15s linear, transform 90ms linear; }
+  .bb:hover { background: var(--track); } .bb:active { transform: scale(.92); }
+  .bb svg { display: block; }
+  .vsep { width: 1px; height: 18px; background: var(--bd); flex: none; }
+  .desk { width: 30px; height: 28px; border-radius: 14px; display: grid; place-items: center; font-size: 13px; font-weight: 800; color: var(--mu); cursor: pointer; flex: none; transition: background-color .15s linear; }
+  .desk:hover { background: var(--track); }
   .desk.cur { background: var(--acc); color: var(--af); }
-  #pc { padding: 0 18px; gap: 10px; cursor: pointer; }
-  #pc .h { font-weight: 800; } #pc .dt { color: var(--mu); }
-  .badge { position: absolute; top: 2px; right: 2px; min-width: 15px; height: 15px; border-radius: 8px; background: var(--acc); color: var(--af); font-size: 9px; font-weight: 800; display: grid; place-items: center; padding: 0 3px; }
+  #pc { cursor: pointer; justify-content: center; gap: 10px; font-size: 14px; transition: background-color .15s linear; }
+  #pc b { font-weight: 800; } #pc span { font-weight: 400; }
+  #pc.cc { background: var(--acc) !important; color: var(--af); }
+  .nbadge { position: absolute; left: 18px; top: 1px; min-width: 15px; height: 15px; border-radius: 8px; background: var(--acc); color: var(--af); font-size: 10px; font-weight: 800; display: grid; place-items: center; padding: 0 4px; }
+  #eq { width: 26px; height: 30px; border-radius: 15px; display: none; align-items: flex-end; justify-content: center; gap: 2px; padding-bottom: 8px; cursor: pointer; transition: background-color .15s linear; }
+  #eq:hover { background: var(--track); }
+  #eq i { width: 3px; border-radius: 1.5px; background: var(--acc); height: 3px; }
+  body.music #eq { display: flex; } body.music #eqgap { display: block; }
+  #eqgap { width: 4px; display: none; flex: none; }
+  .tray { width: 30px; height: 30px; border-radius: 15px; display: grid; place-items: center; cursor: pointer; transition: background-color .15s linear; flex: none; }
+  .tray:hover { background: var(--track); } .tray img { width: 18px; height: 18px; }
 
-  /* ------------------------------------------------ dock */
-  #dockwrap { position: fixed; left: 50%; bottom: 10px; transform: translate(-50%, 130px); transition: transform .3s var(--ease); z-index: 31; }
-  #dockwrap.on { transform: translate(-50%, 0); }
-  #dock { background: var(--solid); border-radius: min(var(--r), 38px); padding: 11px 12px 11px; display: flex; gap: 8px; align-items: flex-end; box-shadow: 0 8px 30px rgba(0,0,0,.25); height: 76px; }
-  .app { width: 54px; height: 54px; position: relative; transform-origin: 50% 100%; transition: transform .12s ease-out, margin .12s ease-out; cursor: pointer; }
-  .app .sq { width: 100%; height: 100%; border-radius: var(--rt); background: color-mix(in srgb, var(--solid) 86%, var(--acc)); display: grid; place-items: center; }
-  .app img { width: 34px; height: 34px; }
-  .app .dot { position: absolute; left: 50%; bottom: -9px; height: 5px; width: 5px; border-radius: 3px; background: var(--acc); opacity: .55; transform: translateX(-50%); transition: width .15s; }
-  .app.active .dot { width: 12px; opacity: 1; }
-  .app .count { position: absolute; right: -5px; bottom: -5px; min-width: 19px; height: 19px; border-radius: 10px; background: var(--tx); color: var(--bg); border: 2px solid var(--solid);
-                font-size: 11px; font-weight: 800; display: grid; place-items: center; padding: 0 4px; }
-  .app.hop { animation: hop .5s ease; }
-  @keyframes hop { 30% { translate: 0 -16px; } 60% { translate: 0 0; } 80% { translate: 0 -4px; } }
-  .tip { position: fixed; padding: 6px 11px; border-radius: 10px; background: var(--solid); color: var(--tx); font-size: 12px; font-weight: 600; pointer-events: none; z-index: 60;
-         opacity: 0; transition: opacity .15s; box-shadow: 0 4px 16px rgba(0,0,0,.2); white-space: nowrap; }
-  .tip.on { opacity: 1; }
-  .menu { position: fixed; z-index: 61; background: var(--solid); border-radius: 14px; padding: 6px; width: 300px; box-shadow: 0 10px 30px rgba(0,0,0,.3); display: none; }
-  .menu.on { display: block; animation: pop .15s ease; }
-  @keyframes pop { from { opacity: 0; transform: scale(.96); } }
-  .menu .sec { font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 800; color: var(--mu); padding: 8px 10px 6px; }
-  .menu .w { display: flex; align-items: center; height: 34px; border-radius: 9px; padding: 0 8px 0 18px; position: relative; font-size: 13px; cursor: pointer; }
-  .menu .w:hover { background: var(--track); }
-  .menu .w.act { background: color-mix(in srgb, var(--acc) 22%, transparent); font-weight: 600; }
-  .menu .w.act::before { content: ""; position: absolute; left: 8px; top: 9px; width: 3px; height: 16px; border-radius: 2px; background: var(--acc); }
-  .menu .w span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .menu .w .x { width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; color: var(--mu); opacity: 0; }
-  .menu .w:hover .x { opacity: 1; } .menu .w .x:hover { background: #ef4444; color: #fff; }
+  /* ------------------------------------------------ dock (dock/Dock.qml) */
+  #dockwin { position: fixed; left: 0; right: 0; bottom: 0; height: 150px; z-index: 41; pointer-events: none; }
+  #dedge { position: absolute; bottom: 0; height: 3px; pointer-events: auto; }
+  #darea { position: absolute; bottom: 0; height: 150px; pointer-events: none; }
+  #dmove { position: absolute; inset: 0; will-change: transform; }
+  #dpill { position: absolute; bottom: 10px; height: 76px; background: var(--solid); }
+  #dpill::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 4.5px 15px var(--shadow); z-index: -1; }
+  .slot { position: absolute; bottom: 22px; height: 54px; cursor: pointer; }
+  .slot .hit { position: absolute; left: 0; right: 0; top: -14px; bottom: 0; }
+  .sq { position: absolute; left: 50%; top: 0; width: 54px; height: 54px; margin-left: -27px; border-radius: var(--rt); transform-origin: 27px 54px; background: var(--sqbg); }
+  .slot:active .sq { background: var(--sqbgp); }
+  .sq img { position: absolute; left: 10px; top: 10px; width: 34px; height: 34px; }
+  .sq .cnt { position: absolute; right: -5px; bottom: -5px; min-width: 19px; height: 19px; border-radius: 9.5px; background: var(--tx); color: var(--bg); border: 2px solid var(--solid);
+             font-size: 11px; font-weight: 700; display: grid; place-items: center; padding: 0 3px; line-height: 1; }
+  .dot { position: absolute; top: 58px; left: 50%; height: 5px; border-radius: 3px; background: var(--acc); transform: translateX(-50%); transition: width .15s linear; }
 
-  /* ------------------------------------------------ centre de contrôle */
-  #dim { position: fixed; inset: 0; background: rgba(0,0,0,.28); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); opacity: 0; pointer-events: none; transition: opacity .22s; z-index: 20; }
-  #dim.on { opacity: 1; pointer-events: auto; }
-  #cc { position: fixed; left: 50%; top: 74px; width: min(980px, 94vw); max-height: calc(100vh - 170px); transform: translate(-50%, -12px) scale(.98); opacity: 0; pointer-events: none;
-        transition: opacity .22s, transform .22s var(--ease); z-index: 25; background: var(--surf); border-radius: var(--r); padding: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.35); overflow: auto; }
-  #cc.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-  .cchead { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-  .tabs { display: flex; gap: 4px; background: var(--tl); padding: 4px; border-radius: 14px; }
-  .tabs button { width: 38px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--mu); }
-  .tabs button.on { background: var(--acc); color: var(--af); }
-  .dots { display: flex; gap: 6px; align-items: center; margin-left: auto; padding: 6px 10px; background: var(--tl); border-radius: 14px; }
-  .dots button { width: 17px; height: 17px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(0,0,0,.08); transition: transform .12s; }
-  .dots button:hover { transform: scale(1.25); }
-  .dots button.on { outline: 2px solid var(--acc); outline-offset: 2px; }
-  .dots .sep { width: 1px; height: 14px; background: var(--bd); margin: 0 3px; }
-  .grid { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 96px; gap: 10px; }
-  .tile { background: var(--tl); border-radius: var(--rt); padding: 14px; position: relative; overflow: hidden; }
-  .tile h4 { margin: 0 0 8px; font-size: 12px; color: var(--mu); font-weight: 700; display: flex; align-items: center; gap: 6px; }
-  .s2 { grid-column: span 2; } .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s6 { grid-column: span 6; } .r2 { grid-row: span 2; }
-  .who { display: flex; align-items: center; gap: 12px; height: 100%; }
-  .av { width: 54px; height: 54px; border-radius: 50%; background: var(--acc); color: var(--af); display: grid; place-items: center; font-family: var(--disp); font-size: 24px; font-weight: 800; flex: none; }
-  .who b { font-size: 18px; font-family: var(--disp); } .who div div { color: var(--mu); font-size: 12px; margin-top: 3px; }
-  .tog { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; height: 100%; }
-  .tog button { border-radius: 14px; background: var(--track); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 11px; font-weight: 700; color: var(--tx); transition: background .15s; }
-  .tog button.on { background: var(--acc); color: var(--af); }
-  .sl { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; color: var(--acc); }
-  input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; height: 8px; border-radius: 4px; background: var(--track); outline: none; }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--acc); cursor: pointer; }
-  input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: var(--acc); cursor: pointer; }
-  .media { display: flex; gap: 14px; align-items: center; height: 100%; }
-  .art { width: 64px; height: 64px; border-radius: 14px; flex: none; background: linear-gradient(135deg, var(--acc), color-mix(in srgb, var(--acc) 30%, #000)); display: grid; place-items: center; color: var(--af); }
-  .media .tt { flex: 1; min-width: 0; } .media .tt b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .media .tt span { color: var(--mu); font-size: 12px; }
-  .ctl { display: flex; gap: 6px; } .ctl button { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--track); }
-  .ctl button.pp { background: var(--acc); color: var(--af); width: 42px; height: 42px; }
-  .weather { display: flex; align-items: center; gap: 14px; height: 100%; }
-  .weather .deg { font-size: 34px; font-family: var(--disp); font-weight: 700; } .weather .c { color: var(--mu); font-size: 12px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chip { padding: 7px 12px; border-radius: 11px; background: var(--track); font-size: 12px; font-weight: 700; }
-  .chip.on { background: var(--acc); color: var(--af); }
-  .gauges { display: flex; justify-content: space-around; align-items: center; height: 100%; }
-  .ring { position: relative; width: 110px; height: 110px; text-align: center; }
-  .ring svg { transform: rotate(-90deg); } .ring circle { fill: none; stroke-width: 9; stroke-linecap: round; }
-  .ring .v { position: absolute; inset: 0; display: grid; place-content: center; font-weight: 800; font-size: 22px; }
-  .ring .v small { display: block; font-size: 11px; color: var(--mu); font-weight: 600; }
-  .ring .k { margin-top: 6px; font-weight: 700; font-size: 13px; }
-  .procs { width: 100%; font-size: 12px; border-collapse: collapse; } .procs td { padding: 5px 4px; } .procs td:last-child, .procs td:nth-child(2) { text-align: right; color: var(--mu); }
-  .procs tr + tr td { border-top: 1px solid var(--bd); }
+  /* ------------------------------------------------ infobulles (components/Tip.qml) et menu du dock */
+  .tip { position: fixed; z-index: 70; padding: 5px 10px; border-radius: 9px; background: var(--solid); color: var(--tx); font-size: 12px; font-weight: 600; line-height: 17px;
+         white-space: nowrap; pointer-events: none; display: none; }
+  .tip.on { display: block; animation: tipop .15s linear; }
+  .tip.below { transform-origin: 50% 0; } .tip.above { transform-origin: 50% 100%; }
+  @keyframes tipop { from { opacity: 0; scale: .92; animation-timing-function: cubic-bezier(.33,1,.68,1); } }
+  #menu { position: fixed; z-index: 71; width: 232px; background: var(--solid); border-radius: 14px; padding: 6px; display: none; transform-origin: 50% 100%; }
+  #menu.wide { width: 292px; }
+  #menu.on { display: block; animation: mpop .15s linear; }
+  @keyframes mpop { from { opacity: 0; scale: .96; } }
+  #menu .sec { height: 26px; padding: 7px 10px 0; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--mu); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #menu .sep { height: 9px; display: grid; align-items: center; } #menu .sep::after { content: ""; height: 1px; margin: 0 8px; background: var(--bd); }
+  #menu .w { height: 34px; border-radius: 9px; position: relative; display: flex; align-items: center; cursor: pointer; }
+  #menu .w:hover { background: color-mix(in srgb, var(--tx) 7%, transparent); }
+  #menu .w.act { background: color-mix(in srgb, var(--acc) 22%, transparent); }
+  #menu .w.act::before { content: ""; position: absolute; left: 8px; top: 9px; width: 3px; height: 16px; border-radius: 1.5px; background: var(--acc); }
+  #menu .w span { position: absolute; left: 18px; right: 34px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #menu .w.act span { font-weight: 600; }
+  #menu .w .x { position: absolute; right: 6px; width: 24px; height: 24px; border-radius: 12px; display: none; place-items: center; color: var(--mu); }
+  #menu .w:hover .x { display: grid; } #menu .w .x:hover { background: #ef4444; color: #fff; }
+  #menu .e { height: 32px; border-radius: 9px; display: flex; align-items: center; gap: 10px; padding-left: 10px; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--tx); }
+  #menu .e svg { color: var(--acc); flex: none; }
+  #menu .e:hover { background: var(--acc); color: var(--af); } #menu .e:hover svg { color: var(--af); }
+  #menu .e.danger, #menu .e.danger svg { color: #ef4444; } #menu .e.danger:hover { background: #ef4444; color: #fff; } #menu .e.danger:hover svg { color: #fff; }
 
-  /* ------------------------------------------------ panneau de la démo */
-  #demo { position: fixed; left: 16px; bottom: 16px; width: 300px; z-index: 40; background: rgba(12,12,16,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-          color: #f4f4f6; border-radius: 18px; padding: 14px 16px; font-family: Inter, sans-serif; font-size: 13px; line-height: 1.45; box-shadow: 0 10px 40px rgba(0,0,0,.35); transition: transform .25s var(--ease), opacity .25s; }
+  /* ------------------------------------------------ centre de contrôle (cc/CCWindow.qml) */
+  #ccwin { position: fixed; inset: 0; z-index: 30; display: none; }
+  #dim { position: absolute; inset: 0; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  #ccbox { position: absolute; top: 62px; transform-origin: 50% 0; width: 1016px; border-radius: var(--r); will-change: transform, opacity; }
+  #ccbox::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 7.5px 25px var(--shadow); }
+  #ccimg { position: relative; display: block; width: 1016px; }
+  .hs { position: absolute; cursor: pointer; }
+  .hs.tab, .hs.rb { border-radius: 15px; } .hs.rb { border-radius: 19px; }
+  .hs.tab:hover:not(.on), .hs.rb:hover { background: color-mix(in srgb, var(--hv) 8%, transparent); }
+  .hs.amb { width: 21px; height: 21px; border-radius: 50%; }
+  .hs.amb i { position: absolute; left: 2px; top: 2px; width: 17px; height: 17px; border-radius: 50%; background-repeat: no-repeat; transition: transform .15s cubic-bezier(.33,1,.68,1); }
+  .hs.amb:hover:not(.on) i { transform: scale(1.18); }
+  .hs.play { border-radius: 50%; }
+  .cctip { position: absolute; z-index: 5; height: 30px; border-radius: 12px; display: none; align-items: center; gap: 8px; padding: 0 11px; white-space: nowrap; pointer-events: none;
+           font-size: 12px; font-weight: 700; color: var(--tx); }
+  .cctip.on { display: flex; animation: ccfade .15s linear; }
+  .cctip::before { content: ""; width: 6px; height: 6px; border-radius: 3px; background: var(--acc); }
+  @keyframes ccfade { from { opacity: 0; } }
+
+  /* ------------------------------------------------ voile de transition (TransitionVeil.qml) */
+  #veil { position: fixed; inset: 0; z-index: 100; pointer-events: none; opacity: 0; overflow: hidden; }
+  #disc { position: absolute; border-radius: 50%; }
+  #vlabel { position: absolute; left: 50%; top: 50%; display: flex; flex-direction: column; align-items: center; gap: 14px; opacity: 0; }
+  #vdot { width: 14px; height: 14px; border-radius: 7px; }
+  #vname { font-size: 46px; font-weight: 600; white-space: nowrap; line-height: 1.2; }
+
+  /* ------------------------------------------------ panneau de la démo (n'existe pas sur le bureau) */
+  #demo { position: fixed; left: 16px; bottom: 16px; width: 300px; z-index: 90; background: rgba(12,12,16,.74); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+          color: #f4f4f6; border-radius: 18px; padding: 14px 16px; font-family: Inter, sans-serif; font-size: 13px; line-height: 1.45; box-shadow: 0 10px 40px rgba(0,0,0,.35);
+          transition: transform .25s cubic-bezier(.33,1,.68,1); user-select: text; }
   #demo.min { transform: translateY(calc(100% - 46px)); }
+  #demo button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
   #demo h1 { font-size: 15px; margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
   #demo h1 .lang { margin-left: auto; display: flex; background: rgba(255,255,255,.1); border-radius: 9px; padding: 2px; }
   #demo h1 .lang button { padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 700; color: #ccc; }
   #demo h1 .lang button.on { background: #fff; color: #111; }
   #demo h1 .hide { width: 24px; height: 24px; border-radius: 7px; color: #ccc; display: grid; place-items: center; }
+  #demo.min h1 .hide svg { transform: rotate(180deg); }
   #demo p { margin: 6px 0; color: #c9c9d2; }
   #demo ul { margin: 8px 0; padding-left: 18px; color: #dedee6; } #demo li { margin: 3px 0; }
   #demo .cta { display: flex; gap: 8px; margin-top: 10px; }
@@ -142,290 +136,568 @@
   #amb button { height: 26px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); }
   #amb button.on { outline: 2px solid #fff; outline-offset: 2px; }
   #ambname { font-weight: 700; color: #fff; }
-  @media (max-width: 760px) { #demo { width: calc(100vw - 32px); } .grid { grid-template-columns: repeat(2, 1fr); } .s3, .s4, .s6 { grid-column: span 2; } }
+  @media (max-width: 760px) { #demo { width: calc(100vw - 32px); } }
 </style>
 </head>
 <body>
 <iframe id="scene" title="fond animé"></iframe>
-<div id="veil"></div>
-<div id="halo"></div><div id="glow"></div>
-<div id="clock"><div class="t"></div><div class="d"></div></div>
-<div id="bars"></div>
+<canvas class="layer" id="wclock"></canvas>
+<canvas class="layer" id="wfx"></canvas>
 
-<div class="edge top" id="edgeTop"></div>
-<div class="pill" id="pl"></div>
-<div class="pill" id="pc"><span class="h"></span><span class="dt"></span></div>
-<div class="pill" id="pr"></div>
+<div id="ccwin"><div id="dim"></div><div id="ccbox"><img id="ccimg" alt="" draggable="false"><div class="cctip" id="cctip"></div></div></div>
 
-<div id="dim"></div>
-<div id="cc"></div>
+<div id="bar">
+  <div class="zone" id="zL"></div><div class="zone" id="zC"></div><div class="zone" id="zR"></div>
+  <div class="pill" id="pl"></div>
+  <div class="pill" id="pc"><b></b><span></span></div>
+  <div class="pill" id="pr"></div>
+</div>
 
-<div class="edge bot" id="edgeBot"></div>
-<div id="dockwrap"><div id="dock"></div></div>
+<div id="dockwin"><div id="dedge"></div><div id="darea"><div id="dmove"><div id="dpill"></div></div></div></div>
+
 <div class="tip" id="tip"></div>
-<div class="menu" id="menu"></div>
-
+<div id="menu"></div>
+<div id="veil"><div id="disc"></div><div id="vlabel"><div id="vdot"></div><div id="vname"></div></div></div>
 <div id="demo"></div>
 
 <script>
 (async function () {
-  // ------------------------------------------------------------------ données du thème
-  async function lib(path, names) {   // fichiers « .pragma library » de QML : on les lit comme du JS normal
+  // ------------------------------------------------------------------ données du thème (les fichiers du dépôt)
+  async function lib(path, names) {   // fichiers « .pragma library » de QML : lus comme du JS normal
     const src = (await (await fetch(path)).text()).replace(/^\.pragma library.*$/m, "");
     return new Function(src + "; return {" + names.join(",") + "};")();
   }
   const SH = await lib("../module/shell/Ambiances.js", ["list", "defaultId"]);
   const WP = await lib("../wallpaper/contents/ui/Ambiances.js", ["list", "byId"]);
   const IC = (await lib("../module/shell/Icons.js", ["icons"])).icons;
-  const css = c => {   // couleurs Qt « #AARRGGBB » → CSS
-    c = String(c || "#000");
-    if (/^#[0-9a-f]{8}$/i.test(c)) { const a = parseInt(c.slice(1, 3), 16) / 255; return `rgba(${parseInt(c.slice(3, 5), 16)},${parseInt(c.slice(5, 7), 16)},${parseInt(c.slice(7, 9), 16)},${a.toFixed(3)})`; }
-    return c;
+  const CCH = await (await fetch("cc/meta.json")).json();   // hauteur de chaque capture du centre
+
+  // couleurs façon Qt : « #AARRGGBB » et Qt.tint
+  const col = c => {
+    if (c && typeof c === "object") return c;
+    c = String(c || "#000000");
+    if (c.length === 9) return { r: parseInt(c.slice(3, 5), 16), g: parseInt(c.slice(5, 7), 16), b: parseInt(c.slice(7, 9), 16), a: parseInt(c.slice(1, 3), 16) / 255 };
+    return { r: parseInt(c.slice(1, 3), 16), g: parseInt(c.slice(3, 5), 16), b: parseInt(c.slice(5, 7), 16), a: 1 };
   };
-  const rgb = c => { const m = css(c).match(/\d+(\.\d+)?/g) || [0, 0, 0]; if (String(c).length === 7) return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; return m.slice(0, 3).map(Number); };
-  const icon = (n, s = 18, sw = 2) => { const i = IC[n] || IC.circle || { s: "" };
-    return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="${i.s || ""}"/>${i.f ? `<path d="${i.f}" fill="currentColor" stroke="none"/>` : ""}</svg>`; };
+  const withA = (c, a) => Object.assign({}, col(c), { a });
+  const rgba = (c, a) => `rgba(${c.r},${c.g},${c.b},${a === undefined ? c.a : a})`;
+  const tint = (base, over) => { const b = col(base), o = col(over), k = o.a;
+    return { r: Math.round(b.r + (o.r - b.r) * k), g: Math.round(b.g + (o.g - b.g) * k), b: Math.round(b.b + (o.b - b.b) * k), a: 1 }; };
+  const icon = (n, s = 17, c = "currentColor") => { const i = IC[n] || IC.circle;
+    return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${i.s}"/></svg>`; };
+
+  // courbes de Qt (Easing.*), pour les animations faites à la main
+  const E = {
+    linear: t => t,
+    outCubic: t => 1 - Math.pow(1 - t, 3), inCubic: t => t * t * t,
+    inOutCubic: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+    outQuad: t => 1 - (1 - t) * (1 - t), inOutQuad: t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2,
+    inOutSine: t => -(Math.cos(Math.PI * t) - 1) / 2,
+    outBounce: t => { const n = 7.5625, d = 2.75; if (t < 1 / d) return n * t * t; if (t < 2 / d) return n * (t -= 1.5 / d) * t + .75; if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + .9375; return n * (t -= 2.625 / d) * t + .984375; }
+  };
+  // NumberAnimation / Behavior : on part toujours de la valeur courante
+  const V = {}, TW = {};
+  function anim(key, to, dur, ease = "linear", done) {
+    const from = V[key] === undefined ? to : V[key];
+    if (!dur) { V[key] = to; delete TW[key]; done && done(); return; }
+    TW[key] = { from, to, t0: performance.now(), dur, ease: E[ease], done };
+  }
+  function stepTweens(now) {
+    for (const k in TW) { const w = TW[k], p = Math.min(1, (now - w.t0) / w.dur); V[k] = w.from + (w.to - w.from) * w.ease(p); if (p >= 1) { delete TW[k]; w.done && w.done(); } }
+  }
+  const timers = {};
+  const restart = (k, ms, f) => { clearTimeout(timers[k]); timers[k] = setTimeout(f, ms); };
+  const stop = k => clearTimeout(timers[k]);
 
   // ------------------------------------------------------------------ textes
   const T = {
-    fr: { title: "Ambiances · démo en direct", intro: "Le thème pour KDE Plasma 6, dans ton navigateur. Les fonds animés sont les vrais.",
-          tries: ["Garde la souris en haut de l'écran : les pastilles descendent", "Pareil en bas : le dock monte", "Clique sur l'heure : le centre de contrôle", "Change d'ambiance ici ou avec les pastilles de couleur du centre"],
-          install: "Installer", github: "Voir sur GitHub", note: "Démo : la barre, le dock et le centre de contrôle sont refaits en web pour l'aperçu. Sur KDE, ils font beaucoup plus.",
-          windows: n => n + " fenêtres", home: "Accueil", sys: "Système", hi: "Bonjour", up: "Allumé depuis 2 h 14", vol: "Volume", bri: "Luminosité", wifi: "Wi-Fi", bt: "Bluetooth", night: "Nuit", dnd: "Ne pas déranger",
-          modes: "Modes", mlist: ["Normal", "Jeu", "Vidéo", "Travail"], weather: "Météo", wdesc: "Lyon · peu nuageux", music: "Musique", song: "Pluie sur la ville", artist: "Ambiances · démo",
-          gauges: "Jauges principales", procs: "Processus", desks: "Bureaux", dateLoc: "fr-FR", demoName: "Ambiance" },
-    en: { title: "Ambiances · live demo", intro: "The KDE Plasma 6 theme, in your browser. The animated wallpapers are the real ones.",
-          tries: ["Rest the mouse at the top of the screen: the pills slide down", "Same at the bottom: the dock rises", "Click the clock: the control centre", "Switch ambiance here or with the color dots in the centre"],
-          install: "Install", github: "View on GitHub", note: "Demo: the bar, dock and control centre are rebuilt for the web preview. On KDE they do a lot more.",
-          windows: n => n + " windows", home: "Home", sys: "System", hi: "Hello", up: "Up for 2 h 14", vol: "Volume", bri: "Brightness", wifi: "Wi-Fi", bt: "Bluetooth", night: "Night", dnd: "Do not disturb",
-          modes: "Modes", mlist: ["Normal", "Game", "Video", "Work"], weather: "Weather", wdesc: "Lyon · partly cloudy", music: "Music", song: "Rain over the city", artist: "Ambiances · demo",
-          gauges: "Main gauges", procs: "Processes", desks: "Desktops", dateLoc: "en-GB", demoName: "Ambiance" }
+    fr: { title: "Ambiances · démo en direct", intro: "Le thème pour KDE Plasma 6, dans ton navigateur : même rendu, mêmes animations, mêmes durées que sur le bureau.",
+          tries: ["Souris tout en haut de l'écran : la pastille du dessous descend", "Tout en bas : le dock monte", "Clic sur l'heure : le centre de contrôle (clic droit : l'agenda)", "Lance la musique depuis le centre ou avec Spotify dans le dock"],
+          install: "Installer", github: "Voir sur GitHub", note: "Le fond animé est le vrai. Le centre de contrôle est une capture du vrai : ses onglets, les pastilles de couleur et le bouton de lecture répondent, le reste est figé.",
+          demoName: "Ambiance", loc: "fr-FR" },
+    en: { title: "Ambiances · live demo", intro: "The KDE Plasma 6 theme in your browser: same look, same animations, same timings as on the desktop.",
+          tries: ["Mouse at the very top of the screen: the pill below slides down", "At the very bottom: the dock rises", "Click the clock: the control centre (right-click: agenda)", "Start the music from the centre or with Spotify in the dock"],
+          install: "Install", github: "View on GitHub", note: "The animated wallpaper is the real one. The control centre is a capture of the real one: its tabs, color dots and play button respond, the rest is frozen.",
+          demoName: "Ambiance", loc: "en-GB" }
   };
   const Q = new URLSearchParams(location.search);
   let lang = Q.get("lang") === "en" || (!Q.get("lang") && !/^fr/i.test(navigator.language)) ? "en" : "fr";
   let amb = SH.list.some(a => a.id === Q.get("a")) ? Q.get("a") : SH.defaultId;
-  let music = false, page = "home", mode = 0;
-  const L = () => T[lang];
+  const tr = (f, e) => lang === "fr" ? f : e;   // Config.tr
+  let music = false, page = "home", ccOpen = false, unread = 2, curDesk = 0, desks = 2;
   const $ = s => document.querySelector(s);
+  let t = null, w = null;   // Theme.t (coque) et t du fond d'écran
 
-  // ------------------------------------------------------------------ couleurs de l'ambiance
+  // ------------------------------------------------------------------ couleurs de l'ambiance (Theme.qml)
   function applyTheme() {
-    const a = SH.list.find(x => x.id === amb), w = WP.byId(amb), r = document.documentElement.style;
-    const set = (k, v) => r.setProperty(k, v);
-    set("--bg", css(a.bg)); set("--surf", css(a.surf)); set("--tx", css(a.tx)); set("--mu", css(a.mu)); set("--acc", css(a.acc)); set("--af", css(a.af));
-    set("--tl", css(a.tl)); set("--track", css(a.track)); set("--bd", css(a.bd)); set("--r", a.radius + "px"); set("--rt", a.radiusTile + "px");
-    set("--body", `'${a.fontBody}', sans-serif`); set("--disp", `'${a.fontDisplay}', sans-serif`);
-    const [br, bg, bb] = rgb(a.bg); const [sr, sg, sb] = rgb(css(a.surf)); const sa = (css(a.surf).match(/[\d.]+\)$/) || ["1"])[0]; const k = parseFloat(sa) || 1;
-    set("--solid", `rgb(${Math.round(br + (sr - br) * k)},${Math.round(bg + (sg - bg) * k)},${Math.round(bb + (sb - bb) * k)})`);   // Qt.tint(bg, surf)
-    const ck = $("#clock"); ck.querySelector(".t").style.color = css(w.clockTx || a.tx); ck.querySelector(".d").style.color = css(w.clockMu || a.mu);
-    ck.querySelector(".t").style.fontWeight = w.clockWeight || 700;
-    const halo = $("#halo"); const showHalo = !w.light || !!w.clockHalo;
-    const hc = w.clockHalo ? css(w.clockHalo) : `rgba(${br},${bg},${bb},.6)`;
-    halo.style.background = showHalo ? `radial-gradient(closest-side, ${hc}, transparent)` : "none"; halo.style.opacity = .75;
-    const [ar, ag, ab] = rgb(a.acc);
-    $("#glow").style.background = `radial-gradient(closest-side, rgba(${ar},${ag},${ab},.3), rgba(${ar},${ag},${ab},.12) 55%, transparent)`;
-    document.querySelectorAll("#bars i").forEach(i => i.style.background = css(w.clockMu || (a.light ? a.acc : a.tx)));
+    t = SH.list.find(x => x.id === amb); w = WP.byId(amb);
+    const r = document.documentElement.style, set = (k, v) => r.setProperty(k, v);
+    const solid = tint(t.bg, t.surf), bg = col(t.bg), tx = col(t.tx), acc = col(t.acc);
+    const dark = (0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b) / 255 < 0.5;
+    set("--bg", rgba(bg)); set("--tx", rgba(tx)); set("--mu", rgba(col(t.mu))); set("--acc", rgba(acc)); set("--af", rgba(col(t.af)));
+    set("--tl", rgba(col(t.tl))); set("--track", rgba(col(t.track))); set("--bd", rgba(col(t.bd))); set("--solid", rgba(solid));
+    set("--shadow", dark ? "rgba(0,0,0,.35)" : rgba(tx, .13));
+    set("--r", t.radius + "px"); set("--rt", t.radiusTile + "px");
+    set("--body", `'${t.fontBody}', sans-serif`); set("--disp", `'${t.fontDisplay}', sans-serif`);
+    set("--sqbg", rgba(tint(solid, withA(acc, .14)))); set("--sqbgp", rgba(tint(solid, withA(acc, .26))));
+    $("#pc").dataset.hover = rgba(tint(solid, t.tl));
+    $("#ccbox").style.background = rgba(solid);
+    $("#cctip").style.background = rgba(tint(t.bg, withA(t.surf, .7)));
+    $("#dim").style.background = rgba(bg, .35);
+    for (const id of ["pl", "pc", "pr"]) $("#" + id).style.borderRadius = Math.min(t.radius, 21) + "px";
+    $("#dpill").style.borderRadius = Math.min(t.radius, 38) + "px";
   }
 
-  // ------------------------------------------------------------------ fond animé (le vrai) avec voile de transition
-  let first = true;
-  function loadScene() {
-    const a = SH.list.find(x => x.id === amb);
-    const go = () => { $("#scene").src = `../wallpaper/contents/ui/scene/index.html?a=${amb}&m=anim&f=${encodeURIComponent(a.fontBody)}`; };
-    if (first) { first = false; applyTheme(); go(); renderAll(); return; }
-    $("#veil").classList.add("on");
-    setTimeout(() => { applyTheme(); go(); renderAll(); }, 460);
-    $("#scene").onload = () => setTimeout(() => $("#veil").classList.remove("on"), 350);
-  }
-  function setAmb(id) { if (id === amb) return; amb = id; history.replaceState(null, "", `?a=${amb}&lang=${lang}`); loadScene(); }
+  // ------------------------------------------------------------------ fond animé : le vrai
+  function sceneSrc(id) { const a = SH.list.find(x => x.id === id); return `../wallpaper/contents/ui/scene/index.html?a=${id}&m=anim&f=${encodeURIComponent(a.fontBody)}`; }
 
-  // ------------------------------------------------------------------ horloge, halo, lueur de la musique
-  function layout() {
-    const H = innerHeight, k = H / 900, ck = $("#clock");
-    ck.style.top = (H * 226 / 810) + "px";
-    ck.querySelector(".t").style.fontSize = (104 * k) + "px";
-    ck.querySelector(".d").style.fontSize = (17 * k) + "px";
-    const r = ck.getBoundingClientRect(), cy = r.top + r.height * 0.52;
-    const halo = $("#halo"); halo.style.top = cy + "px"; halo.style.width = (r.width + H * 300 / 810) + "px"; halo.style.height = (r.height + H * 150 / 810) + "px";
-    const g = $("#glow"); g.style.top = cy + "px"; g.style.width = (560 * k) + "px"; g.style.height = (320 * k) + "px";
+  // ------------------------------------------------------------------ horloge du bureau (DesktopClock.qml + ClockHalo.qml)
+  const cvC = $("#wclock"), cvF = $("#wfx"), cC = cvC.getContext("2d"), cF = cvF.getContext("2d");
+  let W = 0, H = 0, DPR = 1, clockGeo = null;
+  function resize() {
+    W = innerWidth; H = innerHeight; DPR = Math.min(2, devicePixelRatio || 1);
+    for (const cv of [cvC, cvF]) { cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.width = W + "px"; cv.style.height = H + "px"; }
+    drawClock(); layoutBar(); layoutDock(); layoutCC();
   }
-  function tick() {
-    const n = new Date(), L_ = L();
-    const hh = String(n.getHours()).padStart(2, "0"), mm = String(n.getMinutes()).padStart(2, "0");
-    $("#clock .t").innerHTML = `${hh}<b>:</b>${mm}`;
-    const d = n.toLocaleDateString(L_.dateLoc, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-    $("#clock .d").textContent = d.replace(/(^|\s)(\S)/g, (a, s, l) => s + l.toUpperCase());
-    $("#pc .h").textContent = `${hh}:${mm}`;
-    $("#pc .dt").textContent = n.toLocaleDateString(L_.dateLoc, { weekday: "short", day: "numeric", month: "short" }).replace(".", "");
-    layout();
+  function ink(ctx, s) { const m = ctx.measureText(s); return { x: -m.actualBoundingBoxLeft, w: m.actualBoundingBoxLeft + m.actualBoundingBoxRight, asc: m.actualBoundingBoxAscent, adv: m.width }; }
+  function drawClock() {
+    if (!t) return;
+    const k = H / 900, px = 104 * k, weight = w.clockWeight || 700;
+    const ctx = cC; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+    const now = new Date(), hh = String(now.getHours()).padStart(2, "0"), mm = String(now.getMinutes()).padStart(2, "0");
+    const bigFont = `${weight} ${px}px '${t.fontDisplay}'`, dateFont = `400 ${17 * k}px '${t.fontBody}'`;
+    ctx.font = bigFont;
+    const fm = ctx.measureText("0"), asc = fm.fontBoundingBoxAscent, desc = fm.fontBoundingBoxDescent;
+    let digitW = 0; for (const d of "0123456789") digitW = Math.max(digitW, ink(ctx, d).w); digitW = Math.ceil(digitW + px * 0.07);
+    const colonW = Math.ceil(ink(ctx, ":").w + px * 0.18);
+    const chars = (hh + ":" + mm).split(""), rowW = chars.reduce((s, c) => s + (c === ":" ? colonW : digitW), 0);
+    ctx.font = dateFont;
+    const dateTxt = now.toLocaleDateString(T[lang].loc, { weekday: "long", day: "numeric", month: "long", year: "numeric" }).replace(/,/g, "").replace(/(^|\s)(\S)/g, (a, s, l) => s + l.toUpperCase());
+    const dm = ctx.measureText(dateTxt), dAsc = dm.fontBoundingBoxAscent, dDesc = dm.fontBoundingBoxDescent;
+    const colW = Math.max(rowW, dm.width), x0 = (W - colW) / 2, y0 = H * 226 / 810;
+    const dateY = asc + desc + 5 * k;
+    const inkTop = asc - ink((ctx.font = bigFont, ctx), "0").asc, inkBottom = dateY + dAsc + dDesc * 0.6;
+    clockGeo = { cy: y0 + (inkTop + inkBottom) / 2 };
+    // halo derrière (ClockHalo) : seulement sur les fonds sombres, ou si l'ambiance en demande un
+    if (!w.light || w.clockHalo) {
+      const hc = w.clockHalo ? col(w.clockHalo) : Object.assign(col(w.bg), { a: 0.6 });
+      const hw = colW + H * 300 / 810, hh2 = (inkBottom - inkTop) + H * 150 / 810, cx = W / 2, cy = clockGeo.cy;
+      ctx.save(); ctx.globalAlpha = 0.75; ctx.translate(cx, cy); ctx.scale(1, hh2 / hw);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, hw / 2); g.addColorStop(0, rgba(hc)); g.addColorStop(1, rgba(hc, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, hw / 2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    ctx.font = bigFont; ctx.textBaseline = "alphabetic";
+    let x = x0 + (colW - rowW) / 2;
+    for (const c of chars) {
+      const cw = c === ":" ? colonW : digitW, i = ink(ctx, c);
+      ctx.fillStyle = c === ":" ? t.acc : (w.clockTx || w.tx);
+      ctx.fillText(c, x + (cw - i.w) / 2 - i.x, y0 + asc);
+      x += cw;
+    }
+    ctx.font = dateFont; ctx.fillStyle = w.clockMu || w.mu;
+    ctx.fillText(dateTxt, x0 + (colW - dm.width) / 2, y0 + dateY + dAsc);
   }
-  // barres du son (simulées dans la démo)
-  const bars = $("#bars"); for (let i = 0; i < 48; i++) bars.appendChild(document.createElement("i"));
-  const bv = new Array(48).fill(0);
-  (function anim(t) {
-    if (music) bars.querySelectorAll("i").forEach((b, i) => {
-      const target = Math.max(0, Math.sin(t / 380 + i * 0.7) * 0.5 + Math.sin(t / 170 + i * 1.9) * 0.35 + (Math.random() - .5) * .3) * (1 - Math.abs(i - 24) / 40);
-      bv[i] += (target - bv[i]) * (target > bv[i] ? .35 : .12); b.style.height = Math.max(2, bv[i] * innerHeight * 0.12) + "px";
-    });
-    const g = $("#glow"); if (music) g.style.transform = `translate(-50%,-50%) scale(${1 + 0.08 * Math.max(0, Math.sin(t / 260))})`;
-    requestAnimationFrame(anim);
-  })(0);
 
-  // ------------------------------------------------------------------ pastilles : elles descendent quand la souris reste sur le bord
-  let dwell = null, leave = null;
-  function zoneOf(x) { return x < innerWidth * 0.3 ? "pl" : x > innerWidth * 0.7 ? "pr" : "pc"; }
-  function openPill(id) { ["pl", "pc", "pr"].forEach(p => $("#" + p).classList.toggle("on", p === id || ccOpen)); }
-  $("#edgeTop").addEventListener("mousemove", e => { clearTimeout(leave); clearTimeout(dwell); const z = zoneOf(e.clientX); dwell = setTimeout(() => openPill(z), 120); });
-  ["pl", "pc", "pr"].forEach(p => {
-    const el = $("#" + p);
-    el.addEventListener("mouseenter", () => clearTimeout(leave));
-    el.addEventListener("mouseleave", () => { if (!ccOpen) leave = setTimeout(() => el.classList.remove("on"), 900); });
-  });
-  $("#edgeTop").addEventListener("mouseleave", () => { clearTimeout(dwell); leave = setTimeout(() => { if (!ccOpen) ["pl", "pc", "pr"].forEach(p => { if (!$("#" + p).matches(":hover")) $("#" + p).classList.remove("on"); }); }, 900); });
+  // ------------------------------------------------------------------ lueur et barres de la musique (Halo.qml + SoftBlob.qml), sans le son réel : le battement doux
+  const bars = Array.from({ length: 48 }, (_, i) => ({ cur: 0, target: 0, shape: 0.35 + 0.65 * Math.sin(Math.PI * (i + 0.5) / 48) }));
+  V.halo = 0; V.beat = 0;
+  let beatTo = 0;
+  function beatTick() {
+    if (!music) return;
+    beatTo = beatTo > 0.5 ? 0.15 : 0.9; anim("beat", beatTo, 520, "inOutSine");
+    for (const b of bars) b.target = Math.random() * b.shape * 0.8;
+  }
+  function drawFx(dt) {
+    const ctx = cF; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (V.halo <= 0 || !t) return;
+    const k = H / 900, a = col(w.acc || t.acc), beat = V.beat;
+    ctx.globalAlpha = V.halo;
+    // la lueur, centrée sous l'heure et la date
+    const rx = (260 + 40 * beat) * k, ry = (150 + 25 * beat) * k, cy = clockGeo ? clockGeo.cy : 250 * k;
+    ctx.save(); ctx.translate(W / 2, cy); ctx.scale(1, ry / rx);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx), ca = 0.16 + 0.14 * beat;
+    g.addColorStop(0, rgba(a, ca)); g.addColorStop(0.1, rgba(a, ca)); g.addColorStop(1, rgba(a, 0));
+    ctx.fillStyle = g; ctx.fillRect(-rx, -rx, rx * 2, rx * 2); ctx.restore();
+    // l'horizon de barres
+    const bc = w.clockMu ? col(w.clockMu) : w.light ? a : { r: Math.round(a.r + (255 - a.r) * .3), g: Math.round(a.g + (255 - a.g) * .3), b: Math.round(a.b + (255 - a.b) * .3), a: 1 };
+    const bw = (W - 12 - 47 * 6) / 48, d = Math.min(0.05, dt);
+    for (let i = 0; i < 48; i++) {
+      const b = bars[i], rate = b.target > b.cur ? 6 : 4;
+      b.cur += (b.target - b.cur) * (1 - Math.exp(-rate * d));
+      const h = b.cur * 112 * k; if (h < 0.3) continue;
+      const x = 6 + i * (bw + 6), y = H - h;
+      ctx.globalAlpha = V.halo * 0.3 * Math.min(1, b.cur * 12);
+      const lg = ctx.createLinearGradient(0, y, 0, H); lg.addColorStop(0, rgba(bc, .35)); lg.addColorStop(0.6, rgba(bc, 1)); lg.addColorStop(1, rgba(bc, 1));
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.roundRect(x, y, bw, h, Math.min(3, h / 2)); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function setMusic(on) {
+    if (on === music) return;
+    music = on; document.body.classList.toggle("music", on);
+    anim("halo", on ? 1 : 0, 600);
+    clearInterval(timers.beat); if (on) { beatTick(); timers.beat = setInterval(beatTick, 550); }
+    if (ccOpen) showPage();
+  }
 
+  // ------------------------------------------------------------------ infobulles (Tip.qml) : 600 ms, puis tout de suite tant qu'on passe d'un bouton à l'autre
+  const tipEl = $("#tip"); let tipTarget = null, tipPending = null, tipWarm = false;
+  function placeTip() {
+    if (!tipTarget) return;
+    const r = tipTarget.el.getBoundingClientRect(), b = tipTarget.below, tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
+    tipEl.style.left = Math.max(6, Math.min(W - tw - 6, r.left + r.width / 2 - tw / 2)) + "px";   // la fenêtre de l'infobulle (6 px de marge) glisse pour rester dans l'écran
+    tipEl.style.top = (b ? r.bottom + 6 : r.top - 6 - th) + "px";
+  }
+  function applyTip() {
+    tipTarget = tipPending; if (!tipTarget) return;
+    tipEl.textContent = tipTarget.text; tipEl.className = "tip " + (tipTarget.below ? "below" : "above");
+    void tipEl.offsetWidth; tipEl.classList.add("on"); placeTip();
+  }
+  function showTip(el, text, below = true) {
+    if (!text) return;
+    tipPending = { el, text, below };
+    if (tipWarm || tipEl.classList.contains("on")) applyTip(); else restart("tipDelay", 600, applyTip);
+    stop("tipCool");
+  }
+  function hideTip(el) {
+    if ((tipPending && tipPending.el !== el) && (!tipTarget || tipTarget.el !== el)) return;
+    stop("tipDelay");
+    if (tipEl.classList.contains("on")) { tipEl.classList.remove("on"); tipWarm = true; restart("tipCool", 350, () => tipWarm = false); }
+    tipPending = null; tipTarget = null;
+  }
+  const tipOn = (el, f, below) => { el.addEventListener("mouseenter", () => showTip(el, typeof f === "function" ? f() : f, below)); el.addEventListener("mouseleave", () => hideTip(el)); el.addEventListener("mousedown", () => hideTip(el)); };
+
+  // ------------------------------------------------------------------ pastilles du haut (TopBar.qml)
+  // chaque pastille sort après 120 ms sur le bord, rentre 900 ms après qu'on l'a quittée
+  const rev = {};
+  for (const id of ["L", "C", "R"]) rev[id] = { edge: false, keep: false, open: false, hold: false };
+  V.offL = V.offC = V.offR = -66;
+  function setRev(id, k, v) {
+    const r = rev[id], wasEdge = r.edge, wasHold = r.hold, wasKeep = r.keepAll;
+    r[k] = v; r.keepAll = r.keep || ccOpen; r.hold = r.edge || r.keepAll;
+    if (r.keepAll && !wasKeep && !r.open) openRev(id, true);   // onKeepChanged: if (keep) open = true
+    if (r.edge !== wasEdge) { if (r.edge && !r.open) restart("dwell" + id, 120, () => { if (r.edge) openRev(id, true); }); else stop("dwell" + id); }
+    if (r.hold !== wasHold) { if (r.hold) stop("leave" + id); else restart("leave" + id, 900, () => { if (!r.hold) openRev(id, false); }); }
+  }
+  function openRev(id, on) { rev[id].open = on; anim("off" + id, on ? 0 : -66, 220, "inOutCubic"); layoutZones(); }
   function renderPills() {
-    $("#pl").innerHTML = `<button class="ib" title="">${icon("apps", 17)}</button><span class="desk cur">1</span><span class="desk">2</span><button class="ib">${icon("plus", 16)}</button>`;
-    $("#pr").innerHTML = ["music", "wifi", "vol", "monitor", "bell"].map((n, i) => `<button class="ib">${icon(IC[n] ? n : "circle", 17)}${n === "bell" ? '<span class="badge">3</span>' : ""}</button>`).join("");
+    $("#pl").innerHTML = `<div style="display:flex;align-items:center;gap:4px;padding:0 6px">
+        <div class="bb" id="bApps">${icon("apps")}</div><div class="vsep"></div>
+        ${Array.from({ length: desks }, (_, i) => i).map(i => `<div class="desk ${i === curDesk ? "cur" : ""}" data-d="${i}">${i + 1}</div>`).join("")}
+        <div class="bb" id="bAdd" style="width:28px">${icon("plus")}</div></div>`;
+    $("#pr").innerHTML = `<div style="display:flex;align-items:center;gap:2px;padding:0 4px 0 12px">
+        <div id="eq">${[0, 1, 2].map(() => "<i></i>").join("")}</div><div id="eqgap"></div>
+        <div class="bb" id="bWifi">${icon("wifi")}</div><div class="bb" id="bVol">${icon("vol")}</div>
+        <div class="bb" id="bMon">${icon("monitor")}</div><div class="bb" id="bBell">${icon("bell")}${unread ? `<span class="nbadge">${unread}</span>` : ""}</div>
+        <div class="vsep"></div><div style="width:4px"></div>
+        <div class="tray" data-t="Discord"><img src="icons/discord.svg" alt=""></div><div class="tray" data-t="Steam"><img src="icons/steam.svg" alt=""></div></div>`;
+    tipOn($("#bApps"), () => tr("Lanceur (Meta) · clic droit : configuration du système", "Launcher (Meta) · right-click: system settings"));
+    tipOn($("#bAdd"), () => tr("Nouveau bureau · molette : changer de bureau (Meta+Ctrl+← →)", "New desktop · wheel: switch desktop (Meta+Ctrl+← →)"));
+    document.querySelectorAll(".desk").forEach(d => { tipOn(d, () => tr("Bureau ", "Desktop ") + (+d.dataset.d + 1) + tr(" · clic droit : renommer, supprimer", " · right-click: rename, delete"));
+      d.onclick = () => { curDesk = +d.dataset.d; renderPills(); }; });
+    $("#bAdd").onclick = () => { if (desks < 9) { desks++; curDesk = desks - 1; renderPills(); } };
+    tipOn($("#eq"), () => "Midnight Window" + tr(" · clic droit : ouvrir le lecteur", " · right-click: open player"));
+    $("#eq").onclick = () => setMusic(false);
+    tipOn($("#bWifi"), () => tr("Réseau · clic droit : réglages", "Network · right-click: settings"));
+    tipOn($("#bVol"), () => tr("Son ", "Sound ") + "62" + tr(" % · molette : volume · clic droit : réglages", " % · wheel: volume · right-click: settings"));
+    tipOn($("#bMon"), () => tr("Coup d'œil au bureau (Meta+D) · re-cliquer pour revenir · clic droit : écrans", "Peek at desktop (Meta+D) · click again to restore · right-click: displays"));
+    tipOn($("#bBell"), () => tr("Notifications", "Notifications") + tr(" · clic droit : réglages", " · right-click: settings"));
+    $("#bBell").onclick = () => { unread = 0; renderPills(); };
+    $("#bMon").onclick = () => setCC(false);
+    document.querySelectorAll(".tray").forEach(x => tipOn(x, x.dataset.t));
+    for (const id of ["pl", "pr"]) { const el = $("#" + id), k = id === "pl" ? "L" : "R"; el.onmouseenter = () => setRev(k, "keep", true); el.onmouseleave = () => setRev(k, "keep", false); }
+    layoutBar();
+  }
+  const pc = $("#pc");
+  pc.onmouseenter = () => { setRev("C", "keep", true); if (!ccOpen) pc.style.background = pc.dataset.hover; showTip(pc, tr("Centre de contrôle (Meta+C) · clic droit : agenda", "Control centre (Meta+C) · right-click: agenda")); };
+  pc.onmouseleave = () => { setRev("C", "keep", false); pc.style.background = ""; hideTip(pc); };
+  pc.onmousedown = () => hideTip(pc);
+  pc.onclick = () => setCC(!ccOpen);
+  pc.oncontextmenu = e => { e.preventDefault(); hideTip(pc); if (page !== "agenda") { page = "agenda"; if (ccOpen) showPage(); else setCC(true); } else setCC(!ccOpen); };   // ShellState.toggleCC("agenda")
+  for (const id of ["L", "C", "R"]) { const z = $("#z" + id); z.onmouseenter = () => setRev(id, "edge", true); z.onmouseleave = () => setRev(id, "edge", false); }
+  function tickPill() {
+    const n = new Date();
+    pc.querySelector("b").textContent = String(n.getHours()).padStart(2, "0") + ":" + String(n.getMinutes()).padStart(2, "0");
+    pc.querySelector("span").textContent = n.toLocaleDateString(T[lang].loc, { weekday: "short", day: "numeric", month: "short" }).replace(/,/g, "");
+    pc.style.width = (pc.querySelector("b").offsetWidth + pc.querySelector("span").offsetWidth + 10 + 36) + "px";
+  }
+  function layoutBar() {
+    if (!t) return;
+    const pl = $("#pl"), pr = $("#pr");
+    pl.style.width = (pl.firstElementChild.offsetWidth) + "px"; pr.style.width = (pr.firstElementChild.offsetWidth) + "px";
+    pl.style.left = "12px"; pr.style.left = (W - pr.offsetWidth - 12) + "px";
+    pc.style.left = Math.round((W - pc.offsetWidth) / 2) + "px";
+    layoutZones();
+  }
+  function layoutZones() {
+    const pl = $("#pl"), pr = $("#pr");
+    const cutL = Math.round((12 + pl.offsetWidth + pc.offsetLeft) / 2), cutR = Math.round((pc.offsetLeft + pc.offsetWidth + pr.offsetLeft) / 2);
+    const z = (id, x, w) => { const e = $("#z" + id); e.style.left = x + "px"; e.style.width = w + "px"; e.style.height = (rev[id].open ? 10 : 3) + "px"; };
+    z("L", 0, cutL); z("C", cutL, cutR - cutL); z("R", cutR, W - cutR);
+  }
+  function drawBar() {
+    $("#pl").style.transform = `translateY(${V.offL}px)`; pc.style.transform = `translateY(${V.offC}px)`; $("#pr").style.transform = `translateY(${V.offR}px)`;
+    for (const [id, k] of [["pl", "L"], ["pc", "C"], ["pr", "R"]]) $("#" + id).style.visibility = V["off" + k] > -60 || TW["off" + k] ? "visible" : "hidden";
+  }
+  // les trois petites barres de la pastille (sans le son réel : une valeur au hasard, à leur rythme)
+  const eqv = [0.4, 0.4, 0.4], eqf = [0.4, 0.4, 0.4];
+  [790, 530, 310].forEach((ms, i) => setInterval(() => { if (music) eqf[i] = 0.15 + Math.random() * 0.85; }, ms));
+  function drawEq(dt) {
+    if (!music) return;
+    const bs = document.querySelectorAll("#eq i");
+    eqv.forEach((v, i) => { const r = eqf[i] > v ? 7 : 5; eqv[i] += (eqf[i] - v) * (1 - Math.exp(-r * Math.min(0.05, dt))); if (bs[i]) bs[i].style.height = (3 + 11 * eqv[i]) + "px"; });
   }
 
-  // ------------------------------------------------------------------ dock
+  // ------------------------------------------------------------------ dock (Dock.qml)
   const APPS = [
-    { id: "firefox", name: "Firefox", wins: ["YouTube - Lofi Girl", "GitHub - kde-ambiances", "WhatsApp"] },
-    { id: "dolphin", name: "Dolphin", wins: ["Images", "Téléchargements"] },
-    { id: "discord", name: "Discord", wins: ["Discord"] },
-    { id: "konsole", name: "Konsole", wins: ["~ : bash"] },
-    { id: "spotify", name: "Spotify", wins: [] },
+    { id: "firefox", name: "Firefox", wins: ["YouTube - lofi hip hop radio", "GitHub - Fram-sudo/kde-ambiances", "WhatsApp"] },
+    { id: "dolphin", name: "Dolphin", wins: ["Images - Dolphin", "Téléchargements - Dolphin"] },
+    { id: "konsole", name: "Konsole", wins: ["~ : fish - Konsole"] },
+    { id: "discord", name: "Discord", wins: ["#général | Discord"] },
     { id: "steam", name: "Steam", wins: [] },
     { id: "obs", name: "OBS Studio", wins: [] },
+    { id: "spotify", name: "Spotify", wins: [] },
     { id: "kate", name: "Kate", wins: [] },
-    { id: "systemsettings", name: lang === "fr" ? "Paramètres système" : "System Settings", wins: [] }
+    { id: "systemsettings", fr: "Configuration du système", en: "System Settings", wins: [] }
   ];
-  let activeApp = "firefox", activeWin = 0, dockHold = null;
+  const appName = a => a.name || a[lang];
+  let active = { app: "firefox", win: 0 };
+  const TILE = 54, GAP = 8;
+  let dockMouseX = -1, dockShown = false, edgeHeld = false, areaHover = false, menuOpen = false;
+  V.hoverK = 0; V.doff = 100;
+  const dmove = $("#dmove"), dpill = $("#dpill"), darea = $("#darea"), dedge = $("#dedge");
   function renderDock() {
-    APPS[8].name = lang === "fr" ? "Paramètres système" : "System Settings";
-    $("#dock").innerHTML = APPS.map((a, i) => `<div class="app ${a.wins.length && a.id === activeApp ? "active" : ""}" data-i="${i}"><div class="sq"><img src="icons/${a.id}.svg" alt=""></div>
-      ${a.wins.length ? '<span class="dot"></span>' : ""}${a.wins.length >= 2 ? `<span class="count">${a.wins.length}</span>` : ""}</div>`).join("");
-    $("#dock").querySelectorAll(".app").forEach(el => {
-      const a = APPS[+el.dataset.i];
-      el.addEventListener("mouseenter", () => showTip(el, a.name + (a.wins.length > 1 ? " · " + L().windows(a.wins.length) : "")));
-      el.addEventListener("mouseleave", hideTip);
-      el.addEventListener("click", ev => {
-        hideTip();
-        if (a.wins.length > 1) { openWinMenu(el, a); return; }
-        if (!a.wins.length) { a.wins = [a.name]; el.classList.add("hop"); }
-        activeApp = a.id; activeWin = 0; renderDock();
-        if (a.id === "spotify") setMusic(true);
-      });
+    dmove.querySelectorAll(".slot").forEach(s => s.remove());
+    APPS.forEach((a, i) => {
+      const s = document.createElement("div"); s.className = "slot"; s.dataset.i = i;
+      const n = a.wins.length;
+      s.innerHTML = `<div class="sq"><img src="icons/${a.id}.svg" alt="" draggable="false">${n >= 2 ? `<span class="cnt">${n > 9 ? "9+" : n}</span>` : ""}</div>
+        ${n ? `<i class="dot" style="width:${active.app === a.id ? 12 : 5}px;opacity:${active.app === a.id ? 1 : .55}"></i>` : ""}<div class="hit"></div>`;
+      a.hop = 0; a.el = s;
+      const hit = s.querySelector(".hit"), sq = s.querySelector(".sq");
+      hit.onmouseenter = () => { if (!menuOpen) showTip(sq, appName(a) + (a.wins.length > 1 ? " · " + tr(a.wins.length + " fenêtres", a.wins.length + " windows") : ""), false); };
+      hit.onmouseleave = () => hideTip(sq);
+      hit.onmousedown = () => hideTip(sq);
+      hit.oncontextmenu = e => { e.preventDefault(); openMenu(sq, a, false); };
+      hit.onclick = () => {
+        setCC(false);
+        if (!a.wins.length) { a.wins.push(appName(a)); active = { app: a.id, win: 0 }; renderDock(); bounce(a); if (a.id === "spotify") setMusic(true); return; }
+        if (a.wins.length === 1) { active = active.app === a.id ? { app: null, win: 0 } : { app: a.id, win: 0 }; renderDock(); return; }
+        openMenu(sq, a, true);
+      };
+      hit.onwheel = e => { if (a.wins.length < 2) return; e.preventDefault(); const i0 = active.app === a.id ? active.win : 0; active = { app: a.id, win: (i0 + (e.deltaY > 0 ? 1 : -1) + a.wins.length) % a.wins.length }; renderDock(); };
+      dmove.appendChild(s);
     });
+    layoutDock();
   }
-  const dockEl = $("#dockwrap");
-  function dockShow(on) { dockEl.classList.toggle("on", on || $("#menu").classList.contains("on")); }
-  $("#edgeBot").addEventListener("mouseenter", () => { clearTimeout(dockHold); dockHold = setTimeout(() => dockShow(true), 120); });
-  $("#edgeBot").addEventListener("mouseleave", () => clearTimeout(dockHold));
-  dockEl.addEventListener("mouseleave", () => { setTimeout(() => { if (!dockEl.matches(":hover")) dockShow(false); }, 700); magnify(null); });
-  dockEl.addEventListener("mousemove", e => magnify(e.clientX));
-  function magnify(x) {
-    $("#dock").querySelectorAll(".app").forEach(el => {
-      const r = el.getBoundingClientRect(), c = r.left + r.width / 2;
-      const g = x === null ? 0 : Math.max(0, 1 - Math.abs(x - c) / 130);
-      const s = 1 + 0.55 * g * g * (3 - 2 * g);
-      el.style.transform = `translateY(${-6 * g}px) scale(${s})`; el.style.margin = `0 ${(s - 1) * 27}px`;
+  function bounce(a) { anim("hop" + a.id, -16, 150, "outQuad", () => anim("hop" + a.id, 0, 220, "outBounce")); }
+  function grow(i) {
+    if (dockMouseX < 0 || V.hoverK === 0) return 0;
+    const c = i * (TILE + GAP) + TILE / 2, d = Math.abs(c - dockMouseX), R = 2.4 * (TILE + GAP);
+    return d >= R ? 0 : V.hoverK * (Math.cos(Math.PI * d / R) + 1) / 2;
+  }
+  const restW = () => APPS.length * TILE + (APPS.length - 1) * GAP;
+  function layoutDock() {
+    const gs = APPS.map((_, i) => grow(i)), ss = gs.map(g => 1 + 0.55 * g);
+    const rowW = ss.reduce((s, x) => s + TILE * x, 0) + GAP * (APPS.length - 1), pillW = rowW + 24;
+    const pillX = Math.round((W - pillW) / 2);   // la pastille et la rangée restent centrées
+    dpill.style.left = pillX + "px"; dpill.style.width = pillW + "px";
+    let x = (W - rowW) / 2;
+    APPS.forEach((a, i) => {
+      if (!a.el) return; const w = TILE * ss[i];
+      a.el.style.left = x + "px"; a.el.style.width = w + "px"; a.el.style.zIndex = gs[i] > 0.5 ? 3 : 1;
+      a.el.querySelector(".sq").style.transform = `translateY(${-6 * gs[i] + (V["hop" + a.id] || 0)}px) scale(${ss[i]})`;
+      x += w + GAP;
     });
+    const bw = Math.round(rowW + 24); dedge.style.left = (W - bw - 40) / 2 + "px"; dedge.style.width = (bw + 40) + "px";
+    darea.style.left = (W - bw - 80) / 2 + "px"; darea.style.width = (bw + 80) + "px";
+    dmove.style.left = -darea.offsetLeft + "px"; dmove.style.width = W + "px";
+    dmove.style.transform = `translateY(${V.doff}px)`;
+    darea.style.pointerEvents = dockShown ? "auto" : "none";
+    if (tipTarget && tipTarget.el.closest && tipTarget.el.closest(".slot")) placeTip();
   }
-  const tip = $("#tip");
-  function showTip(el, text) { const r = el.getBoundingClientRect(); tip.textContent = text; tip.classList.add("on");
-    tip.style.left = (r.left + r.width / 2 - tip.offsetWidth / 2) + "px"; tip.style.top = (r.top - 44) + "px"; }
-  function hideTip() { tip.classList.remove("on"); }
-  function openWinMenu(el, a) {
-    const m = $("#menu"), r = el.getBoundingClientRect();
-    m.innerHTML = `<div class="sec">${a.name} · ${L().windows(a.wins.length)}</div>` + a.wins.map((w, i) =>
-      `<div class="w ${a.id === activeApp && i === activeWin ? "act" : ""}" data-i="${i}"><span>${w}</span><button class="x" data-x="${i}">${icon("x", 12)}</button></div>`).join("");
-    m.classList.add("on"); m.style.left = Math.max(8, r.left + r.width / 2 - 150) + "px"; m.style.top = (r.top - m.offsetHeight - 14) + "px";
-    m.querySelectorAll(".w").forEach(w => w.addEventListener("click", ev => {
-      const x = ev.target.closest(".x");
-      if (x) { a.wins.splice(+x.dataset.x, 1); if (a.wins.length < 2) { m.classList.remove("on"); } else openWinMenu(el, a); renderDock(); ev.stopPropagation(); return; }
-      activeApp = a.id; activeWin = +w.dataset.i; m.classList.remove("on"); renderDock();
-    }));
+  function updateDockShown() {
+    const s = edgeHeld || areaHover || menuOpen;
+    if (s !== dockShown) { dockShown = s; anim("doff", s ? 0 : TILE + 22 + 24, s ? 220 : 320, s ? "outCubic" : "inOutCubic"); }
+    anim("hoverK", (areaHover || menuOpen) && dockShown ? 1 : 0, 220, "outCubic");
+    darea.style.pointerEvents = dockShown ? "auto" : "none";
   }
-  document.addEventListener("mousedown", e => { if (!e.target.closest("#menu") && !e.target.closest(".app")) { $("#menu").classList.remove("on"); } });
+  dedge.onmouseenter = () => restart("edgeDwell", 250, () => { edgeHeld = dedge.matches(":hover"); updateDockShown(); });
+  dedge.onmouseleave = () => { stop("edgeDwell"); edgeHeld = false; updateDockShown(); };
+  darea.onmouseenter = () => { areaHover = true; updateDockShown(); };
+  darea.onmouseleave = () => { areaHover = false; updateDockShown(); };
+  darea.onmousemove = e => { if (!menuOpen) dockMouseX = e.clientX - (W - restW()) / 2; };
 
-  // ------------------------------------------------------------------ centre de contrôle
-  let ccOpen = false;
+  // menu du dock (DockMenu.qml)
+  const menu = $("#menu");
+  function openMenu(sq, a, windowsOnly) {
+    const n = a.wins.length, name = appName(a);
+    let h = `<div class="sec">${name}${n > 1 ? " · " + tr(n + " fenêtres", n + " windows") : ""}</div>`;
+    const wins = () => a.wins.map((x, i) => `<div class="w ${active.app === a.id && active.win === i ? "act" : ""}" data-w="${i}"><span>${x}</span><div class="x" data-x="${i}">${icon("x", 12)}</div></div>`).join("");
+    if (windowsOnly) h += wins();
+    else {
+      if (n > 1) h += wins() + `<div class="sep"></div>`;
+      h += `<div class="e" data-a="new">${icon("window", 15)}${tr("Nouvelle fenêtre", "New window")}</div>`;
+      h += `<div class="e">${icon("x", 15)}${tr("Retirer du dock", "Remove from dock")}</div>`;
+      if (n) h += `<div class="sep"></div><div class="e danger" data-a="close">${icon("x", 15)}${n > 1 ? tr("Fermer les " + n + " fenêtres", "Close " + n + " windows") : tr("Fermer", "Close")}</div>`;
+      h += `<div class="sep"></div><div class="e">${icon("plus", 15)}${tr("Épingler un logiciel…", "Pin an app…")}</div>`;
+    }
+    menu.innerHTML = h; menu.classList.toggle("wide", n > 1);
+    menu.classList.remove("on"); void menu.offsetWidth; menu.classList.add("on");
+    const r = sq.getBoundingClientRect();
+    menu.style.left = Math.max(4, Math.min(W - menu.offsetWidth - 4, r.left + r.width / 2 - menu.offsetWidth / 2)) + "px";
+    menu.style.top = (r.top - 4 - menu.offsetHeight) + "px";
+    menuOpen = true; updateDockShown();
+    menu.onclick = e => {
+      const x = e.target.closest(".x"), wv = e.target.closest(".w"), en = e.target.closest(".e");
+      if (x) { a.wins.splice(+x.dataset.x, 1); if (active.app === a.id) active.win = 0; renderDock(); if (a.wins.length > 1) openMenu(a.el.querySelector(".sq"), a, windowsOnly); else closeMenu(); return; }
+      if (wv) { active = { app: a.id, win: +wv.dataset.w }; closeMenu(); renderDock(); return; }
+      if (en) { if (en.dataset.a === "new") { a.wins.push(appName(a)); active = { app: a.id, win: a.wins.length - 1 }; renderDock(); }
+                if (en.dataset.a === "close") { a.wins = []; if (active.app === a.id) active = { app: null, win: 0 }; if (a.id === "spotify") setMusic(false); renderDock(); }
+                closeMenu(); }
+    };
+  }
+  function closeMenu() { menu.classList.remove("on"); menuOpen = false; updateDockShown(); }
+  document.addEventListener("mousedown", e => { if (menuOpen && !e.target.closest("#menu")) closeMenu(); });
+
+  // ------------------------------------------------------------------ centre de contrôle (CCWindow.qml) : la capture du vrai, avec ce qui répond par-dessus
+  const ccwin = $("#ccwin"), ccbox = $("#ccbox"), ccimg = $("#ccimg"); V.ccA = 0; V.ccY = -40;
+  const PAGES = [["home", "Accueil", "Home"], ["agenda", "Agenda", "Agenda"], ["audio", "Audio", "Audio"], ["sys", "Système", "System"], ["apps", "Applis", "Apps"]];
+  const ccKey = () => `${amb}_${lang}_${page}${page === "home" && !music ? "p" : ""}`;
+  const preload = {};
+  function warm(id) { for (const l of ["fr", "en"]) for (const p of PAGES) for (const s of p[0] === "home" ? ["", "p"] : [""]) { const k = `${id}_${l}_${p[0]}${s}`; if (!preload[k]) { preload[k] = new Image(); preload[k].src = `cc/${k}.webp`; } } }
+  function showPage() {
+    const k = ccKey(); ccimg.src = `cc/${k}.webp`; ccimg.style.height = (CCH[k] || 500) + "px"; ccbox.style.height = (CCH[k] || 500) + "px";
+    buildHotspots();
+  }
+  function layoutCC() { ccbox.style.left = (W - 1016) / 2 + "px"; }
   function setCC(on) {
-    ccOpen = on; $("#cc").classList.toggle("on", on); $("#dim").classList.toggle("on", on);
-    ["pl", "pc", "pr"].forEach(p => $("#" + p).classList.toggle("on", on));
-    if (on) renderCC();
+    if (on === ccOpen) return;
+    ccOpen = on; pc.classList.toggle("cc", on); pc.style.background = "";
+    for (const k of ["L", "C", "R"]) setRev(k, "x", 0);   // « forced » : les pastilles restent sorties
+    if (on) { showPage(); ccwin.style.display = "block"; anim("ccA", 1, 220, "outCubic"); V.ccY = -40; anim("ccY", 0, 220, "outCubic"); }
+    else { hideCCTip(); anim("ccA", 0, 220, "inCubic", () => { if (!ccOpen) ccwin.style.display = "none"; }); anim("ccY", -40, 220, "inCubic"); }
   }
-  $("#pc").addEventListener("click", () => setCC(!ccOpen));
-  $("#dim").addEventListener("click", () => setCC(false));
-  addEventListener("keydown", e => { if (e.key === "Escape") { setCC(false); $("#menu").classList.remove("on"); } });
-  const toggles = { wifi: true, bt: true, moon: false, belloff: false };
-  function ring(v, label, sub) {
-    const c = 2 * Math.PI * 46;
-    return `<div class="ring"><svg width="110" height="110"><circle cx="55" cy="55" r="46" stroke="var(--track)"/><circle cx="55" cy="55" r="46" stroke="var(--acc)" stroke-dasharray="${c * v / 100} ${c}"/></svg>
-      <div class="v">${Math.round(v)} %<small>${sub}</small></div><div class="k">${label}</div></div>`;
+  $("#dim").onclick = () => setCC(false);
+  addEventListener("keydown", e => { if (e.key === "Escape") { if (menuOpen) closeMenu(); else setCC(false); } });
+  // infobulle interne du centre (ControlCentre.qml) : 600 ms, en dessous pour l'en-tête
+  const cctip = $("#cctip"); let ccTipFor = null, ccTipHide = 0;
+  function ccShowTip(el, text) {
+    ccTipFor = el;
+    const go = () => { if (ccTipFor !== el) return; cctip.textContent = text; cctip.classList.remove("on"); void cctip.offsetWidth; cctip.classList.add("on");
+      const x = el.offsetLeft + el.offsetWidth / 2 - cctip.offsetWidth / 2;
+      cctip.style.left = Math.max(14, Math.min(1016 - cctip.offsetWidth - 14, x)) + "px"; cctip.style.top = (el.offsetTop + el.offsetHeight + 8) + "px"; };
+    if (cctip.classList.contains("on") || Date.now() - ccTipHide < 350) go(); else restart("ccTip", 600, go);
   }
-  function renderCC() {
-    const L_ = L(), light = SH.list.filter(a => a.light), dark = SH.list.filter(a => !a.light);
-    const dot = a => `<button title="${a.name}" class="${a.id === amb ? "on" : ""}" data-a="${a.id}" style="background:linear-gradient(135deg, ${css(a.swatch ? a.swatch[1] : a.bg)} 50%, ${css(a.acc)} 50%)"></button>`;
-    let body = "";
-    if (page === "home") body = `
-      <div class="tile s2"><div class="who"><div class="av">A</div><div><b>${L_.hi} Alex</b><div>${L_.up}</div></div></div></div>
-      <div class="tile s4"><div class="tog">${[["wifi", L_.wifi], ["bt", L_.bt], ["moon", L_.night], ["belloff", L_.dnd]].map(([k, t]) =>
-         `<button class="${toggles[k] ? "on" : ""}" data-t="${k}">${icon(IC[k] ? k : "circle", 18)}${t}</button>`).join("")}</div></div>
-      <div class="tile s3 r2"><h4>${icon("music", 14)} ${L_.music}</h4><div class="media" style="height:auto;margin:10px 0 16px"><div class="art">${icon("music", 26)}</div>
-         <div class="tt"><b>${L_.song}</b><span>${L_.artist}</span></div></div>
-         <div class="ctl" style="justify-content:center"><button style="transform:scaleX(-1)">${icon("playi", 16)}</button><button class="pp" id="pp">${icon(music ? "pause" : "play", 18)}</button><button>${icon("playi", 16)}</button></div></div>
-      <div class="tile s3 r2"><h4>${icon("vol", 14)} ${L_.vol}</h4><div class="sl">${icon("vol", 18)}<input type="range" value="62"></div>
-         <h4>${icon("sun", 14)} ${L_.bri}</h4><div class="sl">${icon("sun", 18)}<input type="range" value="70"></div></div>
-      <div class="tile s3"><h4>${icon("spark", 14)} ${L_.modes}</h4><div class="chips">${L_.mlist.map((m, i) => `<button class="chip ${i === mode ? "on" : ""}" data-m="${i}">${m}</button>`).join("")}</div></div>
-      <div class="tile s3"><div class="weather"><span style="color:var(--acc)">${icon("sun", 38)}</span><div><div class="deg">9°</div><div class="c">${L_.wdesc}</div></div></div></div>`;
-    else body = `
-      <div class="tile s6 r2"><h4>${icon("cpu", 14)} ${L_.gauges}</h4><div class="gauges" style="height:calc(100% - 24px)" id="gg"></div></div>
-      <div class="tile s6 r2"><h4>${icon("list", 14)} ${L_.procs}</h4><table class="procs">${[["firefox", "3,4 %", "980 Mio"], ["plasmashell", "1,2 %", "410 Mio"], ["kwin_wayland", "1,1 %", "260 Mio"], ["spotify", "0,9 %", "380 Mio"], ["Discord", "0,6 %", "520 Mio"]]
-         .map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</table></div>`;
-    $("#cc").innerHTML = `<div class="cchead"><div class="tabs"><button class="${page === "home" ? "on" : ""}" data-p="home" title="${L_.home}">${icon("home", 17)}</button>
-        <button class="${page === "sys" ? "on" : ""}" data-p="sys" title="${L_.sys}">${icon("cpu", 17)}</button></div>
-        <div class="dots">${light.map(dot).join("")}<span class="sep"></span>${dark.map(dot).join("")}</div></div><div class="grid">${body}</div>`;
-    $("#cc").querySelectorAll("[data-p]").forEach(b => b.onclick = () => { page = b.dataset.p; renderCC(); });
-    $("#cc").querySelectorAll("[data-a]").forEach(b => b.onclick = () => setAmb(b.dataset.a));
-    $("#cc").querySelectorAll("[data-t]").forEach(b => b.onclick = () => { toggles[b.dataset.t] = !toggles[b.dataset.t]; renderCC(); });
-    $("#cc").querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mode = +b.dataset.m; renderCC(); });
-    const pp = $("#pp"); if (pp) pp.onclick = () => setMusic(!music);
-    if (page === "sys") gauges();
+  function hideCCTip(el) { if (el && ccTipFor !== el) return; stop("ccTip"); if (cctip.classList.contains("on")) ccTipHide = Date.now(); cctip.classList.remove("on"); ccTipFor = null; }
+  function hs(cls, x, y, w, h, tip) {
+    const e = document.createElement("div"); e.className = "hs " + cls; Object.assign(e.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
+    if (tip) { e.onmouseenter = () => ccShowTip(e, tip); e.onmouseleave = () => hideCCTip(e); }
+    ccbox.appendChild(e); return e;
   }
-  let gv = [9, 6, 31, 13];
-  function gauges() {
-    const g = $("#gg"); if (!g) return;
-    g.innerHTML = ring(gv[0], "CPU", "47 °C") + ring(gv[1], "GPU", "42 °C") + ring(gv[2], "RAM", "9,4 / 30,5") + ring(gv[3], "VRAM", "2,1 / 15,9");
+  function buildHotspots() {
+    ccbox.querySelectorAll(".hs").forEach(e => e.remove());
+    ccbox.style.setProperty("--hv", rgba(col(t.mu)));
+    // les onglets : x 8+16+4, de 42 en 42 ; boutons ronds de 38 × 30
+    PAGES.forEach((p, i) => {
+      const e = hs("tab" + (p[0] === page ? " on" : ""), 28 + i * 42, 28, 38, 30, tr(p[1], p[2]));
+      e.onclick = () => { if (page !== p[0]) { page = p[0]; hideCCTip(); showPage(); } };
+    });
+    // à droite : modifier, réglages, clair/sombre (ambiances claires), puis la pastille des ambiances
+    const right = 8 + 16 + 968, hasDark = !!t.dark;
+    const rb = (x, tip) => { const e = hs("rb", x, 24, 38, 38, tip); e.style.setProperty("--hv", rgba(col(t.tx))); return e; };
+    rb(right - 38, tr("Modifier la disposition", "Edit layout")); rb(right - 84, tr("Réglages", "Settings"));
+    if (hasDark) rb(right - 130, tr("Version claire · cliquer pour la version sombre (même fond d'écran)", "Light version · click for the dark one (same wallpaper)"));
+    const dotsRight = (hasDark ? right - 130 : right - 84) - 8, light = SH.list.filter(a => a.light), dark = SH.list.filter(a => !a.light);
+    const dotsW = (light.length + dark.length) * 17 + 1 + (light.length + dark.length) * 6;
+    let x = dotsRight - (dotsW + 18) + 9;
+    const k = ccKey(), place = a => {
+      const e = hs("amb" + (a.id === amb ? " on" : ""), x - 2, 24 + 19 - 10.5, 21, 21, a.name);
+      const i = document.createElement("i"); i.style.backgroundImage = `url(cc/${k}.webp)`; i.style.backgroundSize = `1016px ${CCH[k]}px`; i.style.backgroundPosition = `${-x}px ${-(24 + 19 - 8.5)}px`;
+      e.appendChild(i); e.onclick = () => { hideCCTip(); setAmb(a.id); }; x += 17 + 6;
+    };
+    light.forEach(place); x += 1 + 6; dark.forEach(place);
+    // lecture / pause de la tuile musique (accueil)
+    if (page === "home") { const p = hs("play", 711 - 18, 279 - 18, 36, 36); p.onclick = () => setMusic(!music); }
   }
-  setInterval(() => { gv = gv.map((v, i) => i < 2 ? Math.max(2, Math.min(60, v + (Math.random() - .5) * 6)) : v + (Math.random() - .5) * .6); if (ccOpen && page === "sys") gauges(); }, 1200);
-  function setMusic(on) { music = on; document.body.classList.toggle("music", on); if (ccOpen) renderCC(); }
+  function drawCC() {
+    const k = Math.min(1, (W - 24) / 1016);   // petit écran : le centre rétrécit, rien d'autre ne change
+    ccbox.style.opacity = V.ccA; ccbox.style.transform = `translateY(${V.ccY}px)` + (k < 1 ? ` scale(${k})` : ""); $("#dim").style.opacity = V.ccA;
+  }
+
+  // ------------------------------------------------------------------ changement d'ambiance (Theme.qml + TransitionVeil.qml)
+  const veil = $("#veil"), disc = $("#disc"), vlabel = $("#vlabel");
+  let busy = false;
+  function setAmb(id) {
+    if (id === amb || busy) return;
+    busy = true;
+    const nt = SH.list.find(x => x.id === id), far = Math.hypot(W / 2, H) + 40, t0 = performance.now();
+    Object.assign(disc.style, { width: far * 2 + "px", height: far * 2 + "px", left: (W / 2 - far) + "px", top: (34 - far) + "px", background: nt.bg });
+    $("#vdot").style.background = nt.acc; $("#vname").style.color = nt.tx; $("#vname").style.fontFamily = `'${nt.fontDisplay}', sans-serif`; $("#vname").textContent = nt.name;
+    V.disc = 0; V.vla = 0; V.vly = 10; V.vstage = 1; delete TW.vstage;
+    anim("disc", 1, 420, "inOutCubic");
+    setTimeout(() => { anim("vla", 1, 260, "outQuad"); anim("vly", 0, 320, "outCubic"); }, 240);
+    warm(id);
+    // 560 ms : « ambiance set » part, tout change dessous d'un coup ; le voile se lève au plus tôt 1,5 s après le clic
+    setTimeout(() => {
+      amb = id; history.replaceState(null, "", `?a=${amb}&lang=${lang}`);
+      applyTheme(); renderAll(); if (ccOpen) showPage();
+      const sc = $("#scene"); let loaded = false;
+      sc.onload = () => { loaded = true; };
+      sc.src = sceneSrc(id);
+      const lift = () => { if (!loaded && performance.now() - t0 < 6000) { setTimeout(lift, 50); return; }
+        setTimeout(() => { anim("vstage", 0, 380, "inOutQuad", () => { busy = false; }); anim("vly", -8, 380, "inCubic"); }, Math.max(200, 1500 - 380 - (performance.now() - t0))); };
+      lift();
+    }, 560);
+  }
+  function drawVeil() {
+    const on = V.vstage > 0 && (V.disc > 0 || TW.disc);
+    veil.style.opacity = on ? V.vstage : 0;
+    if (!on) return;
+    disc.style.transform = `scale(${V.disc})`;
+    vlabel.style.opacity = V.vla; vlabel.style.transform = `translate(-50%, -50%) translateY(${V.vly}px)`;
+  }
 
   // ------------------------------------------------------------------ panneau de la démo
   function renderDemo() {
-    const L_ = L(), a = SH.list.find(x => x.id === amb);
+    const L_ = T[lang], a = SH.list.find(x => x.id === amb);
     $("#demo").innerHTML = `<h1>${L_.title}<span class="lang"><button class="${lang === "fr" ? "on" : ""}" data-l="fr">FR</button><button class="${lang === "en" ? "on" : ""}" data-l="en">EN</button></span>
-        <button class="hide" title="">${icon("down", 14)}</button></h1>
+        <button class="hide">${icon("down", 14)}</button></h1>
       <p>${L_.intro}</p>
       <div>${L_.demoName} : <span id="ambname">${a.name}</span></div>
-      <div id="amb">${SH.list.map(x => `<button title="${x.name}" class="${x.id === amb ? "on" : ""}" data-a="${x.id}" style="background:linear-gradient(135deg, ${css(x.swatch ? x.swatch[1] : x.bg)} 50%, ${css(x.acc)} 50%)"></button>`).join("")}</div>
-      <ul>${L_.tries.map(t => `<li>${t}</li>`).join("")}</ul>
+      <div id="amb">${SH.list.map(x => `<button title="${x.name}" class="${x.id === amb ? "on" : ""}" data-a="${x.id}" style="background:linear-gradient(135deg, ${x.swatch[1]} 50%, ${x.swatch[0]} 50%)"></button>`).join("")}</div>
+      <ul>${L_.tries.map(s => `<li>${s}</li>`).join("")}</ul>
       <div class="cta"><a href="https://github.com/Fram-sudo/kde-ambiances${lang === "en" ? "/blob/main/README.en.md" : ""}#${lang === "en" ? "install" : "installer"}">${L_.install}</a><a class="alt" href="https://github.com/Fram-sudo/kde-ambiances">${L_.github}</a></div>
       <div class="note">${L_.note}</div>`;
-    $("#demo").querySelectorAll("[data-l]").forEach(b => b.onclick = () => { lang = b.dataset.l; document.documentElement.lang = lang; history.replaceState(null, "", `?a=${amb}&lang=${lang}`); renderAll(); });
+    $("#demo").querySelectorAll("[data-l]").forEach(b => b.onclick = () => { lang = b.dataset.l; document.documentElement.lang = lang; history.replaceState(null, "", `?a=${amb}&lang=${lang}`); renderAll(); if (ccOpen) showPage(); });
     $("#demo").querySelectorAll("#amb [data-a]").forEach(b => b.onclick = () => setAmb(b.dataset.a));
     $("#demo .hide").onclick = () => $("#demo").classList.toggle("min");
   }
-  function renderAll() { renderPills(); renderDock(); renderDemo(); if (ccOpen) renderCC(); tick(); }
+  function renderAll() { renderPills(); renderDock(); renderDemo(); tickPill(); layoutBar(); drawClock(); }
 
+  // ------------------------------------------------------------------ boucle d'affichage, calée sur l'écran
+  let last = performance.now();
+  function frame(now) {
+    const dt = (now - last) / 1000; last = now;
+    stepTweens(now);
+    drawBar(); drawEq(dt); layoutDock(); drawCC(); drawVeil();
+    if (V.halo > 0 || TW.halo) drawFx(dt); else if (cvF.dataset.clear !== "1") { cF.clearRect(0, 0, cvF.width, cvF.height); cvF.dataset.clear = "1"; }
+    if (V.halo > 0) cvF.dataset.clear = "0";
+    requestAnimationFrame(frame);
+  }
+
+  // ------------------------------------------------------------------ départ
   document.documentElement.lang = lang;
-  loadScene();
-  setInterval(tick, 1000);
-  addEventListener("resize", layout);
-  document.fonts && document.fonts.ready.then(layout);
-  // au premier passage : on montre une fois les pastilles et le dock, pour qu'on sache qu'ils existent
-  setTimeout(() => { openPill("pc"); dockShow(true); setTimeout(() => { if (!ccOpen) ["pl", "pc", "pr"].forEach(p => $("#" + p).classList.remove("on")); if (!dockEl.matches(":hover")) dockShow(false); }, 2600); }, 1200);
+  applyTheme(); warm(amb);
+  $("#scene").src = sceneSrc(amb);
+  W = innerWidth; H = innerHeight;
+  renderAll(); resize();
+  const fontsFor = a => [`700 104px '${a.fontDisplay}'`, `400 17px '${a.fontBody}'`, `800 14px '${a.fontBody}'`, `600 12px '${a.fontBody}'`, `600 46px '${a.fontDisplay}'`];
+  Promise.all(SH.list.flatMap(fontsFor).map(f => document.fonts.load(f).catch(() => {}))).then(() => { renderAll(); resize(); });
+  setInterval(() => { tickPill(); layoutBar(); drawClock(); }, 1000);
+  addEventListener("resize", resize);
+  requestAnimationFrame(frame);
+  window.__demo = { V, setCC, setAmb, setMusic, rev, get page() { return page; }, set page(p) { page = p; showPage(); } };
 })();
 </script>
 </body>

@@ -1,0 +1,34 @@
+import QtQuick
+import Quickshell
+import "bar"
+import "dock"
+import "cc"
+import "notifs"
+import "file://@BUILD@/replies.js" as R
+import "file://@REPO@/wallpaper/contents/ui" as W
+import "file://@REPO@/wallpaper/contents/ui/Ambiances.js" as WA
+Item {
+  id: root
+  width: 1920; height: 1080
+  property bool boot: { Stage.replies = R.table; Stage.files = { "/home/demo/.config/ambiances/current": "lofi", "/home/demo/.config/ambiances/settings.json": JSON.stringify({ lang: "fr", city: "Lyon", cityLabel: "Lyon", cityLat: 45.76, cityLon: 4.84 }) }
+    DesktopEntries.list = R.apps
+    Bridge.windows = [{ id: "w1", appId: "firefox", cls: "firefox", title: "YouTube - Lofi Girl", desktops: ["1"], output: "DP-1" }, { id: "w4", appId: "firefox", cls: "firefox", title: "GitHub - kde-ambiances", desktops: ["1"], output: "DP-1" }, { id: "w5", appId: "firefox", cls: "firefox", title: "WhatsApp", desktops: ["1"], output: "DP-1" },
+                      { id: "w2", appId: "org.kde.dolphin", cls: "dolphin", title: "Images", desktops: ["1"], output: "DP-1" }, { id: "w6", appId: "org.kde.dolphin", cls: "dolphin", title: "Téléchargements", desktops: ["1"], output: "DP-1" },
+                      { id: "w3", appId: "discord", cls: "discord", title: "Discord", desktops: ["1"], output: "DP-1" }, { id: "w7", appId: "org.kde.konsole", cls: "konsole", title: "~ : bash", desktops: ["1"], output: "DP-1" }]
+    Bridge.active = Bridge.windows[0]
+    Bridge.desktops = [{ id: "1", name: "Bureau 1" }, { id: "2", name: "Bureau 2" }]
+    Bridge.currentDesktop = "1"
+    return true }
+  property bool bare: Stage.env.BARE === "1"
+  Image { visible: !root.bare; id: wall; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; source: "file://@BUILD@/wall_" + Theme.id + ".jpg" }
+  readonly property var wt: WA.byId(Theme.id)
+  W.ClockHalo { visible: !root.bare && (!root.wt.light || !!root.wt.clockHalo); width: clock.width + parent.height * (300 / 810); height: clock.inkHeight + parent.height * (150 / 810); x: clock.x + (clock.width - width) / 2; y: clock.y + clock.inkCenter - height / 2
+      color: root.wt.clockHalo || Qt.rgba(Qt.color(root.wt.bg).r, Qt.color(root.wt.bg).g, Qt.color(root.wt.bg).b, 0.6) }
+  W.DesktopClock { id: clock; visible: !root.bare; anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * (226 / 810); t: root.wt; k: parent.height / 900; lang: "fr_FR" }
+  Component.onCompleted: Stage.root = root
+  function act(code) { return eval(code) }
+  CCWindow { modelData: Quickshell.screens[0] }
+  TopBar { id: topbar; modelData: Quickshell.screens[0]; visible: !root.bare }
+  Dock { id: dockw; modelData: Quickshell.screens[0]; visible: !root.bare }
+  TransitionVeil { modelData: Quickshell.screens[0] }
+}
