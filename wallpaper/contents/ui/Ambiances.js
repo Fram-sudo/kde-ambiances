@@ -297,6 +297,7 @@ var list = [
  {
   "id": "course",
   "name": "Course de rue",
+  "clockHalo": "#00000000",
   "bg": "#0e0f12",
   "tx": "#f1ede6",
   "mu": "#aaa39a",
