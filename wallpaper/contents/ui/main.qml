@@ -79,5 +79,6 @@ WallpaperItem {
         paused: wp.paused
         t: wp.t
         k: wp.height / 900
+        centerY: clock.y + clock.inkCenter   // la lueur qui bat avec la musique, centrée sous l'heure et la date
     }
 }
