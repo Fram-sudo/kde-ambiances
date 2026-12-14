@@ -151,6 +151,7 @@ PanelWindow {
                         required property int index
                         readonly property real g: dock.grow(index)
                         readonly property bool running: modelData.windows.length > 0
+                        readonly property int nWin: modelData.windows.length
                         readonly property bool isActive: running && !!Bridge.active && modelData.windows.some(w => w.id === Bridge.active.id)
                         readonly property string label: modelData.entry ? modelData.entry.name : (modelData.cls || modelData.key)
                         readonly property string iconSrc: modelData.entry && modelData.entry.icon ? Quickshell.iconPath(modelData.entry.icon, true) : ""
@@ -194,6 +195,14 @@ PanelWindow {
                                 visible: slot.iconSrc === ""
                                 name: "apps"; size: 24; color: dock.t.tx
                             }
+                            Rectangle {   // nombre de fenêtres ouvertes, à partir de 2 (en bas à droite, aux couleurs de l'ambiance)
+                                visible: slot.nWin >= 2
+                                x: parent.width - width + 5; y: parent.height - height + 5
+                                width: Math.max(19, nwT.implicitWidth + 10); height: 19; radius: 9.5
+                                color: dock.t.tx; border.width: 2; border.color: Theme.solid
+                                Text { id: nwT; anchors.centerIn: parent; text: slot.nWin > 9 ? "9+" : slot.nWin; color: dock.t.bg
+                                    font.family: dock.t.fontBody; font.pixelSize: 11; font.weight: Font.Bold }
+                            }
                         }
                         Rectangle {   // point sous les applis ouvertes
                             visible: slot.running
@@ -211,7 +220,13 @@ PanelWindow {
                             hoverEnabled: true
                             acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
-                            onContainsMouseChanged: (containsMouse && !dock.menuOpen) ? tipper.show(sq, slot.label, false) : tipper.hide(sq)
+                            onContainsMouseChanged: (containsMouse && !dock.menuOpen) ? tipper.show(sq, slot.label + (slot.nWin > 1 ? " · " + Config.tr(slot.nWin + " fenêtres", slot.nWin + " windows") : ""), false) : tipper.hide(sq)
+                            // molette : passe d'une fenêtre de l'appli à l'autre
+                            onWheel: (w) => {
+                                const ws = slot.modelData.windows; if (ws.length < 2) return
+                                const i = ws.findIndex(x => Bridge.active && x.id === Bridge.active.id)
+                                Bridge.activate(ws[((i < 0 ? 0 : i) + (w.angleDelta.y < 0 ? 1 : -1) + ws.length) % ws.length].id)
+                            }
                             onClicked: (ev) => {
                                 tipper.hide(sq)
                                 if (ev.button !== Qt.RightButton) ShellState.ccOpen = false
@@ -222,9 +237,8 @@ PanelWindow {
                                     return
                                 }
                                 if (it.windows.length === 1) { Bridge.toggle(it.windows[0].id); return }
-                                // plusieurs fenêtres : on passe à la suivante
-                                const i = it.windows.findIndex(w => Bridge.active && w.id === Bridge.active.id)
-                                Bridge.activate(it.windows[(i + 1) % it.windows.length].id)
+                                // plusieurs fenêtres : la liste, pour choisir
+                                menu.openWindows(sq, it)
                             }
                         }
                         // petit rebond quand on lance une appli
