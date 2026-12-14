@@ -10,7 +10,8 @@ PopupWindow {
     property var app: null
     property var entries: []
     color: "transparent"
-    implicitWidth: 240
+    property bool wide: false              // liste des fenêtres : plus large, pour lire les titres
+    implicitWidth: wide ? 300 : 240
     implicitHeight: col.height + 20
     grabFocus: true
     visible: false
@@ -23,7 +24,18 @@ PopupWindow {
     function openForDock(item) {
         show(item, [{ sec: "Dock" }, { label: Config.tr("Épingler un logiciel…", "Pin an app…"), icon: "pin", act: () => pm.pickApps() }])
     }
-    function show(item, e) {
+    // les fenêtres d'une appli, une ligne chacune ; la fenêtre active est marquée
+    function winEntries(it) {
+        return it.windows.map(w => ({ win: w, label: w.title || w.caption || (it.entry ? it.entry.name : it.key), active: !!Bridge.active && Bridge.active.id === w.id }))
+    }
+    // clic sur une appli qui a plusieurs fenêtres : la liste, pour choisir
+    function openWindows(item, it) {
+        app = it
+        const name = it.entry ? it.entry.name : (it.cls || it.key)
+        show(item, [{ sec: name + " · " + Config.tr(it.windows.length + " fenêtres", it.windows.length + " windows") }].concat(winEntries(it)), true)
+    }
+    function show(item, e, wideList) {
+        wide = !!wideList
         entries = e
         if (visible) { visible = false; Qt.callLater(() => { anchor.item = item; visible = true; pop.restart() }) }
         else { anchor.item = item; visible = true; pop.restart() }
@@ -32,7 +44,8 @@ PopupWindow {
         app = it
         const e = []
         const name = it.entry ? it.entry.name : (it.cls || it.key)
-        e.push({ sec: name })
+        e.push({ sec: name + (it.windows.length > 1 ? " · " + Config.tr(it.windows.length + " fenêtres", it.windows.length + " windows") : "") })
+        if (it.windows.length > 1) { for (const w of winEntries(it)) e.push(w); e.push({ sep: true }) }
         if (it.entry) {
             e.push({ label: Config.tr("Nouvelle fenêtre", "New window"), icon: "window", act: () => { ShellState.ccOpen = false; Quickshell.execDetached([ShellState.bin + "ambiance-open", it.entry.id, it.entry.id]) } })
             for (const a of (it.entry.actions || [])) e.push({ label: a.name, icon: "arrow", act: () => { ShellState.ccOpen = false; Quickshell.execDetached(["systemd-run", "--user", "--scope", "--quiet", "--collect", "--"].concat(a.command)) } })
@@ -48,7 +61,7 @@ PopupWindow {
         }
         e.push({ sep: true })
         e.push({ label: Config.tr("Épingler un logiciel…", "Pin an app…"), icon: "plus", act: () => pm.pickApps() })
-        show(item, e)
+        show(item, e, it.windows.length > 1)
     }
 
     Rectangle {
@@ -69,7 +82,7 @@ PopupWindow {
                     id: en
                     required property var modelData
                     width: col.width
-                    height: modelData.sep ? 9 : modelData.sec !== undefined ? 26 : 32
+                    height: modelData.sep ? 9 : modelData.sec !== undefined ? 26 : modelData.win ? 34 : 32
                     Rectangle { visible: !!en.modelData.sep; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Theme.t.bd }
                     Text {
                         visible: en.modelData.sec !== undefined
@@ -79,8 +92,35 @@ PopupWindow {
                         font.family: Theme.t.fontBody; font.pixelSize: 10; font.bold: true; font.letterSpacing: 1.2
                         color: Theme.t.mu
                     }
+                    // une fenêtre de l'appli : son titre ; la fenêtre active a une barre de couleur ; une croix pour la fermer
                     Rectangle {
-                        visible: !en.modelData.sep && en.modelData.sec === undefined
+                        visible: !!en.modelData.win
+                        anchors.fill: parent
+                        radius: 9
+                        color: en.modelData.active ? Qt.rgba(Qt.color(Theme.acc).r, Qt.color(Theme.acc).g, Qt.color(Theme.acc).b, 0.22)
+                             : wma.containsMouse ? Qt.rgba(Qt.color(Theme.t.tx).r, Qt.color(Theme.t.tx).g, Qt.color(Theme.t.tx).b, 0.07) : "transparent"
+                        Rectangle { visible: !!en.modelData.active; x: 8; width: 3; height: 16; radius: 1.5; color: Theme.acc; anchors.verticalCenter: parent.verticalCenter }
+                        Text { x: 18; width: parent.width - 52; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
+                            text: en.modelData.label || ""; color: Theme.t.tx
+                            font.family: Theme.t.fontBody; font.pixelSize: 13; font.weight: en.modelData.active ? Font.DemiBold : Font.Normal }
+                        MouseArea { id: wma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: { pm.visible = false; if (en.modelData.win) Bridge.activate(en.modelData.win.id) } }
+                        Rectangle {   // fermer cette fenêtre
+                            visible: wma.containsMouse || xma.containsMouse
+                            anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
+                            width: 24; height: 24; radius: 12
+                            color: xma.containsMouse ? "#ef4444" : "transparent"
+                            Icon { anchors.centerIn: parent; name: "x"; size: 12; color: xma.containsMouse ? "white" : Theme.t.mu }
+                            MouseArea { id: xma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    Bridge.close(en.modelData.win.id)
+                                    const rest = pm.entries.filter(x => x !== en.modelData)
+                                    if (!rest.some(x => x.win)) pm.visible = false; else pm.entries = rest
+                                } }
+                        }
+                    }
+                    Rectangle {
+                        visible: !en.modelData.sep && en.modelData.sec === undefined && !en.modelData.win
                         anchors.fill: parent
                         radius: 9
                         readonly property bool hot: ema.containsMouse
