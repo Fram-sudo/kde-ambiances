@@ -52,8 +52,10 @@ WallpaperItem {
 
     // halo très doux derrière l'heure et la date sur les fonds sombres (comme sur la maquette)
     ClockHalo {
-        anchors.centerIn: clock
-        width: clock.width + parent.height * (300 / 810); height: clock.height + parent.height * (120 / 810)
+        // centré sur ce qui est vraiment dessiné (chiffres et date), pas sur la boîte du texte
+        width: clock.width + parent.height * (300 / 810); height: clock.inkHeight + parent.height * (150 / 810)
+        x: clock.x + (clock.width - width) / 2
+        y: clock.y + clock.inkCenter - height / 2
         visible: clock.visible && (!wp.t.light || !!wp.t.clockHalo)
         color: wp.t.clockHalo || Qt.rgba(Qt.color(wp.t.bg).r, Qt.color(wp.t.bg).g, Qt.color(wp.t.bg).b, 0.6)
     }

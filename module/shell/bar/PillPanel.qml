@@ -282,13 +282,15 @@ PopupWindow {
                 model: Notifs.history.slice(0, 5)
                 delegate: Rectangle {
                     required property var modelData
-                    width: parent.width; height: 50; radius: 10
+                    // la case prend la hauteur de son contenu : titre sur une ligne, texte sur deux au plus
+                    width: parent.width; height: Math.max(50, ncol.height + 16); radius: 10
                     color: nma.containsMouse ? pp.t.track : "transparent"
-                    IconImage { x: 8; anchors.verticalCenter: parent.verticalCenter; implicitSize: 24
-                        source: modelData.image || Quickshell.iconPath(modelData.icon || "dialog-information", "dialog-information") }
-                    Column { x: 42; width: parent.width - 80; anchors.verticalCenter: parent.verticalCenter
-                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.summary || modelData.app; color: pp.t.tx; font.family: pp.t.fontBody; font.pixelSize: 13; font.weight: Font.Bold }
-                        Text { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: String(modelData.body || modelData.app).replace(/<[^>]*>/g, ""); color: pp.t.mu; font.family: pp.t.fontBody; font.pixelSize: 12 } }
+                    AppBadge { x: 6; y: 9; size: 30; icon: modelData.icon; image: modelData.image || ""
+                        bg: pp.t.acc; fallback: pp.t.af; ring: pp.t.bg }
+                    Column { id: ncol; x: 46; width: parent.width - 92; anchors.verticalCenter: parent.verticalCenter; spacing: 1
+                        Text { width: parent.width; elide: Text.ElideRight; maximumLineCount: 1; text: modelData.summary || modelData.app; color: pp.t.tx; font.family: pp.t.fontBody; font.pixelSize: 13; font.weight: Font.Bold }
+                        Text { width: parent.width; visible: text !== ""; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                            text: String(modelData.body || "").replace(/<[^>]*>/g, "").replace(/\s*\n\s*/g, " ").trim(); color: pp.t.mu; font.family: pp.t.fontBody; font.pixelSize: 12 } }
                     Text { anchors.right: parent.right; anchors.rightMargin: 8; y: 8; text: pp.ago(modelData.time); color: pp.t.mu; font.family: pp.t.fontBody; font.pixelSize: 10 }
                     MouseArea { id: nma; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; cursorShape: Qt.PointingHandCursor
                         onClicked: (m) => {

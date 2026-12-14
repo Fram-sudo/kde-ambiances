@@ -27,6 +27,13 @@ Column {
     readonly property real colonW: Math.ceil(fm.tightBoundingRect(":").width + px * 0.18)
     readonly property string hh: use12h ? String((now.getHours() + 11) % 12 + 1) : String(now.getHours()).padStart(2, "0")
     readonly property string mm: String(now.getMinutes()).padStart(2, "0")
+    // zone réellement dessinée (sans le vide que la police réserve au-dessus des chiffres pour les
+    // accents) : du haut des chiffres au bas de la date. Le flou derrière l'heure se centre dessus.
+    FontMetrics { id: fmd; font: dateT.font }
+    readonly property real inkTop: big0.baselineOffset + fm.tightBoundingRect("0").y
+    readonly property real inkBottom: dateT.y + dateT.baselineOffset + fmd.descent * 0.6
+    readonly property real inkCenter: (inkTop + inkBottom) / 2
+    readonly property real inkHeight: inkBottom - inkTop
     Text { id: big0; visible: false; renderType: Text.NativeRendering; text: "0"; font.family: c.t.fontDisplay; font.pixelSize: c.px; font.weight: c.t.clockWeight || Font.Bold }   // police sans gras (Hanabi) : pas de faux gras qui déborde
     Row {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -60,6 +67,7 @@ Column {
         }
     }
     Text {
+        id: dateT
         anchors.horizontalCenter: parent.horizontalCenter
         text: c.now.toLocaleDateString(Qt.locale(c.lang || String(Qt.locale().uiLanguages[0] || Qt.locale().name).replace("-", "_")), "dddd d MMMM yyyy").replace(/(^|\s)(\S)/g, (a, s, l) => s + l.toUpperCase())
               + (c.zoneLabel ? "  ·  " + c.zoneLabel : "")

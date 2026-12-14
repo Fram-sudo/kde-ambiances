@@ -71,15 +71,9 @@ PanelWindow {
                     x: 13; y: 13
                     spacing: 11
                     width: parent.width - 24
-                    Item {   // pastille ronde : la photo de l'expéditeur, sinon l'icône de l'appli sur la couleur de l'ambiance
-                        width: 38; height: 38
-                        Rectangle {
-                            anchors.fill: parent; radius: 19; color: Theme.acc
-                            visible: !card.n.image
-                            IconImage { anchors.centerIn: parent; implicitSize: 22; visible: source !== ""; source: card.n.appIcon ? Quickshell.iconPath(card.n.appIcon, true) : "" }
-                            Icon { anchors.centerIn: parent; visible: !card.n.appIcon; name: "bell"; size: 18; color: Theme.t.af }
-                        }
-                        RoundArt { anchors.fill: parent; radius: 19; visible: !!card.n.image; source: card.n.image || "" }
+                    AppBadge {   // icône de l'appli, la photo de l'expéditeur en pastille dans le coin
+                        size: 38; icon: Notifs.appIconFor(card.n); image: card.n.image || ""
+                        bg: Theme.acc; fallback: Theme.t.af; ring: Theme.t.bg
                     }
                     Column {
                         width: parent.width - 49
