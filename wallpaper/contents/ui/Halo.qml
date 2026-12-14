@@ -15,6 +15,7 @@ Item {
     Connections { target: audio; function onLevelChanged() { if (audio.level > 0.06) { h.soundOn = true; soundHold.restart() } } }
     readonly property bool live: audio.live && audio.levels.length > 0
     property real beat: 0
+    property real centerY: 0        // milieu de l'heure et de la date (donné par main.qml) : la lueur se pose dessous
     opacity: playing ? 1 : 0
     Behavior on opacity { NumberAnimation { duration: 600 } }
 
@@ -31,7 +32,7 @@ Item {
     Behavior on beat { NumberAnimation { duration: h.live ? 90 : 520; easing.type: Easing.InOutSine } }
 
     SoftBlob {
-        cx: h.width / 2; cy: 40 * h.k + 210 * h.k
+        cx: h.width / 2; cy: h.centerY > 0 ? h.centerY : 250 * h.k
         rx: (260 + 40 * h.beat) * h.k; ry: (150 + 25 * h.beat) * h.k
         core: 0.1
         color: Qt.rgba(Qt.color(h.t.acc).r, Qt.color(h.t.acc).g, Qt.color(h.t.acc).b, 0.16 + 0.14 * h.beat)
