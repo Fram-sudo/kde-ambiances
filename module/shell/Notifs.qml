@@ -25,7 +25,7 @@ Singleton {
         persistenceSupported: true
         onNotification: (n) => {
             n.tracked = true
-            const e = { id: n.id, app: n.appName || "", icon: n.appIcon || "", image: n.image || "", summary: n.summary || "",
+            const e = { id: n.id, app: n.appName || "", icon: nf.appIconFor(n), image: n.image || "", summary: n.summary || "",
                         body: n.body || "", time: Date.now(), urgency: n.urgency, n: n }
             nf.history = [e].concat(nf.history.filter(x => x.id !== n.id)).slice(0, 60)
             nf.unread++
@@ -36,6 +36,18 @@ Singleton {
         }
     }
 
+    // l'icône de l'appli qui envoie : d'abord son fichier .desktop déclaré, puis l'icône qu'elle donne,
+    // puis une recherche par son nom (« discord », « Firefox »…). Vide si rien ne correspond.
+    function appIconFor(n) {
+        const id = String(n.desktopEntry || "").replace(/\.desktop$/, "")
+        const de = id ? DesktopEntries.byId(id) : null
+        if (de && de.icon) return de.icon
+        const ai = String(n.appIcon || "")
+        if (ai && !/^(\/|file:|image:)/.test(ai)) return ai
+        const h = n.appName ? DesktopEntries.heuristicLookup(String(n.appName)) : null
+        if (h && h.icon) return h.icon
+        return /^(\/|file:)/.test(ai) ? ai : ""
+    }
     function dismissPopup(n) { nf.popups = nf.popups.filter(p => p !== n) }
     function remove(id) {
         const e = nf.history.find(x => x.id === id)

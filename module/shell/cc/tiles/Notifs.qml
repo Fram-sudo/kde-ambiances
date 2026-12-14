@@ -45,10 +45,8 @@ Item {
                     if (d) { d.invoke(); r.cc.requestClose() }
                 }
             }
-            Rectangle { x: 10; y: 10; width: 30; height: 30; radius: 15; color: r.cc.t.tl
-                IconImage { anchors.centerIn: parent; implicitSize: 18; visible: source !== ""
-                    source: row.modelData.image || (row.modelData.icon ? Quickshell.iconPath(row.modelData.icon, true) : "") }
-                Icon { anchors.centerIn: parent; visible: !row.modelData.image && !row.modelData.icon; name: "bell"; size: 15; color: r.cc.t.acc } }
+            AppBadge { x: 10; y: 10; size: 30; icon: row.modelData.icon; image: row.modelData.image || ""
+                bg: r.cc.t.tl; fallback: r.cc.t.acc; ring: r.cc.t.surf }
             Column {
                 id: col
                 x: 50; y: 9; width: parent.width - 84; spacing: 1
@@ -56,7 +54,7 @@ Item {
                     Label { cc: r.cc; bold: true; px: 12; text: row.modelData.app; width: parent.width - 50 }
                     Label { cc: r.cc; muted: true; px: 11; anchors.right: parent.right; text: Qt.formatTime(new Date(row.modelData.time), r.cc.h12 ? "h:mm AP" : "HH:mm") } }
                 Label { cc: r.cc; bold: true; px: 12; text: row.modelData.summary; width: parent.width }
-                Label { cc: r.cc; px: 12; muted: true; text: String(row.modelData.body || "").replace(/<[^>]*>/g, ""); width: parent.width; maximumLineCount: 2; wrapMode: Text.WordWrap }
+                Label { cc: r.cc; px: 12; muted: true; text: String(row.modelData.body || "").replace(/<[^>]*>/g, "").replace(/\s*\n\s*/g, " ").trim(); width: parent.width; maximumLineCount: 2; wrapMode: Text.Wrap; elide: Text.ElideRight }
             }
             IconButton { cc: r.cc; size: 24; round: true; icon: "x"; bg: "transparent"; tip: r.cc.tr("Effacer", "Dismiss")
                 anchors.right: parent.right; anchors.rightMargin: 8; y: 10
