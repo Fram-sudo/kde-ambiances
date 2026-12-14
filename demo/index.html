@@ -49,7 +49,7 @@
 
   /* ------------------------------------------------ dock (dock/Dock.qml) */
   #dockwin { position: fixed; left: 0; right: 0; bottom: 0; height: 150px; z-index: 41; pointer-events: none; }
-  #dedge { position: absolute; bottom: 0; height: 3px; pointer-events: auto; }
+  #dedge { position: absolute; bottom: 0; height: 12px; pointer-events: auto; }
   #darea { position: absolute; bottom: 0; height: 150px; pointer-events: none; }
   #dmove { position: absolute; inset: 0; will-change: transform; }
   #dpill { position: absolute; bottom: 10px; height: 76px; background: var(--solid); }
@@ -212,11 +212,11 @@
   // ------------------------------------------------------------------ textes
   const T = {
     fr: { title: "Ambiances · démo en direct", intro: "Le thème pour KDE Plasma 6, dans ton navigateur : même rendu, mêmes animations, mêmes durées que sur le bureau.",
-          tries: ["Souris tout en haut de l'écran : la pastille du dessous descend", "Tout en bas : le dock monte", "Clic sur l'heure : le centre de contrôle (clic droit : l'agenda)", "Lance la musique depuis le centre ou avec Spotify dans le dock"],
+          tries: ["Souris en haut de la page : la pastille du dessous descend (en plein écran avec F11, c'est exactement comme sur le bureau)", "Tout en bas : le dock monte", "Clic sur l'heure : le centre de contrôle (clic droit : l'agenda)", "Lance la musique depuis le centre ou avec Spotify dans le dock"],
           install: "Installer", github: "Voir sur GitHub", note: "Le fond animé est le vrai. Le centre de contrôle est une capture du vrai : ses onglets, les pastilles de couleur et le bouton de lecture répondent, le reste est figé.",
           demoName: "Ambiance", loc: "fr-FR" },
     en: { title: "Ambiances · live demo", intro: "The KDE Plasma 6 theme in your browser: same look, same animations, same timings as on the desktop.",
-          tries: ["Mouse at the very top of the screen: the pill below slides down", "At the very bottom: the dock rises", "Click the clock: the control centre (right-click: agenda)", "Start the music from the centre or with Spotify in the dock"],
+          tries: ["Mouse at the top of the page: the pill below slides down (in full screen with F11, it is exactly like on the desktop)", "At the very bottom: the dock rises", "Click the clock: the control centre (right-click: agenda)", "Start the music from the centre or with Spotify in the dock"],
           install: "Install", github: "View on GitHub", note: "The animated wallpaper is the real one. The control centre is a capture of the real one: its tabs, color dots and play button respond, the rest is frozen.",
           demoName: "Ambiance", loc: "en-GB" }
   };
@@ -414,7 +414,21 @@
   pc.onmousedown = () => hideTip(pc);
   pc.onclick = () => setCC(!ccOpen);
   pc.oncontextmenu = e => { e.preventDefault(); hideTip(pc); if (page !== "agenda") { page = "agenda"; if (ccOpen) showPage(); else setCC(true); } else setCC(!ccOpen); };   // ShellState.toggleCC("agenda")
-  for (const id of ["L", "C", "R"]) { const z = $("#z" + id); z.onmouseenter = () => setRev(id, "edge", true); z.onmouseleave = () => setRev(id, "edge", false); }
+  // Dans un navigateur, le haut de la page n'est pas le bord de l'écran : la souris file dans les onglets.
+  // Donc : bandes plus hautes que sur le bureau (12 px au lieu de 3), et une souris qui sort de la page
+  // par le haut (ou par le bas) compte comme si elle restait collée au bord, comme sur un vrai écran.
+  let pinTop = null, pinBot = false;
+  const zoneAt = x => { for (const id of ["L", "C", "R"]) { const r = $("#z" + id).getBoundingClientRect(); if (x >= r.left && x < r.right) return id; } return "C"; };
+  for (const id of ["L", "C", "R"]) { const z = $("#z" + id); z.onmouseenter = () => setRev(id, "edge", true);
+    z.onmouseleave = e => { if (!e.relatedTarget && e.clientY <= 2) { pinTop = id; return; } setRev(id, "edge", false); }; }
+  document.documentElement.addEventListener("mouseleave", e => {
+    if (e.clientY <= 2 && !pinTop) { pinTop = zoneAt(e.clientX); setRev(pinTop, "edge", true); }
+    if (e.clientY >= H - 3 && e.clientX > dedge.offsetLeft && e.clientX < dedge.offsetLeft + dedge.offsetWidth) { pinBot = true; restart("edgeDwell", 250, () => { if (pinBot) { edgeHeld = true; updateDockShown(); } }); }
+  });
+  document.documentElement.addEventListener("mouseenter", e => {
+    if (pinTop) { const id = pinTop; pinTop = null; if (!$("#z" + id).matches(":hover")) setRev(id, "edge", false); }
+    if (pinBot) { pinBot = false; if (!dedge.matches(":hover")) { stop("edgeDwell"); edgeHeld = false; updateDockShown(); } }
+  });
   function tickPill() {
     const n = new Date();
     pc.querySelector("b").textContent = String(n.getHours()).padStart(2, "0") + ":" + String(n.getMinutes()).padStart(2, "0");
@@ -432,7 +446,7 @@
   function layoutZones() {
     const pl = $("#pl"), pr = $("#pr");
     const cutL = Math.round((12 + pl.offsetWidth + pc.offsetLeft) / 2), cutR = Math.round((pc.offsetLeft + pc.offsetWidth + pr.offsetLeft) / 2);
-    const z = (id, x, w) => { const e = $("#z" + id); e.style.left = x + "px"; e.style.width = w + "px"; e.style.height = (rev[id].open ? 10 : 3) + "px"; };
+    const z = (id, x, w) => { const e = $("#z" + id); e.style.left = x + "px"; e.style.width = w + "px"; e.style.height = (rev[id].open ? 18 : 12) + "px"; };
     z("L", 0, cutL); z("C", cutL, cutR - cutL); z("R", cutR, W - cutR);
   }
   function drawBar() {
@@ -522,8 +536,8 @@
     anim("hoverK", (areaHover || menuOpen) && dockShown ? 1 : 0, 220, "outCubic");
     darea.style.pointerEvents = dockShown ? "auto" : "none";
   }
-  dedge.onmouseenter = () => restart("edgeDwell", 250, () => { edgeHeld = dedge.matches(":hover"); updateDockShown(); });
-  dedge.onmouseleave = () => { stop("edgeDwell"); edgeHeld = false; updateDockShown(); };
+  dedge.onmouseenter = () => restart("edgeDwell", 250, () => { edgeHeld = dedge.matches(":hover") || pinBot; updateDockShown(); });
+  dedge.onmouseleave = e => { if (!e.relatedTarget && e.clientY >= H - 3) { pinBot = true; return; } stop("edgeDwell"); edgeHeld = false; updateDockShown(); };
   darea.onmouseenter = () => { areaHover = true; updateDockShown(); };
   darea.onmouseleave = () => { areaHover = false; updateDockShown(); };
   darea.onmousemove = e => { if (!menuOpen) dockMouseX = e.clientX - (W - restW()) / 2; };
