@@ -30,7 +30,7 @@ function CourseScene(cv, mk) {
     x.save(); x.translate(720, 320); x.scale(1, 0.48); x.translate(-720, -320); x.fillRect(0, -400, W, 1600); x.restore();
   }), 0, 0, W, H);
   // lumière orangée de la ville qui remonte dans la brume, sous le texte
-  P.glow(b, 720, 470, 520, '255,140,70', 0.08);
+  P.glow(b, 720, 305, 470, '255,145,65', 0.2);   // la lueur de la ville, centrée sous l'heure et la date
   // sol de la ville sous les tours
   b.fillStyle = lin(b, 0, 540, 0, H, [[0, '#17130f'], [1, '#0a0908']]); b.fillRect(0, 540, W, H - 540);
   // brume orangée au niveau de la rue
