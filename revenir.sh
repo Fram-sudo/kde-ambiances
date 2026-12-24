@@ -18,5 +18,10 @@ systemctl --user restart plasma-plasmashell.service 2>/dev/null || true
 rm -f "$Z"
 # le dépôt local reprend sa branche d'avant : « ambiance update » ne ramène pas cette version
 B="$HOME/.local/share/ambiances-branche-avant"; src=$(cat "$HOME/.config/ambiances/source" 2>/dev/null || true)
-if [ -s "$B" ] && [ -d "$src/.git" ]; then git -C "$src" checkout -q "$(cat "$B")" && rm -f "$B"; fi
+if [ -d "$src/.git" ]; then
+  b=$(cat "$B" 2>/dev/null || true); { [ -z "$b" ] || [ "$b" = main ]; } && b=v3      # main est passé à la version 4 : la 3 vit sur « v3 »
+  git -C "$src" remote set-branches --add origin "$b"; git -C "$src" fetch -q origin "$b"
+  if git -C "$src" show-ref --verify --quiet "refs/heads/$b"; then git -C "$src" checkout -q "$b"; else git -C "$src" checkout -q -b "$b" --track "origin/$b"; fi
+  rm -f "$B"
+fi
 echo "C'est remis comme avant. Déconnecte-toi puis reconnecte-toi pour finir."

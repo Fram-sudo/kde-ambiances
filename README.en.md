@@ -117,7 +117,9 @@ Before shutting down, the theme checks that no update is running and no document
 </tr>
 </table>
 
-Also: notifications with the app's icon, a shortcut cheat sheet (Meta+/), Game, Video and Work modes (Meta+J), bars dancing with the music, a wallpaper that pauses itself when it can't be seen.
+> The pictures, videos and demo still show the version 3 interface. The ones for version 4 are coming.
+
+Also: notifications with the app's icon, a shortcut cheat sheet (Meta+/), Game, Video and Work modes (Meta+J), a desktop effect that follows the music (waves, bars or crown), screenshots you can annotate, a Leave screen, a wallpaper that pauses itself when it can't be seen.
 
 ## Install
 
@@ -169,7 +171,7 @@ The pencil enters edit mode: move, resize, remove, add from the catalog. Ctrl+Z 
 
 - The animated wallpaper runs whenever the desktop can be seen and pauses when it's invisible (fullscreen, locked screen). After a minute paused, it frees its memory.
 - On a laptop on battery, it switches to Saver (configurable).
-- The sound bars only run when sound is playing.
+- The sound effect only runs when sound is playing.
 - `ambiance diag` shows what each part of the theme uses.
 
 </details>
@@ -186,6 +188,7 @@ The pencil enters edit mode: move, resize, remove, add from the catalog. Ctrl+Z 
 | Meta+Shift+A | Next ambiance |
 | Meta+J | Next mode (Normal, Game, Video…) |
 | Meta+L | Lock |
+| Ctrl+Alt+Del | Leave: sleep, log out, restart, shut down |
 | Meta+Ctrl+← / → | Previous / next desktop |
 | Print, Meta+Shift+S | Screenshots |
 | Meta+Shift+R | Screen recording |
@@ -202,8 +205,9 @@ The pencil enters edit mode: move, resize, remove, add from the catalog. Ctrl+Z 
 | `ambiance next` | Next ambiance |
 | `ambiance default chocolat` | Ambiance at startup |
 | `ambiance police Inter` | System font (`ambiance police` alone: the ambiance's) |
+| `ambiance verrou essai` / `activer` / `desactiver` | Ambiances lock screen: try it in a window, turn it on, go back to KDE's |
 | `ambiance diag` | CPU and RAM of each part of the theme |
-| `ambiance update` / `uninstall` / `version` | Update, uninstall, version |
+| `ambiance update` / `dossier` / `uninstall` / `version` | Update, where the repo is on your PC, uninstall, version |
 
 </details>
 
