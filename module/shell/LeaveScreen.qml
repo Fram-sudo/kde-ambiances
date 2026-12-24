@@ -60,7 +60,7 @@ PanelWindow {
         // le fond d'écran déjà flouté (celui de l'écran de chargement) : l'heure et les fenêtres ne se devinent plus
         Rectangle { anchors.fill: parent; color: q.t.bg }
         Image { anchors.fill: parent; anchors.margins: -20; fillMode: Image.PreserveAspectCrop; smooth: true; source: "file://" + Quickshell.env("HOME") + "/.local/share/plasma/look-and-feel/com.framana.ambiances." + Theme.id + "/contents/splash/fond.jpg" }
-        Rectangle { anchors.fill: parent; color: q.lightInk ? Qt.rgba(0.03, 0.03, 0.055, 0.36) : Qt.rgba(1, 1, 1, 0.32) }
+        Rectangle { anchors.fill: parent; color: q.lightInk ? Qt.rgba(0.03, 0.03, 0.055, Theme.isDark ? 0.62 : 0.36) : Qt.rgba(1, 1, 1, 0.32) }
         MouseArea { anchors.fill: parent; onClicked: q.stay() }
         Item { id: keysItem; focus: q.on
             Keys.onPressed: (e) => {

@@ -37,7 +37,8 @@ Item {
     readonly property string userName: (typeof kscreenlocker_userName !== "undefined" && kscreenlocker_userName) || ""
     readonly property string userImage: (typeof kscreenlocker_userImage !== "undefined" && kscreenlocker_userImage) || ""
     readonly property string who: d.name || userName.split(" ")[0]
-    readonly property color ink: t.clockTx || t.tx
+    // l'heure est posée sur l'image, la même en version claire et sombre : elle garde les couleurs de la version claire
+    readonly property color ink: base.clockTx || base.tx
     readonly property bool lightInk: ink.r * 0.3 + ink.g * 0.59 + ink.b * 0.11 > 0.5
     readonly property color glass: Qt.rgba(Qt.color(t.bg).r, Qt.color(t.bg).g, Qt.color(t.bg).b, 0.88)
     readonly property real k: height / 1080
@@ -113,7 +114,7 @@ Item {
     // ------------------------------------------------------------------ heure et date, celles du bureau
     DesktopClock {
         id: clock
-        t: root.t; k: root.height / 900; use12h: !!root.d.h12; lang: root.fr ? "fr_FR" : "en_GB"
+        t: root.base; k: root.height / 900; use12h: !!root.d.h12; lang: root.fr ? "fr_FR" : "en_GB"
         x: (parent.width - width) / 2; y: parent.height * (root.asking ? 0.075 : 0.24)
         scale: root.asking ? 0.62 : 1.12; transformOrigin: Item.Top
         Behavior on y { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } } Behavior on scale { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
@@ -173,23 +174,37 @@ Item {
                 MultiEffect { anchors.fill: face; visible: face.status === Image.Ready; source: face; maskEnabled: true; maskSource: rond } }
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.who; color: root.t.tx; font.family: root.t.fontDisplay; font.pixelSize: 26; font.weight: Font.DemiBold; textFormat: Text.PlainText }
             Rectangle {
-                width: parent.width; height: 54; radius: 27; color: root.t.surf; border.width: root.bad ? 2 : 1.5; border.color: root.bad ? "#ef5350" : root.t.track
+                width: parent.width; height: 54; radius: 27; color: root.t.surf; border.width: root.bad || pw.activeFocus ? 2 : 1.5; border.color: root.bad ? "#ef5350" : pw.activeFocus ? root.t.acc : root.t.track
+                Behavior on border.color { ColorAnimation { duration: 180 } }
                 TextInput {     // le vrai champ : invisible, ce qu'on voit est dessiné à côté
                     id: pw
                     anchors.fill: parent; anchors.rightMargin: 60; opacity: 0; echoMode: TextInput.Password; inputMethodHints: Qt.ImhHiddenText | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText | Qt.ImhSensitiveData; focus: true; activeFocusOnTab: true
-                    enabled: !root.opened
+                    enabled: !root.opened; selectByMouse: false
+                    // on écrit toujours à la fin : c'est là que le curseur dessiné se trouve
+                    onCursorPositionChanged: if (cursorPosition !== length) cursorPosition = length
+                    HoverHandler { cursorShape: Qt.IBeamCursor }
                     onTextChanged: { if (text && !root.asking) root.ask(); if (text) root.bad = false; rest.restart() }
                     onAccepted: { if (root.asking) root.submit(); else root.ask() }
                     Keys.onEscapePressed: root.sleepUi()
                     Keys.onPressed: (e) => { if (!root.asking) { root.ask(); if (e.text === " " || e.text === "") e.accepted = true } }
                 }
-                Row { x: 22; anchors.verticalCenter: parent.verticalCenter; spacing: 5
+                Row { id: dots; x: 22; anchors.verticalCenter: parent.verticalCenter; spacing: 5
                     Repeater { model: Math.min(12, pw.text.length)
                         delegate: Item { id: dot; required property int index; width: root.d.emblems === false ? 12 : 19; height: 20
                             Rectangle { visible: root.d.emblems === false; anchors.centerIn: parent; width: 10; height: 10; radius: 5; color: root.t.tx }
                             Image { visible: root.d.emblems !== false; anchors.centerIn: parent; width: 19; height: 19; sourceSize.width: 38; sourceSize.height: 38; source: "emblemes/" + root.amb + (root.base.light && !root.t.light ? "-sombre" : "") + ".svg" }
                             NumberAnimation on scale { from: 0; to: 1; duration: 300; easing.type: Easing.OutBack } NumberAnimation on rotation { from: -120; to: 0; duration: 300; easing.type: Easing.OutCubic } } } }
-                Txt { x: 24; visible: !pw.text.length; anchors.verticalCenter: parent.verticalCenter; font.weight: Font.Medium; color: root.t.mu; text: root.free ? root.tr("Pas de mot de passe", "No password") : root.tr("Mot de passe", "Password") }
+                Rectangle {     // le curseur : il clignote quand on peut écrire, et reste plein pendant la frappe
+                    id: caret
+                    readonly property bool on: pw.activeFocus && root.asking && !root.opened
+                    x: 22 + (pw.text.length ? dots.width + 5 : 0); anchors.verticalCenter: parent.verticalCenter
+                    width: 2; height: 24; radius: 1; color: root.t.acc; visible: on && lit
+                    property bool lit: true
+                    Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                    Timer { id: blink; interval: 530; repeat: true; running: caret.on; onTriggered: caret.lit = !caret.lit }
+                    Connections { target: pw; function onTextChanged() { caret.lit = true; if (caret.on) blink.restart() } function onActiveFocusChanged() { caret.lit = true } }
+                }
+                Txt { x: 30; visible: !pw.text.length; anchors.verticalCenter: parent.verticalCenter; font.weight: Font.Medium; color: root.t.mu; text: root.free ? root.tr("Pas de mot de passe", "No password") : root.tr("Mot de passe", "Password") }
                 Rectangle { anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; width: 42; height: 42; radius: 21; color: root.t.acc
                     Trait { anchors.centerIn: parent; name: root.opened ? "unlock" : "arrow"; size: 20; color: root.t.af }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.submit() } }
