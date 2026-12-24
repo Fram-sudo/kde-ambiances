@@ -3,6 +3,7 @@ import QtQuick
 import "../../components"
 Grid {
     id: r
+    anchors.fill: parent
     property var cc; property var tile
     property var wifi: ({ on: false, networks: [] })
     property var bt: ({ on: false, devices: [] })
@@ -15,9 +16,9 @@ Grid {
     function refresh() {
         r.cc.helper("wifi", o => { if (o) r.wifi = o })
         r.cc.helper("bt", o => { if (o) r.bt = o })
-        r.cc.helper("night", o => { if (o) r.night = o.on })
-        r.cc.helper("dnd", o => { if (o) r.dnd = o.on })
-        r.cc.helper("volume", o => { if (o) r.micMuted = o.source.muted })
+        r.cc.helper("night", o => { if (o) r.night = !!o.on })
+        r.cc.helper("dnd", o => { if (o) r.dnd = !!o.on })
+        r.cc.helper("volume", o => { if (o) r.micMuted = !!o.source.muted })
         r.cc.helper("vpn", o => { if (o) r.vpns = o })
         r.cc.helper("nosleep", o => { if (o) r.noSleep = o.blocked })
         if ((r.cc.hw.apps || {}).kdeconnect !== false) r.cc.helper("phone", o => { if (o) r.phone = o })
@@ -63,21 +64,29 @@ Grid {
           menu: () => [{ sec: "KDE Connect" }, { label: r.phone.name || r.tt("Aucun téléphone", "No phone"), icon: "phone", right: r.phone.battery != null ? r.phone.battery + " %" : "" }, { label: r.tt("Faire sonner", "Ring it"), icon: "bell", action: () => r.cc.helper("phone-ring", null) },
                        { label: r.tt("Envoyer un fichier…", "Send a file…"), icon: "up", action: () => r.cc.open("kdeconnect-handler --open") }, { sep: true }, { label: r.tt("Configurer KDE Connect…", "Configure KDE Connect…"), icon: "gear", action: () => r.cc.open("systemsettings kcm_kdeconnect") }] }
     ]
-    readonly property int n: items.length
-    columns: Math.max(1, Math.min(n, Math.floor((width + 6) / 50)))
-    readonly property int rowsN: Math.ceil(n / columns)
-    spacing: 6
-    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+    // ce que dit chaque carte sous son nom
+    function sub(it) {
+        const T = r.tt, on = it.on
+        if (it.k === "wifi") { const a = r.wifi.networks.find(n => n.active); return !on ? (r.wifi.wired ? T("Câble branché", "Wired") : T("Coupé", "Off")) : a ? a.ssid : T("Non connecté", "Not connected") }
+        if (it.k === "bt") { const a = r.bt.devices.filter(d => d.connected); return !on ? T("Coupé", "Off") : a.length ? a[0].name + (a.length > 1 ? " +" + (a.length - 1) : "") : T("Rien de connecté", "Nothing connected") }
+        if (it.k === "dnd") return on ? T("Silence total", "Total silence") : T("Désactivé", "Off")
+        if (it.k === "mic") return on ? T("Ouvert", "Open") : T("Coupé", "Muted")
+        if (it.k === "vpn") { const a = r.vpns.find(v => v.active); return a ? a.name : T("Déconnecté", "Disconnected") }
+        if (it.k === "phone") return on ? (r.phone.name || T("Connecté", "Connected")) : T("Absent", "Away")
+        return on ? T("Activée", "On") : T("Coupée", "Off")
+    }
+    columns: Math.max(1, Math.round((r.tile ? r.tile.cw : 5) / 2.6))
+    readonly property int rowsN: Math.max(1, Math.min(Math.ceil(items.length / columns), Math.round((r.tile ? r.tile.ch : 5) / 1.65)))
+    spacing: 9
     Repeater {
-        model: r.items
-        delegate: IconButton {
+        model: r.items.slice(0, r.columns * r.rowsN)
+        delegate: CardButton {
             required property var modelData
             cc: r.cc
-            width: (r.width - (r.columns - 1) * 6) / r.columns
-            height: Math.min(44, (r.height - (r.rowsN - 1) * 6) / r.rowsN)
-            icon: modelData.icon; iconSize: 18
-            active: modelData.on
-            tip: modelData.name + (modelData.on ? r.cc.tr(" : activé", ": on") : r.cc.tr(" : désactivé", ": off"))
+            width: (r.width - (r.columns - 1) * 9) / r.columns
+            height: (r.height - (r.rowsN - 1) * 9) / r.rowsN
+            icon: modelData.icon; text: modelData.name; sub: r.sub(modelData)
+            on: !!modelData.on
             menu: modelData.menu
             onClicked: modelData.flip()
         }

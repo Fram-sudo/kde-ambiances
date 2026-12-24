@@ -1,18 +1,23 @@
 // Cadre d'une tuile : charge tiles/<Nom>.qml. Si le module KDE dont elle a besoin manque,
 // seule cette tuile affiche "indisponible", le reste du centre de contrôle marche.
 import QtQuick
+import QtQuick.Shapes
 import "../components"
 import "Tiles.js" as Tiles
+import ".."
 
 Rectangle {
     id: tile
     property var cc
     property string tileId: ""
-    property int cs: 1
-    property int rs: 1
+    property int cw: 2                       // largeur et hauteur en cases (12 colonnes)
+    property int ch: 2
+    readonly property int cs: Math.max(1, Math.round(cw / 2))                         // équivalent de l'ancienne grille,
+    readonly property int rs: ch <= 2 ? 1 : ch === 3 ? 2 : ch <= 5 ? 3 : 4             // utilisé par les tuiles d'origine
+    readonly property bool bare: !!Tiles.bare[tileId]
     property int listIndex: 0
-    radius: cc.t.radiusTile
-    color: cc.t.tl
+    radius: Theme.rc
+    color: bare && !cc.edit ? "transparent" : cc.t.tl
     clip: true
     onTileIdChanged: loader.load()
     Connections { target: tile.cc; function onEverOpenedChanged() { loader.load() } }
@@ -20,7 +25,7 @@ Rectangle {
     Loader {
         id: loader
         anchors.fill: parent
-        anchors.leftMargin: 12; anchors.rightMargin: 12; anchors.topMargin: 10; anchors.bottomMargin: 10
+        anchors.margins: tile.bare || tile.tileId === "hero" || tile.tileId === "photo" || tile.tileId === "media" ? 0 : 15
         asynchronous: false
         Component.onCompleted: load()
         property string loadedId: ""
@@ -64,12 +69,8 @@ Rectangle {
         visible: tile.cc.edit
         anchors.fill: parent
         z: 10
-        Rectangle {
-            anchors.fill: parent
-            radius: tile.radius
-            color: Qt.rgba(Qt.color(tile.cc.t.bg).r, Qt.color(tile.cc.t.bg).g, Qt.color(tile.cc.t.bg).b, 0.28)
-            border.width: 2; border.color: tile.cc.t.acc
-        }
+        HoverHandler { id: eh }
+        Rectangle { anchors.fill: parent; radius: tile.radius; color: "transparent"; border.width: eh.hovered ? 2.5 : 1.5; border.color: eh.hovered ? tile.cc.t.acc : tile.cc.t.track }
         MouseArea {
             id: mover
             anchors.fill: parent
@@ -80,26 +81,24 @@ Rectangle {
             onReleased: (m) => { const p = mapToItem(tile.cc, m.x, m.y); tile.cc.dragEnd(p.x, p.y) }
             onCanceled: tile.cc.dragEnd(-1, -1)
         }
-        Rectangle {   // nom et taille
-            anchors.horizontalCenter: parent.horizontalCenter; anchors.top: parent.top; anchors.topMargin: 8
-            width: nmRow.width + 22; height: 24; radius: 12; color: tile.cc.t.surf
-            Row { id: nmRow; anchors.centerIn: parent; spacing: 6
-                Icon { name: "grip"; size: 13; color: tile.cc.t.acc; anchors.verticalCenter: parent.verticalCenter }
+        Rectangle {   // nom et taille, au survol
+            visible: eh.hovered; anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 8
+            width: Math.min(nmRow.width + 22, parent.width - 48); height: 26; radius: 13; color: Theme.solid; clip: true
+            Row { id: nmRow; x: 11; anchors.verticalCenter: parent.verticalCenter; spacing: 6
                 Label { cc: tile.cc; text: tile.cc.tileName(tile.tileId); px: 12; bold: true; anchors.verticalCenter: parent.verticalCenter }
-                Label { cc: tile.cc; muted: true; bold: true; px: 11; text: tile.cs + " × " + tile.rs; anchors.verticalCenter: parent.verticalCenter } }
+                Label { cc: tile.cc; muted: true; bold: true; px: 11; text: tile.cw + " x " + tile.ch; anchors.verticalCenter: parent.verticalCenter } }
         }
         IconButton {
-            cc: tile.cc; size: 24; round: true; icon: "x"; active: true
+            cc: tile.cc; size: 28; round: true; icon: "x"; bg: tile.cc.t.tx; fg: tile.cc.t.bg; visible: eh.hovered
             anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 6
             tip: tile.cc.tr("Retirer", "Remove")
             onClicked: tile.cc.removeTile(tile.listIndex)
         }
-        Handle { owner: tile; horiz: true; width: 14; anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.topMargin: 34; anchors.bottomMargin: 26
-            Rectangle { anchors.centerIn: parent; width: 4; height: Math.min(36, parent.height * 0.5); radius: 2; color: tile.cc.t.acc; opacity: parent.containsMouse || parent.pressed ? 1 : 0.6 } }
-        Handle { owner: tile; vert: true; height: 14; anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.rightMargin: 26
-            Rectangle { anchors.centerIn: parent; height: 4; width: Math.min(36, parent.width * 0.5); radius: 2; color: tile.cc.t.acc; opacity: parent.containsMouse || parent.pressed ? 1 : 0.6 } }
-        Handle { owner: tile; horiz: true; vert: true; width: 24; height: 24; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 2
-            Rectangle { anchors.fill: parent; radius: 8; color: tile.cc.t.acc
-                Icon { anchors.centerIn: parent; name: "resize"; size: 13; color: tile.cc.t.af } } }
+        Handle { owner: tile; horiz: true; width: 12; anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.topMargin: 38; anchors.bottomMargin: 32 }
+        Handle { owner: tile; vert: true; height: 12; anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.rightMargin: 32 }
+        Handle { id: corner; owner: tile; horiz: true; vert: true; width: 34; height: 34; anchors.right: parent.right; anchors.bottom: parent.bottom
+            Shape { anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
+                ShapePath { strokeColor: tile.cc.t.acc; strokeWidth: corner.containsMouse || corner.pressed ? 4.5 : 3.5; fillColor: "transparent"; capStyle: ShapePath.RoundCap
+                    startX: 25; startY: 12; PathLine { x: 25; y: 18 } PathArc { x: 18; y: 25; radiusX: 7; radiusY: 7 } PathLine { x: 12; y: 25 } } } }
     }
 }

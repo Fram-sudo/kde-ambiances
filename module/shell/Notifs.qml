@@ -32,7 +32,10 @@ Singleton {
             n.closed.connect(() => { nf.popups = nf.popups.filter(p => p !== n); nf.history = nf.history.map(x => x.n === n ? Object.assign({}, x, { n: null }) : x) })
             // en « Ne pas déranger », seules les urgences s'affichent
             const quiet = nf.mutedApps.some(a => a.toLowerCase() === String(n.appName).toLowerCase())
-            if ((!nf.dnd && !quiet) || n.urgency === NotificationUrgency.Critical) nf.popups = nf.popups.concat([n]).slice(-4)
+            if ((!nf.dnd && !quiet) || n.urgency === NotificationUrgency.Critical) {
+                nf.popups = nf.popups.concat([n]).slice(-4)
+                if (Config.notifSound) Quickshell.execDetached([ShellState.bin + "ambiance-helper", "ding"])
+            }
         }
     }
 

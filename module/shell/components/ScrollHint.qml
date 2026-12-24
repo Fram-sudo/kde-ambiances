@@ -11,6 +11,7 @@ Item {
     property color color: "black"
     property color accent: "white"
     property real fade: 26
+    property real barOut: 0          // décale la barre vers l'extérieur
     x: target ? target.x : 0; y: target ? target.y : 0
     width: target ? target.width : 0; height: target ? target.height : 0
     z: (target ? target.z : 0) + 5
@@ -48,7 +49,7 @@ Item {
     HoverHandler { id: hov }
     Rectangle {
         visible: h.more
-        x: parent.width - 4; width: 3; radius: 1.5
+        x: parent.width - 4 + h.barOut; width: 3; radius: 1.5
         color: h.accent
         readonly property real ratio: h.target ? Math.min(1, h.target.height / Math.max(1, h.target.contentHeight)) : 1
         height: Math.max(18, parent.height * ratio)

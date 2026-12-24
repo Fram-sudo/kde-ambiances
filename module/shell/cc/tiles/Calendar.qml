@@ -17,7 +17,7 @@ Item {
         id: head; width: parent.width; height: 30
         Row { anchors.verticalCenter: parent.verticalCenter; spacing: 6
             Label { cc: r.cc; display: true; bold: true; px: 17; text: { const s = r.month.toLocaleDateString(Qt.locale(r.cc.fr ? "fr_FR" : "en_GB"), "MMMM"); return s.charAt(0).toUpperCase() + s.slice(1) } }
-            Label { cc: r.cc; muted: true; bold: true; px: 13; text: r.month.getFullYear(); anchors.baseline: parent.children[0].baseline } }
+            Label { cc: r.cc; muted: true; bold: true; px: 14.5; text: r.month.getFullYear(); anchors.baseline: parent.children[0].baseline } }
         Row { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 2
             Chip { visible: r.off !== 0; cc: r.cc; h: 24; active: true; text: r.cc.tr("Aujourd'hui", "Today"); onClicked: r.off = 0 }
             IconButton { cc: r.cc; size: 30; round: true; bg: "transparent"; icon: "left"; tip: r.cc.tr("Mois précédent", "Previous month"); onClicked: r.off-- }
@@ -27,7 +27,7 @@ Item {
         id: wk; y: head.height + 4; width: parent.width
         Repeater { model: r.cc.fr ? ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"] : ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
             delegate: Label { required property string modelData; required property int index; cc: r.cc; width: wk.width / 7; horizontalAlignment: Text.AlignHCenter
-                px: 10; bold: true; muted: true; text: modelData.toUpperCase(); opacity: index > 4 ? 0.6 : 0.85; font.letterSpacing: 0.8 } }
+                px: 11.5; bold: true; muted: true; text: modelData.toUpperCase(); opacity: index > 4 ? 0.6 : 0.85; font.letterSpacing: 0.8 } }
     }
     Grid {
         id: g
@@ -45,7 +45,7 @@ Item {
                 opacity: inM ? (index % 7 > 4 ? 0.65 : 1) : 0.25
                 Rectangle { anchors.centerIn: parent; width: Math.min(26, parent.height - 2); height: width; radius: width / 2
                     color: today ? r.cc.t.acc : "transparent"; border.width: today ? 3 : 0; border.color: r.cc.t.track
-                    Label { anchors.centerIn: parent; cc: r.cc; px: 12; bold: today; color: today ? r.cc.t.af : r.cc.t.tx; text: d.getDate() } }
+                    Label { anchors.centerIn: parent; cc: r.cc; px: 13.5; bold: today; color: today ? r.cc.t.af : r.cc.t.tx; text: d.getDate() } }
                 Rectangle { visible: inM && !today && !!r.evDays[d.getDate()]; width: 4; height: 4; radius: 2; color: r.cc.t.acc; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom }
             }
         }

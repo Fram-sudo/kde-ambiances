@@ -5,8 +5,8 @@ Row {
     property var cc
     property string icon: "circle"
     property string text: ""
-    spacing: 7
-    height: 18
-    Icon { name: h.icon; size: 15; color: h.cc.t.acc; anchors.verticalCenter: parent.verticalCenter }
-    Label { cc: h.cc; text: h.text; px: 13; bold: true; anchors.verticalCenter: parent.verticalCenter }
+    spacing: 8
+    height: 20
+    Icon { name: h.icon; size: 17; color: h.cc.t.at; anchors.verticalCenter: parent.verticalCenter }
+    Label { cc: h.cc; text: h.text; px: 14.5; bold: true; anchors.verticalCenter: parent.verticalCenter }
 }

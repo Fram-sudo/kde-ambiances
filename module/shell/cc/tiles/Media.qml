@@ -1,6 +1,9 @@
 // Lecteur : détecte tout seul ce qui joue (MPRIS : Spotify, Firefox avec Deezer ou YouTube, VLC...).
 // Pochette ronde pour la musique, miniature 16:9 pour une vidéo. S'adapte à la taille de la tuile.
 import QtQuick
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Widgets
 import "../../components"
 import "../.."
 Item {
@@ -31,111 +34,49 @@ Item {
                 { label: r.cc.tr("Suivant", "Next"), icon: "right", action: () => r.p.next() }, { sep: true },
                 { label: r.cc.tr("Afficher ", "Show ") + (r.p.identity || ""), icon: "window", action: () => r.p.raise() }]
     }
+    readonly property bool small: tile.ch < 4
+    readonly property bool tall: tile.ch > 4
+    readonly property real side: small ? Math.min(56, r.height - 30) : 74
+    component White: Text { color: "white"; font.family: r.cc.t.fontBody; font.pixelSize: 14; elide: Text.ElideRight; maximumLineCount: 1; textFormat: Text.PlainText }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: (m) => r.cc.openMenu(r.menu(), r, m.x, m.y) }
 
-    Label { visible: !r.has; anchors.centerIn: parent; cc: r.cc; muted: true; px: 13; text: r.cc.tr("Rien en lecture", "Nothing playing") }
-
-    Row {
-        visible: r.has
-        anchors.fill: parent
-        spacing: 12
-        // visuel
-        Item {
-            id: art
-            visible: !(r.compact && r.tile.cs < 3)
-            width: r.video ? (r.compact ? 82 : Math.min(150, r.width * 0.38)) : (r.compact ? 46 : Math.min(r.height, 120))
-            height: r.video ? width * 9 / 16 : width
-            anchors.verticalCenter: parent.verticalCenter
-            // anneau de barres autour de la pochette : il suit le son en direct (cava)
-            Item {
-                id: ring
-                visible: !r.video && !r.compact
-                anchors.fill: parent
-                readonly property int n: 48
-                Repeater {
-                    model: ring.n
-                    delegate: Item {
-                        required property int index
-                        readonly property real lv: audio.live ? (audio.levels[Math.floor(index * audio.levels.length / ring.n)] || 0)
-                                                               : (r.playing ? 0.15 + 0.15 * Math.sin((ring.phase + index) * 0.7) : 0)
-                        width: ring.width; height: ring.height
-                        rotation: index * 360 / ring.n
-                        Rectangle {
-                            x: ring.width / 2 - 1.5; y: 0
-                            width: 3; radius: 1.5
-                            Glide { id: rg; target: Math.min(1, parent.parent.lv * 1.6); up: audio.live ? 28 : 5; down: audio.live ? 9 : 4 }
-                            height: 3 + 9 * rg.value
-                            color: r.cc.t.acc; opacity: 0.35 + 0.65 * rg.value
-                        }
-                    }
-                }
-                property real phase: 0
-                Timer { interval: 300; repeat: true; running: r.playing && !audio.live && r.cc.expanded; onTriggered: ring.phase += 1 }
-            }
-            Rectangle {
-                anchors.fill: parent; anchors.margins: (!r.video && !r.compact) ? 10 : 0
-                radius: r.video || r.compact ? r.cc.t.radiusTile * 0.7 : width / 2
-                color: r.cc.t.tl
-                RoundArt {
-                    id: cover
-                    anchors.fill: parent
-                    source: r.art
-                    radius: parent.radius
-                    // la pochette tourne doucement pendant la lecture, comme un disque
-                    RotationAnimation on rotation { running: r.playing && !r.compact; loops: Animation.Infinite; from: cover.rotation; to: cover.rotation + 360; duration: 24000 }
-                }
-                Icon { anchors.centerIn: parent; name: r.video ? "video" : "music"; size: 22; color: r.cc.t.mu; visible: !cover.ready }
-            }
-        }
-        // infos
-        Column {
-            width: parent.width - (art.visible ? art.width + 12 : 0) - (r.compact ? ctlRow.width + 12 : 0)
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 5
-            Row {
-                visible: !r.compact
-                spacing: 8
-                Rectangle {
-                    width: Math.min(r.width * 0.5, srcL.implicitWidth + 16); height: 18; radius: 9; color: r.cc.t.acc
-                    Label { id: srcL; cc: r.cc; anchors.centerIn: parent; width: parent.width - 16; horizontalAlignment: Text.AlignHCenter; px: 10; bold: true; color: r.cc.t.af; text: r.cc.tr("Détecté : ", "Detected: ") + r.source }
-                }
-                // petit égaliseur à côté, comme sur la maquette
-                Row {
-                    visible: r.playing
-                    anchors.bottom: parent.bottom; spacing: 2; height: 16
-                    Repeater {
-                        model: 6
-                        delegate: Rectangle {
-                            required property int index
-                            readonly property real lv: audio.live ? Math.min(1, (audio.levels[index * 4] || 0) * 1.7) : 0.3 + 0.7 * Math.abs(Math.sin(ring.phase * (0.4 + index * 0.13) + index))
-                            Glide { id: mg; target: parent.lv; up: audio.live ? 28 : 7; down: audio.live ? 9 : 5 }
-                            width: 3; radius: 1.5; height: Math.max(3, 16 * mg.value); anchors.bottom: parent.bottom
-                            color: r.cc.t.acc
-                        }
-                    }
-                }
-            }
-            Label { cc: r.cc; bold: true; px: 14; width: parent.width; text: r.has ? (r.p.trackTitle || r.cc.tr("Sans titre", "Untitled")) : "" }
-            Label { visible: !r.compact; cc: r.cc; muted: true; px: 12; width: parent.width; text: r.has ? [r.p.trackArtist, r.p.trackAlbum].filter(x => x).join(" · ") : "" }
-            Row {
-                visible: !r.compact && r.len > 0
-                spacing: 8; width: parent.width
-                Label { cc: r.cc; muted: true; px: 11; text: r.mmss(r.pos) }
-                Rectangle { width: parent.width - 80; height: 4; radius: 2; color: r.cc.t.track; anchors.verticalCenter: parent.verticalCenter
-                    Rectangle { height: 4; radius: 2; color: r.cc.t.acc; width: parent.width * Math.min(1, r.pos / Math.max(1, r.len)) } }
-                Label { cc: r.cc; muted: true; px: 11; text: r.mmss(r.len) }
-            }
-            Loader { active: !r.compact; sourceComponent: controls }
-        }
-        Loader { id: ctlRow; visible: r.compact; active: r.compact; sourceComponent: controls; anchors.verticalCenter: parent.verticalCenter }
+    // la pochette, très floue et assombrie, remplit la tuile
+    ClippingRectangle { anchors.fill: parent; radius: Theme.rc; color: "#2b2b33"
+        Image { id: back; anchors.fill: parent; anchors.margins: -40; source: r.art; sourceSize: Qt.size(200, 200); fillMode: Image.PreserveAspectCrop; asynchronous: true; visible: false }
+        Image { id: scene; anchors.fill: parent; anchors.margins: -40; sourceSize: Qt.size(320, 200); fillMode: Image.PreserveAspectCrop; asynchronous: true; visible: false; source: "file://" + Quickshell.env("HOME") + "/.local/share/wallpapers/Ambiances/ambiance-" + Theme.id + ".jpg" }
+        MultiEffect { anchors.fill: back; source: back.status === Image.Ready ? back : scene; blurEnabled: true; blur: 1; blurMax: 48; saturation: 0.25; brightness: -0.08 }
+        Rectangle { anchors.fill: parent; color: "#6b000000" } }
+    White { visible: !r.has; anchors.centerIn: parent; text: r.cc.tr("Rien en lecture", "Nothing playing"); opacity: 0.85 }
+    Item { visible: r.has; anchors.fill: parent; anchors.margins: 16
+        Row { id: top; spacing: 15; width: parent.width - (r.small ? ctl.width + 12 : 0); anchors.verticalCenter: r.small ? parent.verticalCenter : undefined
+            anchors.verticalCenterOffset: r.small && bar.visible ? -9 : 0
+            RoundArt { id: cover; width: r.video ? r.side * 1.5 : r.side; height: r.side; radius: 13; source: r.art
+                Rectangle { anchors.fill: parent; z: -1; color: "#26ffffff" }
+                Icon { anchors.centerIn: parent; visible: !cover.ready; name: r.video ? "video" : "music"; size: 26; color: "white" } }
+            Column { width: parent.width - cover.width - 15; anchors.verticalCenter: parent.verticalCenter; spacing: 3
+                White { width: parent.width; font.pixelSize: r.small ? 16 : 19.5; font.weight: Font.Bold; text: r.has ? (r.p.trackTitle || r.cc.tr("Sans titre", "Untitled")) : "" }
+                White { width: parent.width; font.pixelSize: 14; opacity: 0.82; text: r.has ? [r.p.trackArtist, r.source].filter(x => x).join(", ") : "" } } }
+        Row { visible: r.tall; anchors.bottom: bar.top; anchors.bottomMargin: 10; width: parent.width; height: Math.min(64, parent.height - top.height - ctl.height - 60); spacing: 3.5
+            Repeater { model: r.tall ? 34 : 0
+                delegate: Rectangle { required property int index
+                    readonly property real m: Math.abs(index - 16.5) / 16.5
+                    readonly property real lv: audio.live ? (audio.levels[Math.floor(m * 40)] || 0) : r.playing ? 0.12 + 0.5 * (r.beat, Math.random()) * (1 - m * 0.6) : 0
+                    Glide { id: mg; target: Math.min(1, lv * 1.25); up: audio.live ? 28 : 6; down: audio.live ? 9 : 4 }
+                    width: (parent.width - 33 * 3.5) / 34; radius: width / 2.4; height: Math.max(3, parent.height * mg.value); anchors.bottom: parent.bottom; color: "#8cffffff" } } }
+        Row { id: bar; visible: r.len > 0 && r.tile.ch > 2; anchors.bottom: r.small ? parent.bottom : ctl.top; anchors.bottomMargin: r.small ? -4 : 10; width: parent.width; spacing: 11
+            White { id: t0; font.pixelSize: 12; font.features: ({ "tnum": 1 }); text: r.mmss(r.pos) }
+            Rectangle { width: parent.width - t0.width - t1.width - 22; height: 6; radius: 3; color: "#40ffffff"; anchors.verticalCenter: parent.verticalCenter
+                Rectangle { height: 6; radius: 3; color: "white"; width: parent.width * Math.min(1, r.pos / Math.max(1, r.len)) }
+                MouseArea { anchors.fill: parent; anchors.margins: -7; cursorShape: Qt.PointingHandCursor; enabled: r.has && r.p.canSeek; onClicked: (m) => { const v = (m.x - 7) / parent.width * r.len; r.p.position = v; r.pos = v } } }
+            White { id: t1; font.pixelSize: 12; font.features: ({ "tnum": 1 }); text: r.mmss(r.len) } }
+        Row { id: ctl; spacing: r.small ? 6 : 18; x: r.small ? parent.width - width : (parent.width - width) / 2; y: r.small ? top.y + (top.height - height) / 2 : parent.height - height
+            Repeater { model: [["left", r.cc.tr("Précédent", "Previous")], ["play", ""], ["right", r.cc.tr("Suivant", "Next")]]
+                delegate: Rectangle { required property var modelData; required property int index; readonly property bool main: index === 1
+                    width: main ? (r.small ? 42 : 50) : 36; height: width; radius: width / 2; anchors.verticalCenter: parent.verticalCenter; color: main ? "white" : bm.containsMouse ? "#30ffffff" : "transparent"; scale: main && bm.containsMouse ? 1.06 : 1
+                    Behavior on scale { NumberAnimation { duration: Motion.fast } }
+                    Icon { anchors.centerIn: parent; name: main ? (r.playing ? "pause" : "playi") : modelData[0]; size: 20; color: main ? "#111111" : "white" }
+                    MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: index === 0 ? r.p.previous() : index === 2 ? r.p.next() : r.p.togglePlaying() } } } }
     }
-    Component {
-        id: controls
-        Row {
-            spacing: 6
-            IconButton { cc: r.cc; size: r.compact ? 30 : 32; round: true; icon: "left"; bg: "transparent"; tip: r.cc.tr("Précédent", "Previous"); onClicked: r.p.previous() }
-            IconButton { cc: r.cc; size: r.compact ? 30 : 34; round: true; icon: r.playing ? "pause" : "playi"; active: true; tip: r.playing ? "Pause" : r.cc.tr("Lecture", "Play"); onClicked: r.p.togglePlaying() }
-            IconButton { cc: r.cc; size: r.compact ? 30 : 32; round: true; icon: "right"; bg: "transparent"; tip: r.cc.tr("Suivant", "Next"); onClicked: r.p.next() }
-        }
-    }
+    property int beat: 0
+    Timer { interval: 300; repeat: true; running: r.playing && !audio.live && r.cc.expanded; onTriggered: r.beat++ }
 }

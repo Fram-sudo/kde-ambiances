@@ -374,7 +374,7 @@
     let x = x0 + (colW - rowW) / 2;
     for (const c of chars) {
       const cw = c === ":" ? colonW : digitW, i = ink(ctx, c);
-      ctx.fillStyle = c === ":" ? t.acc : (w.clockTx || w.tx);
+      ctx.fillStyle = c === ":" ? (w.clockAcc || t.acc) : (w.clockTx || w.tx);
       ctx.fillText(c, x + (cw - i.w) / 2 - i.x, y0 + asc);
       x += cw;
     }

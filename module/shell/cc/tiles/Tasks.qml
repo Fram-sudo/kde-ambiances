@@ -14,7 +14,7 @@ Item {
             spacing: 8; height: 22
             Check { cc: r.cc; checked: modelData.done; anchors.verticalCenter: parent.verticalCenter
                 onToggled: (on) => { r.cc.store.tasks[index].done = on; r.cc.saveData() } }
-            Label { cc: r.cc; px: 12; text: modelData.text; opacity: modelData.done ? 0.5 : 1; font.strikeout: modelData.done; width: r.width - 60; anchors.verticalCenter: parent.verticalCenter }
+            Label { cc: r.cc; px: 13.5; text: modelData.text; opacity: modelData.done ? 0.5 : 1; font.strikeout: modelData.done; width: r.width - 60; anchors.verticalCenter: parent.verticalCenter }
             IconButton { cc: r.cc; size: 20; round: true; icon: "x"; bg: "transparent"; tip: r.cc.tr("Supprimer", "Delete"); anchors.verticalCenter: parent.verticalCenter
                 onClicked: {
                     const gone = r.cc.store.tasks.splice(index, 1)[0], at = index
@@ -27,7 +27,7 @@ Item {
         anchors.bottom: parent.bottom; width: parent.width; height: 26; radius: 13; color: r.cc.t.surf
         TextInput { id: inp; anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; verticalAlignment: TextInput.AlignVCenter; color: r.cc.t.tx; font.pixelSize: 12; font.family: r.cc.t.fontBody; clip: true
             onAccepted: { if (text.trim()) { r.cc.store.tasks.push({ text: text.trim(), done: false }); r.cc.saveData(); text = "" } }
-            Label { cc: r.cc; muted: true; px: 12; text: r.cc.tr("Nouvelle tâche…", "New task…"); visible: !inp.text && !inp.activeFocus; anchors.verticalCenter: parent.verticalCenter } }
+            Label { cc: r.cc; muted: true; px: 13.5; text: r.cc.tr("Nouvelle tâche…", "New task…"); visible: !inp.text && !inp.activeFocus; anchors.verticalCenter: parent.verticalCenter } }
     }
     ScrollHint { target: taskList; color: r.cc.tileBg; accent: r.cc.t.acc }
 }

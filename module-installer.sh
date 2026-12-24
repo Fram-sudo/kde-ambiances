@@ -51,10 +51,18 @@ cp -f appliquer.sh "$S/appliquer.sh"
 cp -f polices.sh "$S/polices.sh"
 find module/bin -maxdepth 1 -type f -exec cp -f {} "$B/" \;
 ln -sf "$S/bridge/ambiance-bridge" "$B/ambiance-bridge"
-chmod +x "$B"/ambiance* "$S/bridge/ambiance-bridge" "$S/appliquer.sh" "$S/polices.sh"
+# écran verrouillé : posé mais pas activé ; « ambiance verrou essai » puis « ambiance verrou activer »
+cp -f verrou.sh "$S/verrou.sh"; ./verrou.sh poser
+chmod +x "$S/verrou.sh" "$B"/ambiance* "$S/bridge/ambiance-bridge" "$S/appliquer.sh" "$S/polices.sh"
 cp -f module/systemd/*.service "$U/"
 [ -f "$HOME/.config/ambiances/current" ] || { mkdir -p "$HOME/.config/ambiances"; echo sakura > "$HOME/.config/ambiances/current"; }
 
+# un raccourci déjà posé (peut-être changé dans Réglages > Raccourcis) est gardé tel quel
+touche() {   # touche <nom> <raccourcis séparés par des virgules>
+  local g="ambiances-$1.desktop" v
+  v=$(kreadconfig6 --file kglobalshortcutsrc --group services --group "$g" --key _launch 2>/dev/null || true)
+  [ -n "$v" ] || kwriteconfig6 --file kglobalshortcutsrc --group services --group "$g" --key _launch "$(printf '%s' "$2" | tr ',' '\t')"
+}
 echo "4/6 Raccourcis (actifs après reconnexion) : Meta+C centre de contrôle, Meta+Shift+A ambiance suivante, Meta seul = recherche"
 cat > "$A/ambiances-cc.desktop" <<D
 [Desktop Entry]
@@ -93,7 +101,7 @@ Exec=$B/ambiance-capture $1
 X-KDE-Shortcuts=$3
 NoDisplay=true
 D
-kwriteconfig6 --file kglobalshortcutsrc --group services --group "ambiances-capture-$1.desktop" --key _launch "$(printf '%s' "$3" | tr ',' '\t')"
+touche "capture-$1" "$3"
 }
 cap lancer "Spectacle" "Print"
 cap zone "zone" "Meta+Shift+S,Meta+Shift+Print"
@@ -112,7 +120,7 @@ Exec=qs -p $S/shell ipc call aide toggle
 X-KDE-Shortcuts=Meta+/,Meta+F1
 NoDisplay=true
 D
-kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-aide.desktop --key _launch "$(printf 'Meta+/\tMeta+F1')"
+touche aide "Meta+/,Meta+F1"
 cat > "$A/ambiances-mode.desktop" <<D
 [Desktop Entry]
 Type=Application
@@ -121,7 +129,7 @@ Exec=$B/ambiance-mode next
 X-KDE-Shortcuts=Meta+J
 NoDisplay=true
 D
-kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-mode.desktop --key _launch "Meta+J"
+touche mode "Meta+J"
 cat > "$A/ambiances-next.desktop" <<D
 [Desktop Entry]
 Type=Application
@@ -130,10 +138,23 @@ Exec=$B/ambiance next
 X-KDE-Shortcuts=Meta+Shift+A
 NoDisplay=true
 D
-kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-cc.desktop --key _launch "Meta+C"
-kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-next.desktop --key _launch "Meta+Shift+A"
-kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-clip.desktop --key _launch "Meta+V"
-kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-launcher.desktop --key _launch "$(printf 'Meta\tMeta+Space\tMeta+A\tAlt+Space')"
+touche cc "Meta+C"
+touche next "Meta+Shift+A"
+touche clip "Meta+V"
+touche launcher "Meta,Meta+Space,Meta+A,Alt+Space"
+# écran Quitter : Ctrl+Alt+Suppr, à la place de celui de KDE (qui reprend la main si la coque ne répond pas)
+cat > "$A/ambiances-quitter.desktop" <<D
+[Desktop Entry]
+Type=Application
+Name=Ambiances : quitter
+Exec=sh -c "qs -p $S/shell ipc call quitter toggle || gdbus call --session --dest org.kde.LogoutPrompt --object-path /LogoutPrompt --method org.kde.LogoutPrompt.promptAll"
+X-KDE-Shortcuts=Ctrl+Alt+Del
+NoDisplay=true
+D
+touche quitter "Ctrl+Alt+Del"
+kwriteconfig6 --file kglobalshortcutsrc --group ksmserver --key "Log Out" "none,Ctrl+Alt+Del,Log Out"
+# le volume se voit déjà dans la pastille du milieu : on coupe la bulle de KDE (sauf sur un portable, où elle montre aussi la luminosité)
+[ -n "$(ls -A /sys/class/backlight 2>/dev/null)" ] || kwriteconfig6 --file plasmarc --group OSD --key Enabled false
 kwriteconfig6 --file kglobalshortcutsrc --group plasmashell --key "show-on-mouse-pos" "none,Meta+V,Afficher le presse-papiers à la position de la souris"   # Meta+V libéré pour le nôtre
 kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "fr.framana.Ambiances,/Bridge,fr.framana.Ambiances.Bridge,launcher"   # Meta seul, aussi déclaré plus haut (le lanceur ignore le double appel)
 # bureaux virtuels au clavier : Meta+Ctrl+← / → (et Meta+Ctrl+1..4 pour aller droit à un bureau)
@@ -159,4 +180,5 @@ systemctl --user enable ambiances-detect.service
 systemctl --user restart ambiances-bridge.service ambiances-audio.service ambiances-shell.service ambiances-clip.service ambiances-usb.service   # prend tout de suite la nouvelle version
 "$S/appliquer.sh" "$(cat "$HOME/.config/ambiances/current")" >/dev/null || true
 "$B/ambiance-detect" >/dev/null 2>&1 || true   # matériel : écrans, luminosité, manettes...
+echo "Écran verrouillé des ambiances : essaie-le avec « ambiance verrou essai », puis « ambiance verrou activer »."
 echo "OK. Déconnecte-toi puis reconnecte-toi pour activer les raccourcis."

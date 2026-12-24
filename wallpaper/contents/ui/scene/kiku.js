@@ -1,189 +1,61 @@
-// Kiku : chrysanthèmes peints sur papier washi. Fleurs pré-dessinées une fois (sprites), puis
-// animées : balancement lent, pétales qui tombent en tournoyant, paillettes d'or qui brillent,
-// lumière douce qui respire. Les fleurs du fond sont floues (profondeur de champ).
+// Kiku : le chrysanthème, et rien d'autre. Une fleur immense qui respire : ses couronnes de pétales
+// s'ouvrent l'une après l'autre, du cœur vers le bord. Autour, d'autres chrysanthèmes jusque dans le
+// flou, quelques gouttes de rosée, des pétales qui tombent, et deux papillons qui viennent s'y poser.
 function KikuScene(cv, mk) {
-  var P = Prelude(cv, mk, 11);
-  var W = 1440, H = 810, dpr = mk.dpr, g = P.g;
-  var seed = 11;
-  function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
-  function R(a, b) { return a + (b - a) * rnd(); }
-  function off(w, h, s) { s = s || dpr; var c = mk.canvas(Math.ceil(w * s), Math.ceil(h * s)); var x = c.getContext('2d'); x.scale(s, s); return [c, x]; }
-  function mix(a, b, k) {
-    var A = [parseInt(a.substr(1, 2), 16), parseInt(a.substr(3, 2), 16), parseInt(a.substr(5, 2), 16)];
-    var B = [parseInt(b.substr(1, 2), 16), parseInt(b.substr(3, 2), 16), parseInt(b.substr(5, 2), 16)];
-    return '#' + A.map(function (v, i) { var c = Math.round(v + (B[i] - v) * k).toString(16); return c.length < 2 ? '0' + c : c; }).join('');
+  var P = Prelude(cv, mk, 23), Q = Paint(P), W = P.W, H = P.H, g = P.g, R = P.R, rnd = P.rnd, lin = P.lin, rad = P.rad, dpr = P.dpr, mix = Q.mix, i;
+  // palettes : [base, cœur, pointe, reflet]
+  var GOLD = ['#c06a12', '#8a4208', '#ffc95c', '#fff0b8'], WHITE = ['#d9b98c', '#b0a04e', '#fffaf0', '#ffffff'], RUST = ['#96301c', '#5e1a10', '#f0825a', '#ffc7a0'], MAUVE = ['#94396f', '#5e2148', '#f3b2d3', '#ffe6f2'], WINE = ['#5c1428', '#360a18', '#c03a58', '#f59aa8'];
+  // un pétale en cuillère, creusé, dont la pointe se recourbe vers le cœur
+  function petal(x, r0, L, w, cu, base, tip, hi, inc) {
+    x.beginPath(); x.moveTo(-w * 0.22, -r0); x.bezierCurveTo(-w * 0.75, -r0 - L * 0.3, -w * 1.05 + cu * 0.6, -r0 - L * 0.78, cu - w * 0.35, -r0 - L * 0.97); x.quadraticCurveTo(cu, -r0 - L * 1.04, cu + w * 0.35, -r0 - L * 0.97); x.bezierCurveTo(w * 1.05 + cu * 0.6, -r0 - L * 0.78, w * 0.75, -r0 - L * 0.3, w * 0.22, -r0); x.closePath();
+    x.fillStyle = lin(x, 0, -r0, 0, -r0 - L, [[0, mix(base, '#000000', 0.25)], [0.35, base], [0.8, tip], [1, inc ? mix(tip, hi, 0.75) : mix(tip, base, 0.15)]]); x.fill(); x.strokeStyle = Q.rgba(mix(base, '#000000', 0.3), 0.32); x.lineWidth = 0.7; x.stroke();
+    x.fillStyle = lin(x, 0, -r0 - L * 0.25, 0, -r0 - L * 0.95, [[0, Q.rgba(base, 0)], [0.6, Q.rgba(mix(base, tip, 0.35), 0.5)], [1, Q.rgba(tip, 0)]]); x.beginPath(); x.moveTo(0, -r0 - L * 0.2); x.quadraticCurveTo(-w * 0.55 + cu * 0.5, -r0 - L * 0.7, cu * 0.9, -r0 - L * 0.93); x.quadraticCurveTo(w * 0.12 + cu * 0.5, -r0 - L * 0.6, 0, -r0 - L * 0.2); x.fill();
+    x.strokeStyle = Q.rgba(hi, 0.55); x.lineWidth = Math.max(0.6, w * 0.09); x.beginPath(); x.moveTo(w * 0.42 + cu * 0.2, -r0 - L * 0.42); x.quadraticCurveTo(w * 0.8 + cu * 0.6, -r0 - L * 0.78, cu + w * 0.3, -r0 - L * 0.95); x.stroke();
   }
-
-  // ---------------------------------------------------------------- papier
-  var bgc = off(W, H), bg = bgc[1];
-  var gr = bg.createLinearGradient(0, 0, 0, H);
-  gr.addColorStop(0, '#fbf6ec'); gr.addColorStop(1, '#f0e1c8');
-  bg.fillStyle = gr; bg.fillRect(0, 0, W, H);
-  var sun = bg.createRadialGradient(1120, 190, 10, 1120, 190, 330);
-  sun.addColorStop(0, 'rgba(232,150,90,0.30)'); sun.addColorStop(0.45, 'rgba(240,190,130,0.16)'); sun.addColorStop(1, 'rgba(240,190,130,0)');
-  bg.fillStyle = sun; bg.fillRect(0, 0, W, H);
-  // brume horizontale
-  for (var i = 0; i < 5; i++) {
-    var y = 300 + i * 90;
-    var m = bg.createLinearGradient(0, y - 40, 0, y + 40);
-    m.addColorStop(0, 'rgba(255,255,255,0)'); m.addColorStop(0.5, 'rgba(255,252,245,0.14)'); m.addColorStop(1, 'rgba(255,255,255,0)');
-    bg.fillStyle = m; bg.fillRect(0, y - 40, W, 80);
-  }
-  // fibres du papier
-  for (i = 0; i < 2600; i++) {
-    var x0 = R(0, W), y0 = R(0, H), l = R(4, 22), a = R(0, Math.PI);
-    bg.strokeStyle = rnd() < 0.5 ? 'rgba(160,120,70,0.06)' : 'rgba(255,255,255,0.35)';
-    bg.lineWidth = R(0.4, 1);
-    bg.beginPath(); bg.moveTo(x0, y0); bg.quadraticCurveTo(x0 + Math.cos(a) * l / 2 + R(-3, 3), y0 + Math.sin(a) * l / 2 + R(-3, 3), x0 + Math.cos(a) * l, y0 + Math.sin(a) * l); bg.stroke();
-  }
-  // vagues seigaiha en or pâle, en bas à gauche
-  bg.strokeStyle = 'rgba(196,150,80,0.22)'; bg.lineWidth = 1.1;
-  for (var row = 0; row < 6; row++) for (var col = 0; col < 9; col++) {
-    var cx = col * 64 + (row % 2) * 32 - 20, cy = H - row * 22 + 10;
-    for (var k = 1; k <= 3; k++) { bg.beginPath(); bg.arc(cx, cy, k * 9.5, Math.PI, 2 * Math.PI); bg.stroke(); }
-  }
-
-  // ---------------------------------------------------------------- chrysanthème
-  // pétales longs en spatule, ombrés de la base vers la pointe, recourbés ; vers le cœur ils
-  // raccourcissent, s'élargissent et se referment (fleur bombée vue de face)
-  function petal(x, r0, L, w, curl, base, tip, edge) {
-    x.beginPath();
-    x.moveTo(-w * 0.25, -r0);
-    x.bezierCurveTo(-w * 0.9, -r0 - L * 0.35, -w + curl, -r0 - L * 0.82, curl * 0.7, -r0 - L);
-    x.bezierCurveTo(w + curl, -r0 - L * 0.82, w * 0.9, -r0 - L * 0.35, w * 0.25, -r0);
-    x.closePath();
-    var lg = x.createLinearGradient(0, -r0, 0, -r0 - L);
-    lg.addColorStop(0, base); lg.addColorStop(0.55, mix(tip, base, 0.25)); lg.addColorStop(1, tip);
-    x.fillStyle = lg; x.fill();
-    x.strokeStyle = edge; x.lineWidth = 0.6; x.stroke();
-    x.beginPath(); x.moveTo(curl * 0.3, -r0 - L * 0.45); x.quadraticCurveTo(curl * 0.5, -r0 - L * 0.7, curl * 0.62, -r0 - L * 0.9);
-    x.strokeStyle = 'rgba(255,255,255,0.18)'; x.lineWidth = Math.max(0.6, w * 0.22); x.stroke();
-  }
-  function bloom(Rr, pal, scale) {
-    var S = Rr * 2.4, c = off(S, S, scale), x = c[1];
-    x.translate(S / 2, S / 2);
-    var sh = x.createRadialGradient(Rr * 0.06, Rr * 0.12, 0, Rr * 0.06, Rr * 0.12, Rr * 1.08);
-    sh.addColorStop(0, 'rgba(90,50,20,0.22)'); sh.addColorStop(1, 'rgba(90,50,20,0)');
-    x.fillStyle = sh; x.beginPath(); x.arc(Rr * 0.06, Rr * 0.12, Rr * 1.08, 0, 7); x.fill();
-    var rings = 13;
-    for (var ri = 0; ri < rings; ri++) {
-      var f = ri / (rings - 1);                 // 0 = dehors, 1 = cœur
-      var n = Math.round(44 - f * 26);
-      var L = Rr * (0.86 - f * 0.74);
-      var r0 = Rr * (0.2 - f * 0.19);
-      var w = Rr * (0.05 + f * 0.035);
-      var base = mix(pal[0], pal[1], 0.35 + f * 0.5), tip = mix(pal[2], pal[0], f * 0.45);
-      var o = R(0, Math.PI * 2);
-      var oc = x.createRadialGradient(0, 0, r0, 0, 0, r0 + L * 1.05);
-      oc.addColorStop(0, 'rgba(60,25,5,0)'); oc.addColorStop(0.75, 'rgba(60,25,5,' + (0.10 + f * 0.12) + ')'); oc.addColorStop(1, 'rgba(60,25,5,0)');
-      if (ri > 0) { x.fillStyle = oc; x.beginPath(); x.arc(0, 0, r0 + L * 1.05, 0, 7); x.fill(); }
-      for (var pi = 0; pi < n; pi++) {
-        x.save();
-        x.rotate(o + pi * Math.PI * 2 / n + R(-0.06, 0.06));
-        var Lj = L * R(0.88, 1.08);
-        petal(x, r0, Lj, w * R(0.85, 1.1), R(-1, 1) * w * (1.4 - f), base, tip, pal[3]);
-        x.restore();
-      }
-    }
-    var core = x.createRadialGradient(0, 0, 0, 0, 0, Rr * 0.07);
-    core.addColorStop(0, pal[1]); core.addColorStop(1, mix(pal[1], pal[2], 0.3));
-    x.fillStyle = core; x.beginPath(); x.arc(0, 0, Rr * 0.07, 0, 7); x.fill();
-    return { c: c[0], S: S };
-  }
-  function leaf(x, len, flip) {
-    // feuille de chrysanthème : nervure centrale, lobes arrondis de chaque côté
-    x.save(); x.scale(flip ? -1 : 1, 1);
-    var lg = x.createLinearGradient(0, 0, len, 0);
-    lg.addColorStop(0, '#46602f'); lg.addColorStop(1, '#7f9a57');
-    x.fillStyle = lg;
-    x.beginPath(); x.ellipse(len * 0.5, 0, len * 0.5, len * 0.16, 0, 0, 7); x.fill();
-    [[0.32, 0.17, 0.13], [0.56, 0.2, 0.14], [0.78, 0.15, 0.11]].forEach(function (l, i) {
-      [-1, 1].forEach(function (sd) {
-        x.beginPath(); x.ellipse(l[0] * len, sd * l[1] * len, l[2] * len, l[2] * len * 0.8, sd * 0.5, 0, 7); x.fill();
-      });
-    });
-    x.beginPath(); x.ellipse(len * 0.98, 0, len * 0.1, len * 0.08, 0, 0, 7); x.fill();
-    x.strokeStyle = 'rgba(30,45,20,0.25)'; x.lineWidth = 1;
-    x.strokeStyle = 'rgba(225,238,195,0.4)'; x.lineWidth = 1.4;
-    x.beginPath(); x.moveTo(0, 0); x.lineTo(len * 0.96, 0); x.stroke();
-    x.lineWidth = 1;
-    [0.32, 0.56, 0.78].forEach(function (p) { [-1, 1].forEach(function (sd) { x.beginPath(); x.moveTo(p * len - len * 0.08, 0); x.lineTo(p * len, sd * len * 0.17); x.stroke(); }); });
-    x.restore();
-  }
-
-  var GOLD = ['#a85a10', '#7a3d0a', '#ffd47a', 'rgba(110,55,10,0.35)'];
-  var WHITE = ['#d2b386', '#a98852', '#fffdf7', 'rgba(150,120,80,0.3)'];
-  var RUST = ['#9c3a1e', '#6a2412', '#f6a06a', 'rgba(90,30,15,0.35)'];
-  var MAUVE = ['#8d3c6c', '#5e2148', '#f6c3dc', 'rgba(80,25,60,0.3)'];
-
-  // fleurs du fond : vrai flou de profondeur, calculé une fois
-  function farBloom(r, pal) { var b0 = bloom(r, pal, dpr); P.blurCanvas(b0.c, 7 * dpr); return b0; }
-  var far = [
-    { s: farBloom(150, WHITE), x: 330, y: 760, k: 1, a: 0.55 },
-    { s: farBloom(120, GOLD), x: 1420, y: 60, k: 1, a: 0.5 },
-    { s: farBloom(110, MAUVE), x: 70, y: 470, k: 1, a: 0.45 }
-  ];
-  var near = [
-    { s: bloom(250, GOLD, dpr), x: 1190, y: 600, ph: 0.2 },
-    { s: bloom(175, WHITE, dpr), x: 950, y: 710, ph: 1.4 },
-    { s: bloom(120, RUST, dpr), x: 1365, y: 390, ph: 2.1 },
-    { s: bloom(118, WHITE, dpr), x: 150, y: 95, ph: 0.9 },
-    { s: bloom(84, MAUVE, dpr), x: 300, y: 40, ph: 2.7 },
-    { s: bloom(70, GOLD, dpr), x: 40, y: 220, ph: 1.9 }
-  ];
-  // tiges et feuilles, sur un calque à part
-  var lfc = off(W, H), lf = lfc[1];
-  lf.lineCap = 'round';
-  [[1190, 600, 1120, 820, 9], [950, 710, 990, 830, 7], [1365, 390, 1430, 600, 6], [150, 95, 60, -10, 6], [40, 220, -20, 300, 5]].forEach(function (s) {
-    lf.strokeStyle = '#5b7340'; lf.lineWidth = s[4]; lf.beginPath(); lf.moveTo(s[0], s[1]); lf.quadraticCurveTo((s[0] + s[2]) / 2 + 30, (s[1] + s[3]) / 2, s[2], s[3]); lf.stroke();
-  });
-  [[1060, 790, -0.6, 150, false], [1280, 805, -1.9, 170, true], [1130, 700, 0.3, 120, true], [880, 800, -2.6, 120, false], [1410, 560, -1.2, 110, false],
-   [230, 170, 0.6, 120, false], [70, 300, 2.2, 110, true], [260, 70, -0.3, 90, false]].forEach(function (L) {
-    lf.save(); lf.translate(L[0], L[1]); lf.rotate(L[2]); leaf(lf, L[3], L[4]); lf.restore();
-  });
-
-  // pétales qui tombent
-  var PC = ['#f1b23c', '#e8952a', '#fff6e4', '#e9c39a', '#d7744a'];
-  var fall = [];
-  for (i = 0; i < 24; i++) fall.push({ x: R(0, W), y: R(-H, H), vx: R(-0.15, 0.35), vy: R(0.25, 0.6), r: R(0, 6.3), vr: R(-0.02, 0.02), ph: R(0, 6.3), sp: R(0.02, 0.05), s: R(0.7, 1.4), c: PC[i % PC.length] });
-  var gold = [];
-  for (i = 0; i < 60; i++) gold.push({ x: R(0, W), y: R(0, H), s: R(0.8, 2.2), ph: R(0, 6.3), sp: R(0.6, 1.6) });
-
-  function sprite(o, t, sway) {
-    var s = o.s, a = Math.sin(t * 0.35 + (o.ph || 0)) * sway, k = 1 + Math.sin(t * 0.5 + (o.ph || 0)) * 0.006;
-    g.save(); g.translate(o.x, o.y); g.rotate(a); g.scale(k, k);
-    g.drawImage(s.c, -s.S / 2, -s.S / 2, s.S, s.S);
-    g.restore();
-  }
-
+  // une fleur = des couronnes séparées, de la plus large à la plus serrée, pour pouvoir les animer
+  function bloom(Rr, pal, rings, sc) { var out = []; for (var r = 0; r < rings; r++) { var f = r / (rings - 1), n = Math.round(38 - f * 25), r0 = Rr * (0.17 - f * 0.165), L = Rr * (0.85 - Math.pow(f, 0.86) * 0.74), w = Rr * (0.062 + 0.026 * Math.sin(f * 3)), S = (r0 + L * 1.18) * 2 + 8, c = P.off(S, S, sc), x = c[1], base = mix(pal[0], pal[1], 0.12 + f * 0.6), tip = mix(pal[2], pal[0], f * 0.32), o = R(0, 6.3); x.translate(S / 2, S / 2);
+      var sh = r ? 1 : 0.42; x.fillStyle = rad(x, 0, 0, 0, S / 2, [[0, 'rgba(96,40,8,' + 0.62 * sh + ')'], [0.55, 'rgba(96,40,8,' + 0.44 * sh + ')'], [0.84, 'rgba(110,50,12,' + 0.16 * sh + ')'], [1, 'rgba(120,60,20,0)']]); x.beginPath(); x.arc(0, 0, S / 2, 0, 7); x.fill();
+      for (var k2 = 0; k2 < 2; k2++) for (var p = 0; p < n; p++) { x.save(); x.rotate(o + (p + k2 * 0.5) * 6.2832 / n + R(-0.05, 0.05)); petal(x, r0, L * (k2 ? 0.88 : 1) * R(0.9, 1.08), w * R(0.86, 1.12), R(-1, 1) * w * (1.5 - f), base, k2 ? tip : mix(tip, base, 0.18), pal[3], f > 0.3); x.restore(); } out.push({ c: c[0], S: S }); } return { r: out, R: Rr, pal: pal }; }
+  // regroupe les couronnes voisines : même effet, bien moins de calques à dessiner
+  function group(b, n) { var o = [], m = b.r.length; for (var k = 0; k < n; k++) { var a = Math.floor(k * m / n), e = Math.floor((k + 1) * m / n), S = b.r[a].S, c = P.off(S, S), x = c[1]; for (var j = a; j < e; j++) x.drawImage(b.r[j].c, (S - b.r[j].S) / 2, (S - b.r[j].S) / 2, b.r[j].S, b.r[j].S); o.push({ c: c[0], S: S }); } b.r = o; return b; }
+  function flat(b, bl) { var S = b.R * 2.3 + (bl || 0) * 6, c = P.off(S, S, bl ? Math.min(1, dpr) : dpr), x = c[1]; x.translate(S / 2, S / 2); b.r.forEach(function (r) { x.drawImage(r.c, -r.S / 2, -r.S / 2, r.S, r.S); }); if (bl) P.blurCanvas(c[0], bl * Math.min(1, dpr)); return { c: c[0], S: S }; }
+  // fond : lumière du matin, et déjà des chrysanthèmes dans le flou
+  var bgc = P.off(W, H), b = bgc[1]; b.fillStyle = lin(b, 0, 0, W, H, [[0, '#fdf6e8'], [0.5, '#fbecd2'], [1, '#f3d3a8']]); b.fillRect(0, 0, W, H);
+  var BL = [flat(bloom(210, GOLD, 7, 0.6), 22), flat(bloom(200, MAUVE, 7, 0.6), 22), flat(bloom(210, WHITE, 7, 0.6), 20), flat(bloom(190, RUST, 7, 0.6), 22)];
+  [[60, 330, 0, 1, 0.5], [330, 740, 3, 1.1, 0.55], [650, 60, 2, 0.8, 0.5], [900, 780, 1, 1.05, 0.5], [420, 90, 1, 0.75, 0.36], [1400, 90, 3, 1.1, 0.6], [30, 780, 1, 1, 0.55], [690, 800, 0, 0.85, 0.42]].forEach(function (p) { var s = BL[p[2]], k = s.S * p[3]; b.globalAlpha = p[4]; b.save(); b.translate(p[0], p[1]); b.rotate(R(0, 6)); b.drawImage(s.c, -k / 2, -k / 2, k, k); b.restore(); }); b.globalAlpha = 1;
+  // clairière de lumière derrière l'heure
+  b.save(); b.translate(700, 330); b.scale(1, 0.62); P.glow(b, 0, 0, 640, '255,248,232', 0.95); P.glow(b, 0, 0, 420, '255,250,238', 0.8); b.restore(); P.glow(b, 420, -60, 620, '255,255,240', 0.7);
+  // tiges, feuilles lobées, boutons
+  function leaf(x, len, c0, c1) { x.beginPath(); x.moveTo(0, 0); var up = [[0.16, -0.05], [0.24, -0.23], [0.38, -0.1], [0.5, -0.31], [0.62, -0.12], [0.76, -0.25], [0.86, -0.08], [1, 0]]; for (var i = 0; i < up.length; i++) { var q = up[i]; x.quadraticCurveTo(len * (q[0] - 0.1), len * (q[1] * 1.12 - (i % 2 ? 0.05 : -0.02)), len * q[0], len * q[1]); } for (i = up.length - 2; i >= 0; i--) { q = up[i]; x.quadraticCurveTo(len * (q[0] + 0.03), len * (-q[1] * 1.12 + (i % 2 ? 0.05 : -0.02)), len * q[0], -len * q[1]); } x.quadraticCurveTo(len * 0.08, len * 0.03, 0, 0); x.fillStyle = lin(x, 0, -len * 0.3, 0, len * 0.3, [[0, c1], [0.5, c0], [1, mix(c0, '#0a1a08', 0.35)]]); x.fill(); x.strokeStyle = 'rgba(222,240,190,0.45)'; x.lineWidth = len * 0.012; x.beginPath(); x.moveTo(0, 0); x.lineTo(len * 0.96, 0); [0.2, 0.42, 0.66].forEach(function (p) { x.moveTo(len * p, 0); x.lineTo(len * (p + 0.1), -len * 0.2); x.moveTo(len * p, 0); x.lineTo(len * (p + 0.1), len * 0.2); }); x.stroke(); }
+  var lv = P.off(W, H), l = lv[1]; l.lineCap = 'round'; function stem(p, w) { l.strokeStyle = '#4a6432'; l.lineWidth = w; l.beginPath(); l.moveTo(p[0], p[1]); l.quadraticCurveTo(p[2], p[3], p[4], p[5]); l.stroke(); l.strokeStyle = 'rgba(190,214,130,0.5)'; l.lineWidth = w * 0.25; l.beginPath(); l.moveTo(p[0] - w * 0.25, p[1]); l.quadraticCurveTo(p[2] - w * 0.25, p[3], p[4] - w * 0.25, p[5]); l.stroke(); }
+  stem([176, 640, 210, 740, 190, 830], 9); stem([402, 706, 370, 770, 380, 830], 7); stem([1262, 480, 1040, 760, 1050, 840], 14); stem([540, 640, 500, 740, 440, 830], 5); stem([668, 712, 640, 770, 600, 840], 4);
+  [[960, 700, 2.6, 180], [980, 770, 3.0, 165], [860, 806, -0.45, 150], [300, 770, -0.5, 160], [70, 780, -2.4, 150], [280, 580, -0.75, 120], [470, 790, -0.2, 140], [505, 735, -2.6, 90], [560, 760, -0.7, 84]].forEach(function (p) { l.save(); l.translate(p[0], p[1]); l.rotate(p[2]); leaf(l, p[3], '#4d6d35', '#8bab58'); l.restore(); });
+  function bud(X, Y, r, a, pal) { l.save(); l.translate(X, Y); l.rotate(a); for (var k = -4; k <= 4; k++) { l.save(); l.rotate(k * 0.14); petal(l, 0, r * (2 - Math.abs(k) * 0.12), r * 0.34, -k * r * 0.1, pal[0], pal[2], pal[3], true); l.restore(); } l.fillStyle = '#5c7a3c'; l.beginPath(); l.ellipse(0, 1, r * 0.72, r * 0.5, 0, 0, 7); l.fill(); for (k = -2; k <= 2; k++) { l.save(); l.rotate(k * 0.35); l.fillStyle = k % 2 ? '#6f9048' : '#557238'; l.beginPath(); l.moveTo(-r * 0.2, 0); l.quadraticCurveTo(-r * 0.22, -r * 0.6, 0, -r * 0.95); l.quadraticCurveTo(r * 0.22, -r * 0.6, r * 0.2, 0); l.fill(); l.restore(); } l.restore(); } bud(540, 640, 23, 0.12, RUST); bud(668, 712, 17, 0.3, GOLD);
+  // les fleurs nettes
+  var F = [{ b: group(bloom(150, MAUVE, 8, dpr), 3), x: 402, y: 706, ph: 2.1, a: 0.02 }, { b: group(bloom(196, WHITE, 9, dpr), 3), x: 176, y: 600, ph: 0.8, a: 0.016 }, { b: group(bloom(112, WINE, 7, dpr), 2), x: 92, y: 92, ph: 3.4, a: 0.02 }, { b: group(bloom(405, GOLD, 12, dpr), 7), x: 1262, y: 470, ph: 0, a: 0.01, big: 1 }];
+  // rosée
+  var dew = []; for (i = 0; i < 16; i++) { var da = R(0, 6.3), dr = R(150, 390); dew.push([Math.cos(da) * dr, Math.sin(da) * dr, R(2.4, 5.6), R(0, 6.3)]); }
+  var PC = ['#ffcf6a', '#f0a03a', '#fff6e4', '#f0b6d2', '#e07a52'], fall = []; for (i = 0; i < 26; i++) fall.push({ x: R(0, W), y: R(0, 900), vx: R(-6, 16), vy: R(16, 34), ph: R(0, 6.3), sp: R(0.8, 1.9), r: R(0, 6), s: R(0.8, 1.7), c: PC[i % 5] });
+  var mote = []; for (i = 0; i < 34; i++) mote.push([R(0, W), R(0, H), R(1.5, 4.5), R(0, 6.3), R(0.2, 0.6)]); var mo = P.off(20, 20); P.glow(mo[1], 10, 10, 10, '255,214,130', 0.9);
+  // papillons
+  function wing(c0, c1, c2, c3) { var c = P.off(64, 64), x = c[1]; function up() { x.beginPath(); x.moveTo(2, 34); x.bezierCurveTo(6, 10, 34, -4, 58, 4); x.bezierCurveTo(63, 16, 48, 30, 28, 36); x.quadraticCurveTo(12, 38, 2, 34); } function lo() { x.beginPath(); x.moveTo(2, 34); x.quadraticCurveTo(16, 36, 30, 36); x.bezierCurveTo(46, 40, 44, 58, 32, 61); x.bezierCurveTo(16, 62, 4, 48, 2, 34); } [lo, up].forEach(function (d) { d(); x.fillStyle = rad(x, 4, 34, 2, 58, [[0, c0], [0.35, c1], [0.78, c2], [0.92, c3], [1, c3]]); x.fill(); x.strokeStyle = c3; x.lineWidth = 1.6; x.stroke(); x.save(); d(); x.clip(); x.strokeStyle = Q.rgba(c3, 0.55); x.lineWidth = 0.9; for (var k = 0; k < 7; k++) { x.beginPath(); x.moveTo(3, 34); x.quadraticCurveTo(24, 34 - 14 + k * 6, 62, -4 + k * 11); x.stroke(); } x.restore(); }); x.fillStyle = 'rgba(255,252,240,0.9)'; [[54, 9], [50, 16], [43, 22], [38, 55], [32, 58]].forEach(function (p) { x.beginPath(); x.arc(p[0], p[1], 1.5, 0, 7); x.fill(); }); return c[0]; }
+  var WG = [wing('#1d2a66', '#3f6fd0', '#9cc8ff', '#1a1c3c'), wing('#5a2a78', '#9a6ad0', '#e2c4ff', '#2e1a44')];
+  // escales : la grande fleur, la mauve, la blanche
+  var ST = [[1120, 372], [388, 640], [150, 520], [1300, 280]], LEG = 17, REST = 8;
+  function fly(t, k) { var T = t + k * 2.2 + 3, c = T % LEG, n = Math.floor(T / LEG), A = ST[n % 4], B = ST[(n + 1) % 4], o = k * 58; if (c < REST) return [A[0] + o, A[1] + k * 26, 0]; var u = (c - REST) / (LEG - REST), e = u * u * (3 - 2 * u), m = Math.sin(u * Math.PI); return [A[0] + (B[0] - A[0]) * e + o + Math.sin(u * 17 + k * 2) * 46 * m, A[1] + (B[1] - A[1]) * e + k * 26 - m * 110 + Math.sin(u * 29 + k) * 26 * m, 1]; }
+  // le soleil du matin : de larges rais obliques qui glissent doucement
+  var beam = Q.crop(P.soft(18, function (x) { x.fillStyle = lin(x, 0, 0, 0, 780, [[0, 'rgba(255,236,176,0.95)'], [0.6, 'rgba(255,226,160,0.4)'], [1, 'rgba(255,226,160,0)']]); x.beginPath(); x.moveTo(690, -40); x.lineTo(750, -40); x.lineTo(800, 790); x.lineTo(640, 790); x.fill(); }), 590, 0, 260, 810);
   function frame(t) {
-    g.drawImage(bgc[0], 0, 0, W, H);
-    var breathe = 0.5 + 0.5 * Math.sin(t * 0.25);
-    var lg = g.createRadialGradient(1120, 190, 0, 1120, 190, 420);
-    lg.addColorStop(0, 'rgba(255,210,140,' + (0.10 + breathe * 0.08) + ')'); lg.addColorStop(1, 'rgba(255,210,140,0)');
-    g.fillStyle = lg; g.fillRect(0, 0, W, H);
-    far.forEach(function (o) { g.globalAlpha = o.a; sprite(o, t, 0.01); });
-    g.globalAlpha = 1;
-    g.drawImage(lfc[0], 0, 0, W, H);
-    near.forEach(function (o) { sprite(o, t, 0.018); });
-    // paillettes d'or
-    gold.forEach(function (p) {
-      var a = Math.max(0, Math.sin(t * p.sp + p.ph));
-      g.fillStyle = 'rgba(214,160,60,' + (0.15 + a * 0.6) + ')';
-      g.fillRect(p.x, p.y, p.s, p.s);
-      if (a > 0.92) { g.fillStyle = 'rgba(255,236,180,' + (a - 0.92) * 8 + ')'; g.fillRect(p.x - 3, p.y + p.s / 2 - 0.4, 6 + p.s, 0.8); g.fillRect(p.x + p.s / 2 - 0.4, p.y - 3, 0.8, 6 + p.s); }
-    });
-    // pétales qui tournoient en tombant
-    fall.forEach(function (p) {
-      p.ph += p.sp; p.r += p.vr;
-      p.x += p.vx + Math.sin(t * 0.4 + p.y * 0.01) * 0.35; p.y += p.vy;
-      if (p.y > H + 20) { p.y = -20; p.x = R(-100, W); }
-      if (p.x > W + 20) p.x = -20;
-      g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.scale(Math.cos(p.ph) * p.s, p.s);
-      g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(3.5, -4, 3.5, -12, 0, -16); g.bezierCurveTo(-3.5, -12, -3.5, -4, 0, 0);
-      g.fillStyle = p.c; g.globalAlpha = 0.9; g.fill(); g.globalAlpha = 1;
-      g.restore();
-    });
+    g.drawImage(bgc[0], 0, 0, W, H); P.glow(g, 420, 0, 620, '255,240,200', (0.2 + 0.12 * Math.sin(t * 0.3)).toFixed(3));
+    mote.forEach(function (m) { g.globalAlpha = 0.3 + 0.4 * Math.sin(t * m[4] * 2 + m[3]); if (g.globalAlpha > 0.02 && Math.sin(t * m[4] * 2 + m[3]) > -0.7) g.drawImage(mo[0], m[0] + Math.sin(t * m[4] + m[3]) * 24 - m[2], (m[1] - t * 6 * m[4] + 9e4) % (H + 20) - 10 - m[2], m[2] * 2, m[2] * 2); }); g.globalAlpha = 1;
+    g.drawImage(lv[0], 0, 0, W, H);
+    F.forEach(function (f) { var n = f.b.r.length; g.save(); g.translate(f.x + Math.sin(t * 0.35 + f.ph) * (f.big ? 3 : 5), f.y + Math.sin(t * 0.5 + f.ph) * 2); g.rotate(Math.sin(t * 0.33 + f.ph) * f.a);
+      // la respiration part du cœur et gagne le bord ; chaque couronne tourne un rien à contresens de sa voisine
+      f.b.r.forEach(function (r, k) { var w = Math.sin(t * 0.42 - (n - k) * 0.34 + f.ph), s = 1 + (0.018 + 0.05 * k / n) * w; g.save(); g.rotate((k % 2 ? 1 : -1) * 0.02 * Math.sin(t * 0.21 + k * 0.6 + f.ph)); g.scale(s, s); g.drawImage(r.c, -r.S / 2, -r.S / 2, r.S, r.S); g.restore(); });
+      if (f.big) { g.save(); g.globalCompositeOperation = 'soft-light'; P.glow(g, -150, -190, 420, '255,255,235', 0.6); g.restore(); dew.forEach(function (d) { var tw = Math.max(0, Math.sin(t * 0.8 + d[3])); g.fillStyle = rad(g, d[0], d[1] + d[2] * 0.3, 0, d[2], [[0, 'rgba(255,246,214,0.75)'], [0.7, 'rgba(210,120,30,0.25)'], [1, 'rgba(110,50,8,0.6)']]); g.beginPath(); g.arc(d[0], d[1], d[2], 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.arc(d[0] - d[2] * 0.35, d[1] - d[2] * 0.4, d[2] * 0.26, 0, 7); g.fill(); if (tw > 0.93) { g.globalAlpha = (tw - 0.93) * 13; g.fillRect(d[0] - 9, d[1] - 0.6, 18, 1.2); g.fillRect(d[0] - 0.6, d[1] - 9, 1.2, 18); g.globalAlpha = 1; } }); } g.restore(); });
+    g.save(); g.globalCompositeOperation = 'soft-light'; [[60, 1.1, 0.21], [330, 1.7, 0.16], [640, 0.9, 0.26], [900, 1.5, 0.19]].forEach(function (q, k) { g.globalAlpha = 0.5 + 0.4 * Math.sin(t * q[2] * 2 + k * 1.9); g.save(); g.transform(q[1], 0, 0.5 + 0.02 * Math.sin(t * 0.17 + k), 1, q[0] - 260, 0); g.drawImage(beam.im, 0, -20, 260, 850); g.restore(); }); g.restore(); g.globalAlpha = 1;
+    fall.forEach(function (p) { var x = (p.x + t * p.vx + Math.sin(t * 0.5 + p.ph) * 30 + 9000) % (W + 60) - 30, y = (p.y + t * p.vy) % 900 - 50, f = t * p.sp + p.ph; g.save(); g.translate(x, y); g.rotate(p.r + Math.sin(f * 0.5)); g.scale(Math.cos(f) * p.s, p.s); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(3, -5, 7, -15, 4.4, -23); g.quadraticCurveTo(2.4, -26.5, 0, -24.5); g.quadraticCurveTo(-2.4, -26.5, -4.4, -23); g.bezierCurveTo(-7, -15, -3, -5, 0, 0); g.fillStyle = lin(g, -6, 0, 6, 0, [[0, p.c], [0.4, Q.mix(p.c.length === 7 ? p.c : '#ffd98a', '#ffffff', 0.45)], [1, Q.mix(p.c.length === 7 ? p.c : '#e0a040', '#7a3a10', 0.28)]]); g.fill(); g.strokeStyle = 'rgba(140,70,20,0.3)'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(0, -1); g.lineTo(0, -21); g.moveTo(0, -2); g.quadraticCurveTo(2.4, -11, 2.6, -20); g.moveTo(0, -2); g.quadraticCurveTo(-2.4, -11, -2.6, -20); g.stroke(); g.restore(); });
+    [0, 1].forEach(function (k) { var p = fly(t, k), n = fly(t + 0.1, k), f = p[2] ? 0.18 + 0.82 * Math.abs(Math.sin(t * 7.5 + k)) : 0.5 + 0.42 * Math.sin(t * 1.4 + k * 2), a = p[2] ? Math.max(-1.1, Math.min(1.1, Math.atan2(n[0] - p[0], -(n[1] - p[1])) * 0.6)) : (k ? -0.7 : 0.5), s = k ? 0.86 : 1.05; if (!p[2]) { g.fillStyle = 'rgba(70,24,4,0.28)'; g.beginPath(); g.ellipse(p[0] + 7, p[1] + 12, 44 * f * s, 24, a, 0, 7); g.fill(); } g.save(); g.translate(p[0], p[1]); g.rotate(a); g.scale(s, s); [1, -1].forEach(function (d) { g.save(); g.scale(d * f, 1); g.drawImage(WG[k], 0, -34, 64, 64); g.restore(); }); g.fillStyle = '#1c1626'; g.beginPath(); g.ellipse(0, 3, 2.6, 15, 0, 0, 7); g.fill(); g.strokeStyle = '#1c1626'; g.lineWidth = 1.1; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -11); g.quadraticCurveTo(-3, -22, -10, -27); g.moveTo(0, -11); g.quadraticCurveTo(3, -22, 10, -27); g.stroke(); g.restore(); });
   }
   return { frame: frame, fps: 60 };
 }

@@ -17,7 +17,7 @@ Rectangle {
     property bool round: false
     signal clicked()
     implicitWidth: size; implicitHeight: size
-    radius: round ? height / 2 : cc.t.radiusTile * 0.7
+    radius: round || Math.abs(width - height) < 6 ? height / 2 : cc.t.radiusTile * 0.8
     color: danger && ma.containsMouse ? "#ef4444" : bg
     scale: ma.pressed ? 0.94 : 1
     Behavior on scale { NumberAnimation { duration: 90 } }

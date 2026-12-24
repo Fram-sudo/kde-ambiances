@@ -4,6 +4,7 @@
 // rien ne descend (les raccourcis clavier marchent toujours).
 // Clic gauche : petit panneau sous le bouton. Clic droit : réglages KDE. Molette : règle.
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Pipewire
@@ -17,7 +18,7 @@ PanelWindow {
     property var modelData
     screen: modelData
     anchors { top: true; left: true; right: true }
-    implicitHeight: 72   // place pour l'ombre douce sous les pastilles
+    implicitHeight: 170   // place pour la pastille du milieu quand elle grandit, et pour l'ombre
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     // « dock » : KWin la traite comme un panneau (elle reste là pendant « Afficher le bureau »)
@@ -30,6 +31,13 @@ PanelWindow {
     // jeu en plein écran (sauf si on a ouvert le centre au clavier) ou session verrouillée : tout reste rangé
     readonly property bool hidden: (Bridge.gameFullscreen && !ShellState.ccOpen) || Bridge.locked
     readonly property bool forced: ShellState.ccOpen && !Bridge.locked
+    // réglage « ce qui reste à l'écran » : jamais par-dessus une fenêtre en plein écran
+    readonly property bool mayStay: !hidden && !ShellState.fullscreenActive
+    BackgroundEffect.blurRegion: Config.glass ? blurs : null
+    Region { id: blurs
+        Region { x: left.x; y: left.y; width: bar.offL > -60 ? left.width : 0; height: left.height; radius: left.radius }
+        Region { x: clock.x; y: clock.y; width: bar.offC > -60 - clock.height + 46 ? clock.width : 0; height: clock.height; radius: clock.radius }
+        Region { x: right.x; y: right.y; width: bar.offR > -60 ? right.width : 0; height: right.height; radius: right.radius } }
 
     // une pastille descend : souris sur le bord au-dessus (après 120 ms), sur la pastille,
     // ou panneau/menu ouvert dessous. Elle remonte 0,9 s après, sans se presser.
@@ -45,13 +53,20 @@ PanelWindow {
         Timer { id: dwell; interval: 120; onTriggered: if (rv.edge) rv.open = true }   // 120 ms : rapide, sans sortir à chaque passage de souris
         Timer { id: leave; interval: 900; onTriggered: if (!rv.hold) rv.open = false }
     }
-    Rev { id: revL; edge: zL.hovered && !bar.hidden; keep: !bar.hidden && (hl.hovered || bar.forced || (panel.visible && bar.panelSide === "l")) }
-    Rev { id: revC; edge: zC.hovered && !bar.hidden; keep: !bar.hidden && (cma.containsMouse || bar.forced) }
-    Rev { id: revR; edge: zR.hovered && !bar.hidden; keep: !bar.hidden && (hr.hovered || bar.forced || trayMenu.visible || (panel.visible && bar.panelSide === "r")) }
-    function off(r) { return (r.open && !hidden) ? 0 : -66 }
-    property real offL: off(revL); Behavior on offL { NumberAnimation { duration: Motion.normal; easing.type: Easing.InOutCubic } }
+    Rev { id: revL; edge: zL.hovered && !bar.hidden; keep: !bar.hidden && (Config.keepL && bar.mayStay || hl.hovered || bar.forced || (panel.visible && bar.panelSide === "l")) }
+    Rev { id: revC; edge: zC.hovered && !bar.hidden; keep: !bar.hidden && (Config.keepC && bar.mayStay || clock.hovered || clock.wants || bar.forced || (panel.visible && bar.panelSide === "c")) }
+    Rev { id: revR; edge: zR.hovered && !bar.hidden; keep: !bar.hidden && (Config.keepR && bar.mayStay || hr.hovered || bar.forced || trayMenu.visible || (panel.visible && bar.panelSide === "r")) }
+    function off(r) { return (r.open && !hidden) ? 0 : -70 - (r === revC ? clock.height - 46 : 0) }
+    property real offL: off(revL); Behavior on offL { NumberAnimation { duration: Motion.slow * 0.75; easing.type: Easing.InOutCubic } }
     property real offC: off(revC); Behavior on offC { NumberAnimation { duration: Motion.normal; easing.type: Easing.InOutCubic } }
     property real offR: off(revR); Behavior on offR { NumberAnimation { duration: Motion.normal; easing.type: Easing.InOutCubic } }
+
+    // vérification avec KWin : si la souris n'est plus en haut, tout remonte (une sortie très rapide peut
+    // ne pas être signalée à la fenêtre)
+    readonly property bool byMouse: hl.hovered || hr.hovered || clock.hovered
+    property bool ghost: false
+    Timer { interval: 1500; repeat: true; running: bar.byMouse; onTriggered: Bridge.askCursor() }
+    Connections { target: Bridge; function onCursorAt(x, y, w, h, o) { if (bar.byMouse && (y > 150 || (o && bar.screen && bar.screen.name && o !== bar.screen.name))) { revL.open = Config.keepL && bar.mayStay; revC.open = Config.keepC && bar.mayStay; revR.open = Config.keepR && bar.mayStay } } }
 
     // bandes du bord : l'écran est partagé en trois, chaque morceau appelle la pastille en dessous
     readonly property real cutL: Math.round((left.x + left.width + clock.x) / 2)
@@ -87,11 +102,15 @@ PanelWindow {
     }
     function kcm(name) { panel.close(); ShellState.openCmd("systemsettings " + name) }
 
-    component Pill: Rectangle {
-        height: 42
-        radius: bar.pr
-        color: Theme.solid
-        border.width: 0
+    component Pill: Glass { height: 46; radius: Theme.rp }
+    function closePanels() { panel.close(); trayMenu.visible = false }
+    property real volAcc: 0
+    function stepVolume(dy) {
+        volAcc += dy; if (Math.abs(volAcc) < 120 && Math.abs(dy) >= 120) volAcc = dy
+        if (Math.abs(volAcc) < 120) return
+        const up = volAcc > 0; volAcc = 0
+        const c = Math.round(Audio.volume * 100)
+        Audio.setVolume(Math.max(0, Math.min(100, up ? (Math.floor(c / 5) + 1) * 5 : (Math.ceil(c / 5) - 1) * 5)) / 100)
     }
 
     SoftShadow { target: left; visible: bar.offL > -60 }
@@ -101,39 +120,48 @@ PanelWindow {
     // ------------------------------------------------ gauche : lanceur, bureaux virtuels
     Pill {
         id: left
-        x: 12
-        y: 10 + bar.offL
+        x: 14
+        y: 12 + bar.offL
         HoverHandler { id: hl }
-        width: lrow.width + 12
+        width: lrow.width + 16
         // molette n'importe où sur la pastille (boutons compris) : bureau précédent / suivant
         WheelHandler { onWheel: (w) => bar.wheelDesk(w.angleDelta.y) }
         Row {
             id: lrow
             x: 6; anchors.verticalCenter: parent.verticalCenter
-            spacing: 4
+            spacing: 5
             BarButton {
-                icon: "apps"; tipper: tipper
+                icon: ""; tipper: tipper; implicitWidth: 35; implicitHeight: 35
+                Emblem { id: emb; anchors.centerIn: parent; size: 25; rotation: parent.hov ? 30 : 0; scale: parent.hov ? 1.12 : 1
+                    Behavior on rotation { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutBack } }
+                    Behavior on scale { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutBack } } }
                 tip: Config.tr("Lanceur (Meta) · clic droit : configuration du système", "Launcher (Meta) · right-click: system settings")
                 onClicked: { panel.close(); Bridge.launcherRequested() }
                 onRightClicked: ShellState.openCmd("systemsettings")
                 onWheel: (dy) => bar.wheelDesk(dy)
             }
-            Rectangle { width: 1; height: 18; color: bar.t.bd; anchors.verticalCenter: parent.verticalCenter }
             Repeater {
                 model: Bridge.desktops
                 delegate: Rectangle {
                     required property var modelData
                     required property int index
                     readonly property bool cur: Bridge.currentDesktop === modelData.id
-                    width: 30; height: 28; radius: 14
+                    width: cur ? 38 : 17; height: 35; color: "transparent"
                     anchors.verticalCenter: parent.verticalCenter
-                    color: cur ? Theme.acc : (dma.containsMouse ? bar.t.track : "transparent")
-                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    Behavior on width { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutBack } }
+                    Rectangle {   // un point, ou une gélule numérotée pour le bureau affiché
+                        anchors.centerIn: parent; width: parent.cur ? 34 : 10; height: parent.cur ? 22 : 10; radius: height / 2
+                        color: parent.cur ? Theme.acc : dma.containsMouse ? bar.t.mu : bar.t.line
+                        Behavior on width { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutBack } }
+                        Behavior on height { NumberAnimation { duration: Motion.fast } }
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    }
                     Text {
+                        visible: parent.cur
                         anchors.centerIn: parent
                         text: index + 1
                         font.family: bar.t.fontBody; font.pixelSize: 13; font.weight: Font.ExtraBold
-                        color: parent.cur ? bar.t.af : bar.t.mu
+                        color: bar.t.af
                     }
                     MouseArea {
                         id: dma
@@ -154,120 +182,45 @@ PanelWindow {
             }
             BarButton {   // nouveau bureau (et on y va)
                 id: bAdd
-                icon: "plus"; tipper: tipper; implicitWidth: 28
+                icon: "plus"; tipper: tipper; implicitWidth: hl.hovered ? 28 : 0; opacity: hl.hovered ? 1 : 0; visible: implicitWidth > 1
+                Behavior on implicitWidth { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
                 tip: Config.tr("Nouveau bureau · molette : changer de bureau (Meta+Ctrl+← →)", "New desktop · wheel: switch desktop (Meta+Ctrl+← →)")
                 onClicked: { panel.close(); Bridge.addDesktop() }
                 onRightClicked: bar.kcm("kcm_kwin_virtualdesktops")
                 onWheel: (dy) => bar.wheelDesk(dy)
             }
+            Rectangle { width: 1; height: 18; color: bar.t.track; anchors.verticalCenter: parent.verticalCenter }
+            Text {   // l'appli devant
+                readonly property var w: ShellState.activeWin
+                readonly property var e: w ? DesktopEntries.byId(w.appId) || DesktopEntries.heuristicLookup(w.appId || w.cls || "") : null
+                text: e ? e.name : w ? (w.cls || w.title || "") : Config.tr("Bureau", "Desktop")
+                width: Math.min(implicitWidth, 190); elide: Text.ElideRight; leftPadding: 7; rightPadding: 6
+                anchors.verticalCenter: parent.verticalCenter; color: bar.t.mu; font.family: bar.t.fontBody; font.pixelSize: 14; font.weight: Font.DemiBold
+            }
         }
     }
 
     // ------------------------------------------------ milieu : l'heure, ouvre le centre de contrôle
-    Pill {
-        id: clock
-        x: Math.round((bar.width - width) / 2)
-        y: 10 + bar.offC
-        width: crow.width + 36
-        color: ShellState.ccOpen ? Theme.acc : (cma.containsMouse ? Qt.tint(Theme.solid, bar.t.tl) : Theme.solid)
-        border.width: 0
-        Behavior on color { ColorAnimation { duration: Motion.fast } }
-        property date now: new Date()
-        Timer { interval: 1000; running: true; repeat: true; onTriggered: clock.now = new Date() }
-        Row {
-            id: crow
-            anchors.centerIn: parent
-            spacing: 10
-            readonly property color fg: ShellState.ccOpen ? bar.t.af : bar.t.tx
-            Text {
-                text: Qt.formatTime(clock.now, Config.use12h ? "h:mm AP" : "HH:mm")
-                font.family: bar.t.fontBody; font.pixelSize: 14; font.weight: Font.ExtraBold
-                color: crow.fg
-            }
-            Text {
-                text: clock.now.toLocaleDateString(Qt.locale(Config.fr ? "fr_FR" : "en_GB"), "ddd d MMM")
-                font.family: bar.t.fontBody; font.pixelSize: 14
-                color: crow.fg
-            }
-            Rectangle {
-                visible: ShellState.mode !== "normal"
-                anchors.verticalCenter: parent.verticalCenter
-                width: ml.implicitWidth + 18; height: 20; radius: 10
-                color: "transparent"; border.width: 1; border.color: crow.fg
-                Text {
-                    id: ml; anchors.centerIn: parent
-                    text: ({ jeu: Config.tr("Jeu", "Game"), video: Config.tr("Vidéo", "Video"), travail: Config.tr("Travail", "Work"), custom: "Custom" })[ShellState.mode] || ShellState.mode
-                    font.family: bar.t.fontBody; font.pixelSize: 11; font.weight: Font.ExtraBold; color: crow.fg
-                }
-            }
-        }
-        MouseArea {
-            id: cma
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onEntered: tipper.show(clock, Config.tr("Centre de contrôle (Meta+C) · clic droit : agenda", "Control centre (Meta+C) · right-click: agenda"))
-            onExited: tipper.hide(clock)
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onClicked: (m) => { tipper.hide(clock); panel.close(); ShellState.toggleCC(m.button === Qt.RightButton ? "agenda" : undefined) }
-        }
-    }
+    Isle { id: clock; bar: bar; main: bar.modelData === Quickshell.screens[0]; x: Math.round((bar.width - width) / 2); y: 12 + bar.offC }
 
     // ------------------------------------------------ droite : musique, réseau, son, langue, recherche, notifications, applis de fond
     readonly property var player: Media.playing ? Media.player : null
     PwObjectTracker { objects: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : [] }
-    AudioLevels { id: audio; enabled: !!bar.player }
 
     Pill {
         id: right
-        x: bar.width - width - 12
-        y: 10 + bar.offR
+        x: bar.width - width - 14
+        y: 12 + bar.offR
         HoverHandler { id: hr }
-        width: rrow.width + 16
+        width: rrow.width + 14
         Row {
             id: rrow
-            x: 12; anchors.verticalCenter: parent.verticalCenter
+            x: 7; anchors.verticalCenter: parent.verticalCenter
             spacing: 2
-            Item {   // trois petites barres qui suivent la musique : clic = commandes du lecteur
-                id: eq
-                visible: !!bar.player
-                width: visible ? 26 : 0; height: 30
-                anchors.verticalCenter: parent.verticalCenter
-                Rectangle { anchors.fill: parent; radius: 15; color: ema.containsMouse ? bar.t.track : "transparent" }
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 2
-                    height: 14
-                    Repeater {
-                        model: 3
-                        delegate: Rectangle {
-                            required property int index
-                            property real fake: 0.4
-                            width: 3; radius: 1.5; color: Theme.acc
-                            anchors.bottom: parent.bottom
-                            Glide { id: eqv; target: audio.live && audio.levels.length ? Math.min(1, audio.levels[[2, 10, 22][index]] * 1.3) : parent.fake; up: audio.live ? 28 : 7; down: audio.live ? 9 : 5 }
-                            height: 3 + 11 * eqv.value
-                            Timer { interval: [790, 530, 310][index]; repeat: true; running: !!bar.player && !audio.live; onTriggered: parent.fake = 0.15 + Math.random() * 0.85 }
-                        }
-                    }
-                }
-                MouseArea {
-                    id: ema
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    cursorShape: Qt.PointingHandCursor
-                    onEntered: tipper.show(eq, (bar.player ? (bar.player.trackTitle || bar.player.identity) : "") + Config.tr(" · clic droit : ouvrir le lecteur", " · right-click: open player"))
-                    onExited: tipper.hide(eq)
-                    onClicked: (m) => {
-                        tipper.hide(eq)
-                        if (m.button === Qt.RightButton) { panel.close(); if (bar.player && bar.player.canRaise) bar.player.raise() }
-                        else bar.openPanel(eq, "media", "r")
-                    }
-                    onWheel: (w) => { const p = bar.player; if (p && p.volumeSupported) p.volume = Math.max(0, Math.min(1, Math.round(p.volume * 20 + (w.angleDelta.y > 0 ? 1 : -1)) / 20)) }
-                }
-            }
-            Item { width: bar.player ? 4 : 0; height: 1 }
+            BarButton { id: bMed; visible: !!Media.player; icon: "music"; tipper: tipper
+                tip: (Media.player ? (Media.player.trackTitle || Media.player.identity) : "") + Config.tr(" · clic droit : ouvrir le lecteur", " · right-click: open player")
+                onClicked: bar.openPanel(bMed, "media", "r")
+                onRightClicked: { panel.close(); if (Media.player && Media.player.canRaise) Media.player.raise() } }
             BarButton { id: bWifi; icon: "wifi"; tipper: tipper; tip: Config.tr("Réseau · clic droit : réglages", "Network · right-click: settings")
                 onClicked: bar.openPanel(bWifi, "wifi", "r")
                 onRightClicked: bar.kcm("kcm_networkmanagement") }
@@ -278,14 +231,11 @@ PanelWindow {
                 tip: Config.tr("Son ", "Sound ") + Math.round(Audio.volume * 100) + Config.tr(" % · molette : volume · clic droit : réglages", " % · wheel: volume · right-click: settings")
                 onClicked: bar.openPanel(bVol, "sound", "r")
                 onRightClicked: bar.kcm("kcm_pulseaudio")
-                property real acc: 0
-                onWheel: (dy) => {
-                    acc += dy; if (Math.abs(acc) < 120 && Math.abs(dy) >= 120) acc = dy
-                    if (Math.abs(acc) < 120) return
-                    const up = acc > 0; acc = 0
-                    const c = Math.round(Audio.volume * 100)
-                    Audio.setVolume(Math.max(0, Math.min(100, up ? (Math.floor(c / 5) + 1) * 5 : (Math.ceil(c / 5) - 1) * 5)) / 100)
-                }
+                onWheel: (dy) => bar.stepVolume(dy)
+                Shape {   // anneau du volume autour du bouton
+                    anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
+                    ShapePath { strokeColor: bar.t.track; strokeWidth: 2.4; fillColor: "transparent"; PathAngleArc { centerX: bVol.width / 2; centerY: bVol.height / 2; radiusX: 14.6; radiusY: 14.6; startAngle: 0; sweepAngle: 360 } }
+                    ShapePath { strokeColor: Audio.muted ? "transparent" : Theme.acc; strokeWidth: 2.4; fillColor: "transparent"; capStyle: ShapePath.RoundCap; PathAngleArc { centerX: bVol.width / 2; centerY: bVol.height / 2; radiusX: 14.6; radiusY: 14.6; startAngle: -90; sweepAngle: Math.max(0.5, 360 * Math.min(1, Audio.volume)) } } }
             }
             BarButton { icon: "monitor"; tipper: tipper; tip: Config.tr("Coup d'œil au bureau (Meta+D) · re-cliquer pour revenir · clic droit : écrans", "Peek at desktop (Meta+D) · click again to restore · right-click: displays")
                 onClicked: { panel.close(); ShellState.ccOpen = false; ShellState.toggleDesktop() }
@@ -305,7 +255,7 @@ PanelWindow {
                 }
             }
             // applis qui tournent en fond (Discord, Steam...) : dans la pastille, comme le reste
-            Rectangle { visible: trayRep.count > 0; width: 1; height: 18; color: bar.t.bd; anchors.verticalCenter: parent.verticalCenter }
+            Rectangle { visible: trayRep.count > 0; width: 1; height: 18; color: bar.t.track; anchors.verticalCenter: parent.verticalCenter }
             Item { visible: trayRep.count > 0; width: 4; height: 1 }
             Repeater {
                 id: trayRep

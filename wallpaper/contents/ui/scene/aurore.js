@@ -1,141 +1,64 @@
-// Aurore : nuit polaire, réaliste et sobre. Ciel très étoilé avec une voie lactée discrète,
-// aurore en rideaux striés (verte en bas, rosée en haut), montagnes rocheuses enneigées éclairées
-// par l'aurore, forêt d'épicéas, lac en partie gelé qui reflète le ciel.
-// Animé, léger : les rideaux ondulent lentement (recalculés 12 fois par seconde), les étoiles
-// scintillent, le reflet suit l'aurore.
+// Aurore : le ciel est le sujet. Un grand ruban d'aurore part de l'horizon, serpente et passe
+// au-dessus de nous, plié comme un rideau, vert à la base, turquoise puis violet en hauteur. En
+// dessous, un lac gelé si lisse qu'il renvoie tout. Une tente éclairée et quelqu'un qui lève la tête.
 function AuroreScene(cv, mk) {
-  var P = Prelude(cv, mk, 113), W = P.W, H = P.H, g = P.g, R = P.R, rnd = P.rnd, lin = P.lin, rad = P.rad, dpr = P.dpr;
-  var HZ = 520, SHORE = 600;
-
-  // ---------------------------------------------------------------- ciel
-  var sky = P.off(W, H), s = sky[1];
-  s.fillStyle = lin(s, 0, 0, 0, HZ, [[0, '#02040c'], [0.5, '#061127'], [0.85, '#0c2338'], [1, '#14324a']]); s.fillRect(0, 0, W, HZ + 100);
-  s.drawImage(P.soft(18, function (x) {   // voie lactée : nuage de poussière d'étoiles
-    for (var i = 0; i < 260; i++) { var u = rnd(), px = u * W, py = 60 + u * 200 + R(-70, 70) * (0.4 + rnd()); P.glow(x, px, py, R(20, 60), rnd() < 0.5 ? '150,165,220' : '190,175,210', R(0.04, 0.12)); }
-  }), 0, 0, W, H);
-  for (var i = 0; i < 1400; i++) { var u = rnd(), px = u * W, py = 60 + u * 200 + R(-60, 60) * rnd(); s.fillStyle = 'rgba(230,235,255,' + R(0.15, 0.5).toFixed(2) + ')'; s.fillRect(px, py, 0.8, 0.8); }
-  var stars = [];
-  for (i = 0; i < 320; i++) { var big = rnd() < 0.08; stars.push({ x: R(0, W), y: Math.pow(rnd(), 1.3) * (HZ - 20), s: big ? R(1.4, 2.2) : R(0.5, 1.2), ph: R(0, 6.3), sp: R(0.6, 2), c: rnd() < 0.15 ? '255,225,200' : rnd() < 0.2 ? '200,220,255' : '245,248,255' }); }
-
-  // ---------------------------------------------------------------- aurore (calque recalculé)
-  var AW = W, AH = 420, auA = P.off(AW, AH, dpr), auB = P.off(AW, AH, dpr), ax = auA[1];
-  function noise(x, t, k) { return Math.sin(x * 0.011 * k + t * 0.21) * 0.5 + Math.sin(x * 0.027 * k - t * 0.17 + 1.3) * 0.3 + Math.sin(x * 0.063 * k + t * 0.33 + 2.1) * 0.2; }
-  // dessine les colonnes [x0, x1) de l'aurore à l'instant t dans un calque (par morceaux : le calcul
-  // est réparti sur plusieurs images pour ne jamais créer d'à-coup)
-  function drawAurora(lay, t, x0, x1) {
-    x0 = x0 || 0; x1 = x1 === undefined ? AW : x1;
-    ax = lay[1];
-    ax.clearRect(x0, 0, x1 - x0, AH);
-    ax.globalCompositeOperation = 'lighter';
-    [[0, 1, 120], [1, 0.6, 60]].forEach(function (band) {
-      for (var xx = x0; xx < x1; xx += 2) {
-        var base = 250 + noise(xx + band[2] * 7, t + band[0] * 3, 1) * 70 + band[0] * 40;
-        var hgt = 120 + (noise(xx * 1.7, t * 1.3 + band[0], 1.6) * 0.5 + 0.5) * 170;
-        var bright = Math.max(0, noise(xx * 2.3, t * 0.8 + band[0] * 2, 2.4) * 0.6 + 0.5);
-        var ray = 0.72 + 0.28 * Math.sin(xx * 0.21 + noise(xx, t, 3) * 4);     // stries verticales, douces
-        var side = Math.min(1, Math.abs(xx - 720) / 560), a = Math.min(0.62, bright * ray * 0.42 * band[1] * (0.28 + 0.92 * side * side));   // calme au centre, derrière l'heure
-        if (a < 0.01) continue;
-        var gr = ax.createLinearGradient(0, base, 0, base - hgt);
-        gr.addColorStop(0, 'rgba(90,255,170,0)'); gr.addColorStop(0.04, 'rgba(110,255,180,' + a.toFixed(3) + ')');
-        gr.addColorStop(0.45, 'rgba(70,220,170,' + (a * 0.55).toFixed(3) + ')'); gr.addColorStop(0.8, 'rgba(200,110,220,' + (a * 0.3).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(200,110,220,0)');
-        ax.fillStyle = gr; ax.fillRect(xx, base - hgt, 2.4, hgt + 6);
-      }
-    });
-    ax.globalCompositeOperation = 'source-over';
-  }
-
-  // ---------------------------------------------------------------- montagnes
-  var mt = P.off(W, H), m = mt[1];
-  function range(base, peaks, body, snowCol, rimK) {
-    var top = [];
-    for (var px = -10; px <= W + 10; px += 6) { var y = base; peaks.forEach(function (pk) { var d = Math.abs(px - pk[0]) / pk[1]; y -= pk[2] * Math.max(0, 1 - Math.pow(d, 1.25)); }); top.push([px, y + Math.sin(px * 0.09) * 3 + R(-2.5, 2.5)]); }
-    m.save(); m.beginPath(); m.moveTo(-10, HZ + 20); top.forEach(function (p) { m.lineTo(p[0], p[1]); }); m.lineTo(W + 10, HZ + 20); m.closePath();
-    m.fillStyle = body; m.fill(); m.clip();
-    // ombre douce sur le flanc droit de chaque sommet (lumière venant de la gauche)
-    peaks.forEach(function (pk) {
-      var gx = m.createLinearGradient(pk[0] - 30, 0, pk[0] + pk[1] * 0.9, 0);
-      gx.addColorStop(0, 'rgba(5,10,22,0)'); gx.addColorStop(0.3, 'rgba(5,10,22,0.38)'); gx.addColorStop(1, 'rgba(5,10,22,0)');
-      m.fillStyle = gx; m.beginPath(); m.moveTo(pk[0] - 30, base - pk[2] - 10); m.lineTo(pk[0] + pk[1], base + 20); m.lineTo(pk[0] - 60, base + 20); m.closePath(); m.fill();
-    });
-    // neige : bande qui suit la crête, bord inférieur irrégulier, adoucie par un léger flou
-    var sn = P.off(W, H), sx = sn[1];
-    sx.fillStyle = snowCol; sx.beginPath();
-    top.forEach(function (p, i) { if (i) sx.lineTo(p[0], p[1] - 2); else sx.moveTo(p[0], p[1] - 2); });
-    for (var j = top.length - 1; j >= 0; j--) { var p2 = top[j], hgt2 = base - p2[1], dep = Math.max(0, hgt2 - 70) * (0.42 + 0.18 * Math.sin(p2[0] * 0.021)) + Math.sin(p2[0] * 0.11) * 6 * Math.min(1, hgt2 / 120); sx.lineTo(p2[0], p2[1] + dep); }
-    sx.closePath(); sx.fill();
-    // couloirs : quelques traînées sombres qui descendent dans la neige
-    for (var k = 0; k < 40; k++) { var tp = top[Math.floor(R(0, top.length))]; if (base - tp[1] < 120) continue; var len = R(16, 50);
-      sx.globalCompositeOperation = 'destination-out'; sx.strokeStyle = 'rgba(0,0,0,' + R(0.15, 0.35).toFixed(2) + ')'; sx.lineWidth = R(2, 5);
-      sx.beginPath(); sx.moveTo(tp[0], tp[1] + R(8, 20)); sx.quadraticCurveTo(tp[0] + R(-6, 6), tp[1] + len * 0.6, tp[0] + R(-10, 10), tp[1] + len); sx.stroke(); }
-    sx.globalCompositeOperation = 'source-over';
-    P.blurCanvas(sn[0], 2.2 * dpr);
-    m.drawImage(sn[0], 0, 0, W, H);
-    m.fillStyle = lin(m, 0, base - 260, 0, base, [[0, 'rgba(110,255,190,' + rimK + ')'], [1, 'rgba(110,255,190,0)']]); m.fillRect(0, 0, W, base);
-    m.restore();
-  }
-  range(HZ + 10, [[260, 260, 230], [700, 320, 300], [1150, 280, 250], [1430, 200, 150]], '#1d2c46', 'rgba(205,220,240,0.8)', 0.1);
-  range(HZ + 14, [[90, 180, 120], [480, 220, 150], [930, 200, 130], [1320, 230, 170]], '#121d33', 'rgba(185,200,225,0.6)', 0.06);
-
-  // ---------------------------------------------------------------- sapins lointains, rive, glace (pas de grands sapins au premier plan)
-  var fg = P.off(W, H), f = fg[1];
-  function spruce(x, cx, cy, h, col, snow) {
-    x.fillStyle = col;
-    var n = Math.max(4, Math.round(h / 9));
-    for (var k = 0; k < n; k++) {
-      var u = k / n, w = h * 0.3 * (1 - u) + 2, y = cy - u * h;
-      x.beginPath(); x.moveTo(cx - w, y + 2); x.quadraticCurveTo(cx - w * 0.3, y - h / n * 0.4, cx, y - h / n * 1.6); x.quadraticCurveTo(cx + w * 0.3, y - h / n * 0.4, cx + w, y + 2); x.closePath(); x.fill();
-      if (snow && k % 2 === 0) { x.fillStyle = snow; x.beginPath(); x.ellipse(cx - w * 0.35, y - 1, w * 0.4, 1.6, -0.15, 0, 7); x.fill(); x.fillStyle = col; }
-    }
-    x.fillRect(cx - 1.5, cy - 2, 3, 8);
-  }
-  for (i = 0; i < 160; i++) spruce(f, R(-10, W + 10), HZ + 22 + R(0, 8), R(18, 46), '#0d1a2c', null);   // rangée lointaine au bord du lac
-  f.fillStyle = '#0c1828'; f.fillRect(0, HZ + 20, W, 12);
-  var ice = P.off(W, H), ic = ice[1];
-  ic.save(); ic.beginPath(); ic.rect(0, HZ + 32, W, SHORE - HZ); ic.clip();
-  [[180, 590, 260, 22], [600, 600, 200, 14], [1100, 588, 300, 26], [1350, 576, 160, 12]].forEach(function (p) {
-    ic.fillStyle = rad(ic, p[0], p[1], 4, p[2], [[0, 'rgba(200,220,240,0.32)'], [1, 'rgba(200,220,240,0)']]); ic.beginPath(); ic.ellipse(p[0], p[1], p[2], p[3], 0, 0, 7); ic.fill();
-    ic.strokeStyle = 'rgba(230,240,255,0.18)'; ic.lineWidth = 0.8;
-    for (var k = 0; k < 6; k++) { var a = R(0, 6.3); ic.beginPath(); ic.moveTo(p[0], p[1]); ic.lineTo(p[0] + Math.cos(a) * p[2] * 0.7, p[1] + Math.sin(a) * p[3] * 0.7); ic.stroke(); }
-  });
-  ic.restore();
-  f.fillStyle = lin(f, 0, SHORE, 0, H, [[0, '#9fb0cf'], [0.4, '#7487ad'], [1, '#3a4766']]);
-  f.beginPath(); f.moveTo(0, H); f.lineTo(0, SHORE + 30); f.bezierCurveTo(300, SHORE - 10, 520, SHORE + 50, 820, SHORE + 40); f.bezierCurveTo(1060, SHORE + 30, 1250, SHORE - 6, W, SHORE + 10); f.lineTo(W, H); f.fill();
-  f.fillStyle = lin(f, 0, SHORE, 0, SHORE + 80, [[0, 'rgba(140,255,200,0.12)'], [1, 'rgba(140,255,200,0)']]); f.fillRect(0, SHORE - 10, W, 90);
-  for (i = 0; i < 400; i++) { f.fillStyle = 'rgba(255,255,255,' + R(0.05, 0.25).toFixed(2) + ')'; f.fillRect(R(0, W), R(SHORE + 20, H), 1, 1); }
-
-  // brume de nuit légère sur les sommets du centre
-  var mist = P.soft(34, function (x) {
-    for (var i = 0; i < 18; i++) { var fx = 720 + R(-380, 380), fy = R(250, 440), k = 1 - Math.abs(fx - 720) / 520;
-      x.fillStyle = rad(x, fx, fy, 0, 260, [[0, 'rgba(34,52,78,' + (0.5 * k + 0.1).toFixed(3) + ')'], [1, 'rgba(34,52,78,0)']]);
-      x.beginPath(); x.ellipse(fx, fy, R(200, 320), R(50, 90), 0, 0, 7); x.fill(); }
-  });
-  var lastA = -1, nextPart = 0;
+  var P = Prelude(cv, mk, 127), Q = Paint(P), W = P.W, H = P.H, g = P.g, R = P.R, rnd = P.rnd, lin = P.lin, rad = P.rad, i, HZ = 634;
+  var skyc = P.off(W, HZ), s = skyc[1]; s.fillStyle = lin(s, 0, 0, 0, HZ, [[0, '#02040f'], [0.5, '#050d24'], [0.85, '#0a2338'], [1, '#12404c']]); s.fillRect(0, 0, W, HZ);
+  for (i = 0; i < 2600; i++) { var z = R(0.4, 1.3); s.fillStyle = 'rgba(' + (rnd() < 0.2 ? '255,224,200' : '220,232,255') + ',' + R(0.12, 0.8).toFixed(2) + ')'; s.fillRect(R(0, W), Math.pow(rnd(), 1.15) * (HZ - 20), z, z); }
+  var stars = []; for (i = 0; i < 60; i++) stars.push([R(0, W), R(0, 460), R(0.8, 1.7), R(0, 6), R(0.6, 2)]);
+  // horizon : collines très basses, ligne de forêt
+  var land = P.off(W, 90), l = land[1]; l.translate(0, 90 - HZ); l.drawImage(P.soft(1.5, function (x) { var n = Q.noise(); x.fillStyle = '#0a2230'; x.beginPath(); x.moveTo(0, HZ); for (var px = 0; px <= W; px += 5) x.lineTo(px, HZ - 18 - 26 * Math.max(0, n(px * 0.0045, 3) + 0.35) - 10 * Math.pow(Math.abs(px - 720) / 720, 2)); x.lineTo(W, HZ); x.fill(); }), 0, 0, W, H);
+  var tn = Q.noise(); l.fillStyle = '#04101a'; for (i = 0; i < 620; i++) { var tx = R(-5, W + 5), th = (5 + 15 * Math.max(0, tn(tx * 0.007, 3) + 0.5) + 8 * Math.pow(Math.abs(tx - 720) / 720, 3)) * R(0.6, 1.25); l.beginPath(); l.moveTo(tx, HZ - th); l.lineTo(tx + th * 0.19, HZ + 1); l.lineTo(tx - th * 0.19, HZ + 1); l.fill(); }
+  // la glace : dalle sombre, nuages blancs pris dedans, fractures
+  var RH = H - HZ, ice = P.off(W, RH), I = ice[1]; I.fillStyle = lin(I, 0, 0, 0, RH, [[0, '#0f3a48'], [0.3, '#07202f'], [1, '#030c18']]); I.fillRect(0, 0, W, RH);
+  var tex = P.off(W, RH), T = tex[1]; function gp(X, Z) { return [720 + X * 700 / Z, 176 * 1.02 / Z * 1.0]; }   // plan de la glace : Z = 1 tout près, 12 au loin
+  T.drawImage(P.soft(9, function (x) { for (var i = 0; i < 60; i++) { var Z = 1 / R(0.12, 1), p = gp(R(-1.3, 1.3) * Z * 0.8, Z); x.fillStyle = 'rgba(190,235,240,' + R(0.04, 0.13).toFixed(2) + ')'; x.beginPath(); x.ellipse(p[0], p[1], R(60, 190) / Z + 14, R(8, 24) / Z + 1, 0, 0, 7); x.fill(); } }), 0, 0, W, H);
+  T.lineCap = 'round'; function crack(X, Z, a, n, w) { var p = gp(X, Z); for (var i = 0; i < n; i++) { a += R(-0.45, 0.45); X += Math.cos(a) * 0.11; Z = Math.max(0.9, Z + Math.sin(a) * 0.16); var q = gp(X, Z); T.strokeStyle = 'rgba(214,250,250,' + Math.min(0.75, 0.6 / Math.sqrt(Z)).toFixed(2) + ')'; T.lineWidth = w * 1.9 / Z + 0.25; T.beginPath(); T.moveTo(p[0], p[1]); T.lineTo(q[0], q[1]); T.stroke(); if (w > 0.5 && Z < 3) { T.strokeStyle = 'rgba(150,225,235,0.12)'; T.lineWidth = w * 11 / Z; T.beginPath(); T.moveTo(p[0], p[1] + 4 / Z); T.lineTo(q[0], q[1] + 4 / Z); T.stroke(); } if (w > 0.35 && rnd() < 0.24) crack(X, Z, a + (rnd() < 0.5 ? -1 : 1) * R(0.6, 1.3), n * 0.5 | 0, w * 0.55); p = q; } }
+  for (i = 0; i < 15; i++) crack(R(-1.6, 1.6), R(1, 4.5), R(0, 6.3), 24, R(0.6, 1.1)); for (i = 0; i < 260; i++) { var bz = 1 / R(0.25, 1), bp = gp(R(-1.1, 1.1) * bz * 0.9, bz); T.fillStyle = 'rgba(225,250,250,' + R(0.1, 0.45).toFixed(2) + ')'; T.beginPath(); T.ellipse(bp[0], bp[1], R(0.6, 3) / bz, R(0.3, 1.1) / bz, 0, 0, 7); T.fill(); }
+  // la tente et la silhouette, avec leur reflet
+  var camp = P.off(330, 130), K = camp[1]; (function (x) { P.glow(x, 96, 82, 82, '255,170,80', 0.5); x.lineJoin = 'round'; x.lineCap = 'round';
+    // haubans et piquets
+    x.strokeStyle = 'rgba(255,214,160,0.45)'; x.lineWidth = 0.9; x.beginPath(); x.moveTo(56, 58); x.lineTo(18, 101); x.moveTo(140, 58); x.lineTo(180, 101); x.stroke(); x.strokeStyle = '#d9b48a'; x.lineWidth = 1.8; x.beginPath(); x.moveTo(17, 97); x.lineTo(20, 103); x.moveTo(181, 97); x.lineTo(178, 103); x.stroke();
+    // toile : dôme éclairé de l'intérieur, plus clair autour de la lanterne
+    function dome() { x.beginPath(); x.moveTo(34, 102); x.bezierCurveTo(40, 62, 62, 30, 97, 28); x.bezierCurveTo(134, 30, 156, 62, 163, 102); x.quadraticCurveTo(98, 106, 34, 102); x.closePath(); } dome(); x.fillStyle = rad(x, 86, 84, 4, 84, [[0, '#ffeaa8'], [0.35, '#ffbf62'], [0.7, '#ee8a3c'], [1, '#a94a26']]); x.fill(); x.save(); dome(); x.clip(); x.fillStyle = 'rgba(120,40,24,0.3)'; x.beginPath(); x.moveTo(97, 28); x.bezierCurveTo(116, 50, 124, 76, 124, 106); x.lineTo(170, 106); x.lineTo(170, 20); x.fill(); x.fillStyle = 'rgba(96,30,22,0.55)'; x.beginPath(); x.moveTo(97, 26); x.quadraticCurveTo(70, 36, 58, 58); x.quadraticCurveTo(80, 44, 97, 44); x.quadraticCurveTo(116, 44, 138, 58); x.quadraticCurveTo(126, 36, 97, 26); x.fill(); x.strokeStyle = 'rgba(255,220,160,0.4)'; x.lineWidth = 1; x.beginPath(); x.moveTo(58, 58); x.quadraticCurveTo(80, 44, 97, 44); x.quadraticCurveTo(116, 44, 138, 58); x.stroke(); x.fillStyle = 'rgba(80,24,18,0.5)'; x.fillRect(30, 97, 140, 9);
+    // ombre d'un sac posé à l'intérieur
+    x.fillStyle = 'rgba(130,56,24,0.45)'; x.beginPath(); x.moveTo(128, 98); x.quadraticCurveTo(126, 76, 138, 75); x.quadraticCurveTo(151, 78, 149, 98); x.fill(); x.restore();
+    // arceaux
+    x.strokeStyle = 'rgba(96,32,20,0.85)'; x.lineWidth = 1.7; dome(); x.stroke(); x.beginPath(); x.moveTo(97, 28); x.bezierCurveTo(116, 50, 124, 76, 124, 103); x.moveTo(97, 28); x.bezierCurveTo(76, 50, 60, 76, 55, 103); x.stroke(); x.strokeStyle = 'rgba(255,240,200,0.5)'; x.lineWidth = 0.8; x.beginPath(); x.moveTo(96, 29); x.bezierCurveTo(75, 51, 59, 76, 54, 102); x.stroke();
+    // porte : un pan ouvert et roulé, la lanterne accrochée dedans, un tapis qui dépasse
+    x.fillStyle = lin(x, 0, 54, 0, 103, [[0, '#ffd98a'], [1, '#fff6d6']]); x.beginPath(); x.moveTo(72, 103); x.bezierCurveTo(72, 74, 80, 56, 91, 52); x.bezierCurveTo(103, 58, 108, 78, 108, 103); x.closePath(); x.fill(); x.fillStyle = 'rgba(190,96,40,0.55)'; x.fillRect(74, 96, 33, 7); x.fillStyle = '#c9584f'; x.fillRect(77, 92, 27, 5); x.fillStyle = '#f3e2cf'; x.beginPath(); x.roundRect(96, 88, 9, 6, 2.5); x.fill(); x.strokeStyle = '#7a3420'; x.lineWidth = 1; x.beginPath(); x.moveTo(91, 52); x.lineTo(91, 62); x.stroke(); P.glow(x, 91, 67, 17, '255,250,220', 1); x.fillStyle = '#7a3420'; x.fillRect(88, 61.5, 6, 1.8); x.fillRect(88, 71, 6, 1.8); x.fillStyle = '#fffdf0'; x.fillRect(88.8, 63.3, 4.4, 7.8); x.fillStyle = '#d9743a'; x.beginPath(); x.moveTo(91, 52); x.bezierCurveTo(80, 56, 72, 74, 72, 103); x.lineTo(66, 103); x.bezierCurveTo(66, 74, 76, 56, 91, 50); x.fill(); x.strokeStyle = 'rgba(96,32,20,0.7)'; x.lineWidth = 1; x.beginPath(); x.moveTo(91, 52); x.bezierCurveTo(103, 58, 108, 78, 108, 103); x.stroke(); x.fillStyle = '#5a2418'; x.beginPath(); x.moveTo(70, 103); x.lineTo(110, 103); x.lineTo(118, 107); x.lineTo(64, 107); x.fill();
+    // une luge et son chargement, à côté
+    x.fillStyle = '#13283a'; x.beginPath(); x.roundRect(178, 88, 34, 10, 4); x.fill(); x.fillStyle = '#7a3a34'; x.beginPath(); x.roundRect(182, 79, 15, 11, 4); x.fill(); x.fillStyle = '#2f5a66'; x.beginPath(); x.roundRect(195, 82, 14, 8, 4); x.fill(); x.strokeStyle = 'rgba(255,190,120,0.55)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(178, 90); x.lineTo(178, 95); x.moveTo(182, 82); x.quadraticCurveTo(184, 79, 189, 79); x.stroke(); x.strokeStyle = '#7d6250'; x.lineWidth = 1.7; x.beginPath(); x.moveTo(174, 101); x.lineTo(212, 101); x.quadraticCurveTo(220, 100, 220, 93); x.moveTo(184, 98); x.lineTo(184, 101); x.moveTo(206, 98); x.lineTo(206, 101); x.stroke();
+    // la personne : parka à capuche bordée de fourrure, écharpe, bottes ; elle lève la tête vers le ciel
+    (function (X, Y) { x.save(); x.translate(X, Y); x.fillStyle = '#0a1420'; [[-10, 0], [2, 1]].forEach(function (d) { x.beginPath(); x.moveTo(d[0], -28); x.lineTo(d[0] + 8.4, -28); x.lineTo(d[0] + 8, -7); x.quadraticCurveTo(d[0] + 8, -1, d[0] + 7, 0); x.lineTo(d[0] - 4, 0); x.quadraticCurveTo(d[0] - 5, -4, d[0] + 0.6, -6); x.closePath(); x.fill(); }); x.fillStyle = 'rgba(120,150,170,0.35)'; x.fillRect(-9.6, -9, 8, 1.6); x.fillRect(2.4, -9, 8, 1.6);
+      x.fillStyle = lin(x, -16, 0, 16, 0, [[0, '#a8503a'], [0.35, '#5c2a30'], [1, '#1c1424']]); x.beginPath(); x.moveTo(-13, -24); x.bezierCurveTo(-16, -40, -14, -54, -7, -59); x.lineTo(8, -59); x.bezierCurveTo(15, -54, 17, -40, 14, -24); x.quadraticCurveTo(0, -20, -13, -24); x.fill(); x.strokeStyle = 'rgba(20,8,16,0.55)'; x.lineWidth = 1; x.beginPath(); x.moveTo(0, -57); x.lineTo(0, -23); x.moveTo(-14, -42); x.quadraticCurveTo(0, -39, 15, -42); x.moveTo(-10, -34); x.lineTo(-3, -32); x.moveTo(10, -34); x.lineTo(4, -32); x.stroke(); x.strokeStyle = '#2a1826'; x.lineWidth = 6.4; x.beginPath(); x.moveTo(12, -54); x.quadraticCurveTo(18, -42, 11, -33); x.stroke(); x.strokeStyle = '#8a4236'; x.beginPath(); x.moveTo(-11, -54); x.quadraticCurveTo(-17, -42, -10, -33); x.stroke();
+      x.fillStyle = '#c9963a'; x.beginPath(); x.moveTo(-9, -61); x.quadraticCurveTo(0, -54, 9, -61); x.lineTo(9, -55); x.quadraticCurveTo(0, -50, -9, -55); x.fill(); x.beginPath(); x.moveTo(4, -55); x.lineTo(9, -56); x.lineTo(11, -42); x.lineTo(6, -41); x.fill(); x.save(); x.translate(0, -66); x.rotate(-0.34); x.fillStyle = '#4a2430'; x.beginPath(); x.ellipse(2, 0, 10.5, 11, 0, 0, 7); x.fill(); x.fillStyle = '#e8d9c4'; for (var k = 0; k < 26; k++) { var a = k / 26 * 6.283; x.beginPath(); x.arc(-4 + Math.cos(a) * 6.2, 0 + Math.sin(a) * 8.6, 2.2, 0, 7); x.fill(); } x.fillStyle = '#c98a68'; x.beginPath(); x.ellipse(-4.5, 0, 4.8, 6.8, 0, 0, 7); x.fill(); x.fillStyle = '#3a2028'; x.fillRect(-8, -5.4, 7.4, 2); x.beginPath(); x.arc(-7.2, -0.8, 0.9, 0, 7); x.arc(-3.4, -0.8, 0.9, 0, 7); x.fill(); x.restore();
+      x.strokeStyle = 'rgba(130,255,196,0.85)'; x.lineWidth = 1.2; x.beginPath(); x.arc(1.5, -66.6, 10.6, 4.1, 5.9); x.moveTo(-9, -57); x.quadraticCurveTo(-14.6, -52, -14.2, -40); x.stroke(); x.restore(); })(262, 102); })(K);
+  // ------------------------------------------------ l'aurore : un rideau planté dans l'espace, vu en perspective
+  function column(st) { var c = mk.canvas(2, 256), x = c.getContext('2d'); x.fillStyle = lin(x, 0, 0, 0, 256, st); x.fillRect(0, 0, 2, 256); return c; }
+  var CG = column([[0, 'rgba(120,50,210,0)'], [0.22, 'rgba(150,70,225,0.3)'], [0.48, 'rgba(60,130,200,0.32)'], [0.7, 'rgba(30,225,140,0.66)'], [0.87, 'rgba(80,255,150,1)'], [0.94, 'rgba(150,255,170,0.65)'], [1, 'rgba(255,120,180,0)']]),
+      CR = column([[0, 'rgba(200,40,140,0)'], [0.35, 'rgba(225,60,170,0.4)'], [0.7, 'rgba(130,100,240,0.45)'], [0.92, 'rgba(50,210,150,0.5)'], [1, 'rgba(50,210,150,0)']]);
+  var AW = 720, AH = 317, au = mk.canvas(AW, AH), ax = au.getContext('2d'), nt = []; for (i = 0; i < 1024; i++) nt.push(rnd());
+  function n1(x) { var a = Math.floor(x), f = x - a; f = f * f * (3 - 2 * f); return nt[a & 1023] * (1 - f) + nt[(a + 1) & 1023] * f; }
+  // [image, départ X, amplitude, phase, base, hauteur, force, décalage]
+  var RIB = [[CR, 0.5, 1.1, 2.4, 0.86, 2.6, 0.5, 300], [CG, -0.2, 1.5, 0, 0.8, 1.7, 1, 0], [CG, 1.4, 0.9, 4.1, 1.05, 1.5, 0.55, 620]];
+  function ribbon(r, t) { var N = 380, px = null, a0; for (var i = 0; i <= N; i++) { var u = i / N, Z = 0.62 + 8.6 * Math.pow(1 - u, 2.1), d = 1 - u, sw = Math.sin(d * 7.2 + r[3] + t * 0.05) * r[2] * (0.35 + d * 1.5) + Math.sin(d * 17 - t * 0.11 + r[3] * 2) * 0.3 * (0.3 + d) + Math.sin(d * 41 + t * 0.23) * 0.075, X = r[1] * (0.4 + d * 1.6) + sw, x = 360 + X * 250 / Z, yb = AH - (r[4] + 0.05 * Math.sin(d * 23 + t * 0.4)) * 150 / Z, h = r[5] * (0.75 + 0.5 * n1(d * 26 + r[7] + t * 0.12)) * 150 / Z;
+      if (px !== null) { var w = Math.abs(x - px), x0 = Math.min(x, px); if (x0 < AW && x0 + w > 0) { var ray = 0.35 + 0.95 * n1(d * 210 + r[7] + t * 0.55) * n1(d * 61 + r[7] - t * 0.3), slow = 0.35 + 0.95 * n1(d * 9 + r[7] + t * 0.09), fog = Math.min(1, 0.45 + u * 0.8), edge = Math.min(1, (1 - u) * 9), dn = Math.min(0.75, 1.5 / (w + 1.3)), calm = 1 - 0.42 * Math.exp(-Math.pow((x - 360) / 120, 2)) * (yb - h < 200 && yb > 100 ? 1 : 0), a = 0.62 * r[6] * ray * slow * fog * edge * (0.35 + dn) * calm; if (a > 0.015) { ax.globalAlpha = Math.min(1, a); ax.drawImage(r[0], 0, 0, 2, 256, x0, yb - h, w + 1.1, h); } } } px = x; } }
+  var puffA = P.off(40, 40); P.glow(puffA[1], 20, 20, 20, '214,240,240', 0.5);
   function frame(t) {
-    g.drawImage(sky[0], 0, 0, W, H);
-    stars.forEach(function (st) { var a = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * st.sp + st.ph)); g.fillStyle = 'rgba(' + st.c + ',' + a.toFixed(2) + ')'; g.beginPath(); g.arc(st.x, st.y, st.s * 0.6, 0, 7); g.fill(); });
-    // l'aurore est calculée 12 fois par seconde (c'est le plus lourd) dans deux calques, et l'image
-    // affichée passe de l'un à l'autre en fondu : le mouvement reste continu à 60 images par seconde
-    var STEP = 1 / 12, PARTS = 4, PW = AW / PARTS;
-    if (lastA < 0 || t < lastA || t - lastA > 3 * STEP) { lastA = t; drawAurora(auA, t); drawAurora(auB, t + STEP); nextPart = PARTS; }
-    while (t - lastA >= STEP) {
-      while (nextPart < PARTS) { drawAurora(auB, lastA + STEP, nextPart * PW, (nextPart + 1) * PW); nextPart++; }   // finir le calque suivant
-      var tmp = auA; auA = auB; auB = tmp; lastA += STEP; nextPart = 0;
-    }
-    if (nextPart < PARTS) { drawAurora(auB, lastA + STEP, nextPart * PW, (nextPart + 1) * PW); nextPart++; }   // un quart par image
-    var f = (t - lastA) / STEP;
-    g.save(); g.globalCompositeOperation = 'lighter';
-    g.globalAlpha = 1 - f; g.drawImage(auA[0], 0, 0, AW, AH);
-    g.globalAlpha = f; g.drawImage(auB[0], 0, 0, AW, AH);
-    g.restore();
-    g.drawImage(mt[0], 0, 0, W, H);
-    g.drawImage(mist, 0, 0, W, H);
-    g.save(); g.beginPath(); g.rect(0, HZ + 32, W, SHORE + 60 - HZ); g.clip();
-    g.translate(0, (HZ + 30) * 2); g.scale(1, -1); g.globalAlpha = 0.42;
-    g.drawImage(cv, 0, 0, W * dpr, (HZ + 30) * dpr, 0, 0, W, HZ + 30);
-    g.restore();
-    g.fillStyle = lin(g, 0, HZ + 30, 0, SHORE + 60, [[0, 'rgba(8,18,34,0.35)'], [1, 'rgba(8,18,34,0.6)']]); g.fillRect(0, HZ + 30, W, SHORE + 30 - HZ);
-    g.drawImage(ice[0], 0, 0, W, H);
-    g.drawImage(fg[0], 0, 0, W, H);
+    ax.globalCompositeOperation = 'source-over'; ax.clearRect(0, 0, AW, AH); ax.globalCompositeOperation = 'lighter'; RIB.forEach(function (r) { ribbon(r, t); }); ax.globalAlpha = 1;
+    g.drawImage(skyc[0], 0, 0, W, HZ); g.fillStyle = '#fff'; stars.forEach(function (a) { g.globalAlpha = 0.3 + 0.65 * (0.5 + 0.5 * Math.sin(t * a[4] + a[3])); g.beginPath(); g.arc(a[0], a[1], a[2] * 0.7, 0, 7); g.fill(); }); g.globalAlpha = 1;
+    g.save(); g.beginPath(); g.rect(0, 0, W, HZ); g.clip(); g.globalCompositeOperation = 'lighter'; P.glow(g, 720 + 120 * Math.sin(t * 0.05), HZ - 40, 760, '40,220,150', (0.2 + 0.04 * Math.sin(t * 0.3)).toFixed(3)); g.globalAlpha = 0.42; g.drawImage(au, -5, 0, W, HZ); g.drawImage(au, 5, -3, W, HZ); g.globalAlpha = 0.34; g.drawImage(au, 0, -8, W, HZ + 8); g.globalAlpha = 1; g.restore();
+    // une étoile filante de temps en temps
+    var sf = t % 15, sk = Math.floor(t / 15); if (sf < 1.1) { var su = sf / 1.1, sx = 160 + (sk * 371) % 760, sy = 60 + (sk * 97) % 150, hx = sx + su * 300, hy = sy + su * 104; g.save(); g.globalAlpha = Math.sin(su * Math.PI); g.lineCap = 'round'; g.lineWidth = 2; g.strokeStyle = lin(g, hx, hy, hx - 110, hy - 38, [[0, '#ffffff'], [1, 'rgba(190,230,255,0)']]); g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx - 110, hy - 38); g.stroke(); P.glow(g, hx, hy, 12, '230,246,255', 0.9); g.restore(); }
+    g.drawImage(land[0], 0, HZ - 90, W, 90);
+    // la glace : reflet étiré, puis la matière par-dessus
+    g.drawImage(ice[0], 0, HZ, W, RH); g.save(); g.beginPath(); g.rect(0, HZ, W, RH); g.clip(); g.globalCompositeOperation = 'lighter'; g.translate(0, HZ); g.scale(1, -1); g.globalAlpha = 0.62; g.drawImage(au, 0, AH * 0.1, AW, AH * 0.9, 0, -RH * 1.5, W, RH * 1.5); g.globalAlpha = 0.22; g.drawImage(au, 0, AH * 0.1, AW, AH * 0.9, -26, -RH * 1.56, W + 52, RH * 1.56); g.restore();
+    g.fillStyle = lin(g, 0, HZ, 0, HZ + 18, [[0, 'rgba(150,240,220,0.35)'], [1, 'rgba(150,240,220,0)']]); g.fillRect(0, HZ, W, 18);
+    g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.72; g.drawImage(tex[0], 0, HZ, W, RH); g.restore();
+    // la buée de sa respiration
+    var bq = (t % 4.6) / 2.6; if (bq < 1) { g.globalAlpha = 0.55 * Math.sin(bq * Math.PI); var bz = 7 + bq * 20; g.drawImage(puffA[0], 1258 - bq * 20 - bz / 2, 598 - bq * 15 - bz / 2, bz, bz); g.globalAlpha = 1; }
+    var CX = 1010, CY = 566, fk = 0.92 + 0.08 * Math.sin(t * 3.1) * Math.sin(t * 1.3); g.save(); g.translate(CX, CY + 204); g.scale(1, -1); g.globalAlpha = 0.34; g.drawImage(camp[0], 0, 0, 330, 130); g.restore(); g.drawImage(camp[0], CX, CY, 330, 130); g.save(); g.globalCompositeOperation = 'lighter'; P.glow(g, CX + 96, CY + 76, 110, '255,170,80', (0.22 * fk).toFixed(3)); g.translate(CX + 96, CY + 112); g.scale(1, 0.2); P.glow(g, 0, 0, 220, '255,170,80', (0.4 * fk).toFixed(3)); g.restore();
   }
   return { frame: frame, fps: 60 };
 }

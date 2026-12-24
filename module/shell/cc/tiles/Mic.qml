@@ -18,7 +18,7 @@ Item {
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.RightButton; onClicked: (m) => r.cc.openMenu(r.menu(), r, m.x, m.y) }
     Item { id: head; visible: !r.compact; width: parent.width; height: visible ? 18 : 0
         TileHead { cc: r.cc; icon: "mic"; text: r.cc.tr("Micro", "Microphone") }
-        Label { anchors.right: parent.right; cc: r.cc; muted: true; px: 10; bold: true; text: r.muted ? r.cc.tr("Micro coupé", "Mic muted") : r.cc.tr("Parle pour tester", "Speak to test") } }
+        Label { anchors.right: parent.right; cc: r.cc; muted: true; px: 11.5; bold: true; text: r.muted ? r.cc.tr("Micro coupé", "Mic muted") : r.cc.tr("Parle pour tester", "Speak to test") } }
     Row {
         id: devs
         readonly property int n: Math.max(1, Math.min(3, r.sources.length))
@@ -31,7 +31,7 @@ Item {
                 readonly property bool on: modelData === r.src
                 width: (devs.width - (devs.n - 1) * 6) / devs.n; height: 32
                 radius: 16; color: on ? r.cc.t.acc : r.cc.t.surf
-                Label { anchors.centerIn: parent; width: parent.width - 20; horizontalAlignment: Text.AlignHCenter; cc: r.cc; bold: true; px: 11; color: on ? r.cc.t.af : r.cc.t.tx; text: Audio.label(modelData) }
+                Label { anchors.centerIn: parent; width: parent.width - 20; horizontalAlignment: Text.AlignHCenter; cc: r.cc; bold: true; px: 12.5; color: on ? r.cc.t.af : r.cc.t.tx; text: Audio.label(modelData) }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Audio.setDefaultSource(modelData) }
             }
         }

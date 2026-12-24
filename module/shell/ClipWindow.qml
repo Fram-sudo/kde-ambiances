@@ -18,7 +18,7 @@ PanelWindow {
     WlrLayershell.namespace: "ambiances-clip"
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     property bool open: false
-    visible: open
+    visible: open || box.opacity > 0.01
     property var items: []          // [{ id, text }]
     property string query: ""
     property int sel: 0
@@ -64,24 +64,27 @@ PanelWindow {
     Timer { id: focusT; interval: 30; onTriggered: field.forceActiveFocus() }
 
     MouseArea { anchors.fill: parent; onClicked: cw.open = false }
-    SoftShadow { target: box; lift: 2 }
-    Rectangle {
+    BackgroundEffect.blurRegion: Region { x: Config.glass ? box.x : 0; y: Config.glass ? box.y : 0; width: Config.glass ? box.width : 0; height: Config.glass ? box.height : 0; radius: box.radius }
+    Glass {
         id: box
-        width: 560; height: Math.min(620, 70 + Math.max(40, lv.contentHeight))
-        anchors.centerIn: parent
-        radius: Math.min(Theme.t.radius, 22); color: Theme.solid
+        width: 620; height: Math.min(660, 86 + Math.max(46, lv.contentHeight))
+        x: (parent.width - width) / 2; y: Math.max(70, (parent.height - height) * 0.38)
+        radius: Math.min(Theme.t.radius + 2, 28)
+        opacity: cw.open ? 1 : 0; scale: cw.open ? 1 : 0.97
+        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+        Behavior on scale { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutBack } }
         MouseArea { anchors.fill: parent }
         Column {
-            x: 12; y: 12; width: parent.width - 24; spacing: 8
+            x: 14; y: 14; width: parent.width - 28; spacing: 10
             Rectangle {
-                width: parent.width; height: 38; radius: 19; color: Theme.t.tl
-                Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; name: "clip"; size: 16; color: Theme.acc }
+                width: parent.width; height: 48; radius: Theme.t.radiusTile + 2; color: Theme.t.surf
+                Icon { x: 16; anchors.verticalCenter: parent.verticalCenter; name: "clip"; size: 19; color: Theme.t.at }
                 // tout effacer : un clic arme, le deuxième (dans les 3 s) efface
                 Rectangle {
                     id: wipeBtn
                     visible: cw.items.length > 0
-                    anchors.right: parent.right; anchors.rightMargin: 5; anchors.verticalCenter: parent.verticalCenter
-                    height: 28; radius: 14; width: wipeRow.width + 22
+                    anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
+                    height: 32; radius: 12; width: wipeRow.width + 22
                     color: cw.confirmWipe ? "#ef4444" : (wipeMa.containsMouse ? Theme.t.track : "transparent")
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
                     Row { id: wipeRow; anchors.centerIn: parent; spacing: 6
@@ -92,8 +95,8 @@ PanelWindow {
                 }
                 TextInput {
                     id: field
-                    x: 38; width: parent.width - 50 - (wipeBtn.visible ? wipeBtn.width + 8 : 0); anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.t.tx; font.family: Theme.t.fontBody; font.pixelSize: 13; clip: true
+                    x: 48; width: parent.width - 62 - (wipeBtn.visible ? wipeBtn.width + 8 : 0); anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.t.tx; font.family: Theme.t.fontBody; font.pixelSize: 17; clip: true
                     onTextChanged: { cw.query = text; cw.sel = 0 }
                     Keys.onEscapePressed: cw.open = false
                     Keys.onDownPressed: cw.sel = Math.min(cw.shown.length - 1, cw.sel + 1)
@@ -104,10 +107,10 @@ PanelWindow {
                     Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: Config.tr("Presse-papiers : rechercher…", "Clipboard: search…"); color: Theme.t.mu; font: parent.font }
                 }
             }
-            Text { visible: !cw.shown.length; text: Config.tr("Rien dans l'historique pour l'instant", "Nothing in the history yet"); color: Theme.t.mu; font.family: Theme.t.fontBody; font.pixelSize: 12; topPadding: 8 }
+            Text { visible: !cw.shown.length; text: Config.tr("Rien dans l'historique pour l'instant", "Nothing in the history yet"); color: Theme.t.mu; font.family: Theme.t.fontBody; font.pixelSize: 14; topPadding: 8; leftPadding: 4 }
             ListView {
                 id: lv
-                width: parent.width; height: box.height - 70
+                width: parent.width; height: box.height - 86
                 clip: true; spacing: 2; boundsBehavior: Flickable.StopAtBounds
                 model: cw.shown; currentIndex: cw.sel
                 onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
@@ -115,13 +118,13 @@ PanelWindow {
                     required property var modelData
                     required property int index
                     readonly property bool cur: index === cw.sel
-                    width: lv.width; height: modelData.img ? 84 : 38; radius: 12
-                    color: cur ? Theme.acc : (ima.containsMouse ? Theme.t.tl : "transparent")
+                    width: lv.width; height: modelData.img ? 92 : 46; radius: Theme.t.radiusTile
+                    color: cur ? Theme.t.soft : "transparent"
                     Rectangle {   // vignette de l'image
                         id: thumbBox
                         visible: modelData.img
                         x: 8; anchors.verticalCenter: parent.verticalCenter
-                        width: 112; height: 68; radius: 8; clip: true; color: Theme.t.track
+                        width: 122; height: 76; radius: 10; clip: true; color: Theme.t.track
                         Image {
                             anchors.fill: parent; anchors.margins: 2
                             source: modelData.img ? "file://" + cw.thumbs + "/" + modelData.id + ".img" : ""
@@ -129,9 +132,9 @@ PanelWindow {
                             sourceSize.width: 224; sourceSize.height: 136
                         }
                     }
-                    Text { x: modelData.img ? thumbBox.width + 22 : 12; width: parent.width - x - 12; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
-                        text: modelData.label; font.family: Theme.t.fontBody; font.pixelSize: 12
-                        color: cur ? Theme.t.af : (modelData.img ? Theme.t.mu : Theme.t.tx) }
+                    Text { x: modelData.img ? thumbBox.width + 24 : 14; width: parent.width - x - 12; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
+                        text: modelData.label; textFormat: Text.PlainText; font.family: Theme.t.fontBody; font.pixelSize: 14
+                        font.weight: Font.DemiBold; color: modelData.img && !cur ? Theme.t.mu : Theme.t.tx }
                     MouseArea { id: ima; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onEntered: cw.sel = index; onClicked: cw.pick(modelData) }
                 }

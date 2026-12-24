@@ -38,14 +38,13 @@ PopupWindow {
     Timer { id: delay; interval: 600; onTriggered: tip.apply() }
     Timer { id: cool; interval: 350; onTriggered: tip.warm = false }
 
-    Rectangle {
+    Glass {
         id: box
         x: 6; y: 6
         width: lbl.implicitWidth + 20
-        height: lbl.implicitHeight + 10
-        radius: 9
+        height: lbl.implicitHeight + 13
+        radius: 11
         color: Theme.solid
-        border.width: 0
         opacity: 0; scale: 0.92
         transformOrigin: tip.below ? Item.Top : Item.Bottom
         Text {
@@ -53,7 +52,7 @@ PopupWindow {
             anchors.centerIn: parent
             text: tip.text
             color: Theme.t.tx
-            font.family: Theme.t.fontBody; font.pixelSize: 12; font.weight: Font.DemiBold
+            font.family: Theme.t.fontBody; font.pixelSize: 13; font.weight: Font.DemiBold
         }
     }
     ParallelAnimation { id: pop

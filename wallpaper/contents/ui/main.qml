@@ -1,5 +1,5 @@
 // Fond d'écran Ambiances : la scène animée de l'ambiance (moteur web), l'heure et la date,
-// et le halo qui bat avec la musique.
+// et l'effet qui suit la musique.
 // Sous la scène : l'image fixe de la même scène (au chargement, en mode « Fixe », ou si le moteur
 // web manque), et tout en dessous l'ancien fond en dégradé si même l'image manque.
 // Réglages : Mode = anim | eco | fixe ; Paused est écrit par le pont (plein écran, jeu, verrouillage).
@@ -79,6 +79,12 @@ WallpaperItem {
         paused: wp.paused
         t: wp.t
         k: wp.height / 900
+        ambianceId: wp.ambianceId
+        style: wp.configuration.FxStyle || "vagues"
+        place: wp.configuration.FxPlace || "bas"
+        power: (wp.configuration.FxPower === undefined ? 70 : wp.configuration.FxPower) / 100
+        glow: wp.configuration.FxGlow !== false
+        sparks: wp.configuration.FxSparks !== false
         centerY: clock.y + clock.inkCenter   // la lueur qui bat avec la musique, centrée sous l'heure et la date
     }
 }

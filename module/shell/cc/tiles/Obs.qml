@@ -12,9 +12,9 @@ Item {
     readonly property bool ready: !!(r.o && r.o.available && r.o.running && r.o.connected)
     Item { id: head; width: parent.width; height: 20
         TileHead { cc: r.cc; icon: "rec"; text: "OBS Studio" }
-        Label { anchors.right: parent.right; cc: r.cc; bold: true; px: 12; color: "#ef4444"; visible: r.ready && r.o.recording
+        Label { anchors.right: parent.right; cc: r.cc; bold: true; px: 13.5; color: "#ef4444"; visible: r.ready && r.o.recording
             text: { r.cc.nowTick; const s = Math.floor((Date.now() - r.recStart) / 1000); return "● " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") } } }
-    Label { visible: !r.ready; y: head.height + 14; width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3; cc: r.cc; muted: true; px: 12
+    Label { visible: !r.ready; y: head.height + 14; width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3; cc: r.cc; muted: true; px: 13.5
         text: !r.o ? "" : !r.o.installed ? r.cc.tr("OBS Studio n'est pas installé", "OBS Studio isn't installed")
             : !r.o.running ? r.cc.tr("OBS est fermé. Lance-le et tu pourras enregistrer d'ici.", "OBS is closed. Start it to control it from here.")
             : r.o.needRestart ? r.cc.tr("Ferme OBS une fois puis relance-le : le thème active alors la commande à distance tout seul.", "Close OBS once and reopen it: the theme then turns on remote control by itself.")

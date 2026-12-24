@@ -2,6 +2,7 @@
 // du menu KDE. Sous-menus ouverts sur place, avec un retour.
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
 import "../components"
 import ".."
 
@@ -10,7 +11,7 @@ PopupWindow {
     property var rootMenu: null
     property var stack: []
     color: "transparent"
-    implicitWidth: 250
+    implicitWidth: 268
     implicitHeight: col.height + 16
     grabFocus: true
     visible: false
@@ -40,13 +41,13 @@ PopupWindow {
     }
     QsMenuOpener { id: opener; menu: pm.stack.length ? pm.stack[pm.stack.length - 1] : null }
 
-    Rectangle {
+    BackgroundEffect.blurRegion: Config.glass ? blur : null
+    Region { id: blur; x: 4; y: 4; width: pm.width - 8; height: pm.height - 8; radius: box.radius }
+    Glass {
         id: box
         anchors.fill: parent
         anchors.margins: 4
-        radius: 14
-        color: Theme.solid
-        border.width: 0
+        radius: Theme.rc + 3
         transformOrigin: Item.Top
         Column {
             id: col
@@ -67,14 +68,14 @@ PopupWindow {
                     id: en
                     required property var modelData
                     width: col.width
-                    height: modelData.isSeparator ? 9 : 32
-                    Rectangle { visible: en.modelData.isSeparator; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Theme.t.bd }
+                    height: modelData.isSeparator ? 9 : 36
+                    Rectangle { visible: en.modelData.isSeparator; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Theme.t.track }
                     Rectangle {
                         visible: !en.modelData.isSeparator
                         anchors.fill: parent
-                        radius: 9
+                        radius: Math.max(4, Theme.rc - 3)
                         readonly property bool hot: ema.containsMouse && en.modelData.enabled
-                        color: hot ? Theme.acc : "transparent"
+                        color: hot ? Theme.t.soft : "transparent"
                         opacity: en.modelData.enabled ? 1 : 0.45
                         Row {
                             x: 10; anchors.verticalCenter: parent.verticalCenter
@@ -83,18 +84,18 @@ PopupWindow {
                                 visible: en.modelData.buttonType !== 0
                                 width: 14; height: 14; radius: en.modelData.buttonType === 2 ? 7 : 4
                                 anchors.verticalCenter: parent.verticalCenter
-                                color: en.modelData.checkState === Qt.Checked ? (parent.parent.hot ? Theme.t.af : Theme.acc) : "transparent"
-                                border.width: 1.5; border.color: parent.parent.hot ? Theme.t.af : Theme.acc
+                                color: en.modelData.checkState === Qt.Checked ? (Theme.acc) : "transparent"
+                                border.width: 1.5; border.color: Theme.acc
                             }
                             Text {
                                 text: String(en.modelData.text || "").replace(/&(?!&)/g, "")
                                 width: col.width - 60
                                 elide: Text.ElideRight
-                                color: parent.parent.hot ? Theme.t.af : Theme.t.tx
-                                font.family: Theme.t.fontBody; font.pixelSize: 12; font.weight: Font.DemiBold
+                                color: Theme.t.tx
+                                font.family: Theme.t.fontBody; font.pixelSize: 14; font.weight: Font.DemiBold
                             }
                         }
-                        Icon { visible: en.modelData.hasChildren; name: "right"; size: 13; color: parent.hot ? Theme.t.af : Theme.t.mu
+                        Icon { visible: en.modelData.hasChildren; name: "right"; size: 13; color: Theme.t.mu
                             anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter }
                         MouseArea {
                             id: ema

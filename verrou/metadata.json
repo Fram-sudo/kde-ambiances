@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Shell",
+    "KPlugin": {
+        "Authors": [{ "Name": "Framana" }],
+        "Description": "Écran verrouillé des ambiances ; tout le reste vient de Plasma",
+        "Id": "fr.framana.ambiances",
+        "License": "MIT",
+        "Name": "Ambiances (écran verrouillé)",
+        "Version": "4.0",
+        "Website": "https://github.com/Fram-sudo/kde-ambiances"
+    },
+    "X-Plasma-APIVersion": "2",
+    "X-Plasma-FallbackPackage": "org.kde.plasma.desktop"
+}

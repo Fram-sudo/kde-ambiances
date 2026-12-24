@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Capture d'écran sans le centre de contrôle ni les panneaux dessus.
-# Usage : ambiance-capture lancer|zone|fenetre|ecran|video [--deja-range]
-# 1. on demande à la coque de tout ranger (via le pont, instantané) ;
-# 2. on attend la fin de l'animation de fermeture (0,35 s) ;
-# 3. Spectacle prend la capture comme d'habitude.
+# Usage : ambiance-capture lancer|zone|fenetre|ecran|video [--deja-range|--spectacle]
+# zone, fenetre, ecran : l'outil de la coque (module/shell/CaptureTool.qml). S'il ne répond pas,
+# ou pour « lancer » et « video », c'est Spectacle, après avoir tout rangé.
 mode="${1:-lancer}"
+case "$mode:$2" in
+    zone:|fenetre:|ecran:)
+        r=$(timeout 2 qs -p "$HOME/.local/share/ambiances/shell" ipc call capture prendre "$mode" 2>/dev/null) && [ "$r" = ok ] && exit 0 ;;
+esac
 if [ "$2" != "--deja-range" ]; then
     gdbus call --session --dest fr.framana.Ambiances --object-path /Bridge \
         --method fr.framana.Ambiances.Bridge.prepareCapture >/dev/null 2>&1

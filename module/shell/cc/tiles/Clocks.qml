@@ -17,7 +17,7 @@ Grid {
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton; cursorShape: Qt.PointingHandCursor; onClicked: r.cc.clocksOpen = true }
             Column { anchors.centerIn: parent
                 Label { cc: r.cc; display: true; bold: true; px: 16; text: r.cc.timeIn(modelData[1]); anchors.horizontalCenter: parent.horizontalCenter }
-                Label { cc: r.cc; muted: true; px: 10; text: modelData[0]; anchors.horizontalCenter: parent.horizontalCenter } }
+                Label { cc: r.cc; muted: true; px: 11.5; text: modelData[0]; anchors.horizontalCenter: parent.horizontalCenter } }
         }
     }
 }

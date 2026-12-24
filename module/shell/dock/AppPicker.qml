@@ -1,6 +1,7 @@
 // « Épingler un logiciel » : tous les logiciels installés, avec recherche. Un clic l'ajoute au dock.
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Widgets
 import "../components"
 import ".."
@@ -15,6 +16,8 @@ PopupWindow {
     anchor.edges: Edges.Top
     anchor.gravity: Edges.Top
     anchor.margins.bottom: 10
+    BackgroundEffect.blurRegion: Config.glass ? blur : null
+    Region { id: blur; x: box.x; y: box.y; width: box.width; height: box.height; radius: box.radius }
     property string query: ""
     readonly property var pinned: Config.launchers.map(x => x.toLowerCase())
     readonly property var apps: {
@@ -25,9 +28,10 @@ PopupWindow {
     }
     function openOn(item) { query = ""; anchor.item = item; visible = true; field.text = ""; field.forceActiveFocus() }
 
-    Rectangle {
+    Glass {
+        id: box
         anchors.fill: parent; anchors.margins: 4
-        radius: 16; color: Theme.solid
+        radius: Theme.t.radiusTile + 4
         Keys.onEscapePressed: ap.visible = false
         Column {
             x: 10; y: 10; width: parent.width - 20; spacing: 8

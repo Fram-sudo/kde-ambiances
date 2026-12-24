@@ -27,8 +27,8 @@ Item {
             delegate: Item {
                 required property var modelData
                 width: (parent.width - (parent.columns - 1) * 14) / parent.columns; height: 15
-                Label { cc: r.cc; muted: true; px: 11; text: modelData[0]; width: parent.width - vl.implicitWidth - 6 }
-                Label { id: vl; cc: r.cc; bold: true; px: 11; text: modelData[1]; anchors.right: parent.right }
+                Label { cc: r.cc; muted: true; px: 12.5; text: modelData[0]; width: parent.width - vl.implicitWidth - 6 }
+                Label { id: vl; cc: r.cc; bold: true; px: 12.5; text: modelData[1]; anchors.right: parent.right }
             }
         }
     }

@@ -2,15 +2,14 @@
 import QtQuick
 import "../../components"
 import "../.."
-Column {
+Item {
     id: r
     property var cc; property var tile
     property real bright: 70
     property bool ddc: !!r.cc.hw.ddc
     readonly property bool hasBright: true   // toujours affichée ; sans réponse de l'écran, un message explique quoi faire
     property bool ddcFailed: false
-    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-    spacing: 12
+    readonly property bool tall: height > width * 0.8
     Component.onCompleted: if (!r.cc.hw.backlight) r.cc.helper("ddc-get", o => { if (o && o.brightness != null) { r.bright = o.brightness; r.ddc = true } else r.ddcFailed = true })
     property bool sending: false
     property bool again: false
@@ -20,24 +19,12 @@ Column {
         r.cc.helper((r.ddc ? "ddc-set " : "backlight-set ") + Math.round(r.bright), () => { r.sending = false; if (r.again) { r.again = false; r.pushBright() } })
     }
     Timer { id: brightDebounce; interval: 15; onTriggered: r.pushBright() }
-    Row {
-        width: parent.width; spacing: 10
-        Icon { name: Audio.muted ? "volx" : "vol"; size: 16; color: r.cc.t.tx; anchors.verticalCenter: parent.verticalCenter }
-        Slider { cc: r.cc; width: parent.width - 26 - 52; value: Audio.volume * 100; anchors.verticalCenter: parent.verticalCenter
-            onMoved: (v) => Audio.setVolume(v / 100) }
-        Label { cc: r.cc; width: 42; horizontalAlignment: Text.AlignRight; bold: true; px: 12; anchors.verticalCenter: parent.verticalCenter
-            text: Math.round(Audio.volume * 100) + " %" }
-    }
-    Row {
-        visible: r.hasBright
-        width: parent.width; spacing: 10
-        Icon { name: "sun"; size: 16; color: r.cc.t.tx; anchors.verticalCenter: parent.verticalCenter }
-        Slider { cc: r.cc; width: parent.width - 26 - 52; value: r.bright; anchors.verticalCenter: parent.verticalCenter
-            onMoved: (v) => { r.bright = v; brightDebounce.restart() } }
-        Label { cc: r.cc; width: 42; horizontalAlignment: Text.AlignRight; bold: true; px: 12; anchors.verticalCenter: parent.verticalCenter
-            text: Math.round(r.bright) + " %" }
-    }
-    Label { visible: r.ddcFailed && !r.ddc; cc: r.cc; muted: true; px: 10; width: parent.width; wrapMode: Text.WordWrap
-        text: r.cc.tr("L'écran ne répond pas : active DDC/CI dans son menu", "Screen not responding: enable DDC/CI in its menu")
-    }
+    readonly property real a: tall ? (width - 10) / 2 : width
+    readonly property real b: tall ? height : Math.min(56, (height - 9) / 2)
+    FatSlider { cc: r.cc; vertical: r.tall; width: r.a; height: r.b; y: r.tall ? 0 : (parent.height - 2 * r.b - 9) / 2; radius: Theme.rc; icon: Audio.muted ? "volx" : "vol"; value: Audio.volume * 100
+        onMoved: (v) => Audio.setVolume(v / 100); onIconClicked: Audio.toggleMute() }
+    FatSlider { id: lum; cc: r.cc; vertical: r.tall; width: r.a; height: r.b; x: r.tall ? r.a + 10 : 0; y: r.tall ? 0 : (parent.height - 2 * r.b - 9) / 2 + r.b + 9; radius: Theme.rc; icon: "sun"; value: r.bright
+        opacity: r.ddcFailed && !r.ddc ? 0.45 : 1
+        onMoved: (v) => { r.bright = v; brightDebounce.restart() }
+        HoverHandler { enabled: r.ddcFailed && !r.ddc; onHoveredChanged: if (hovered) r.cc.showTip(lum, r.cc.tr("L'écran ne répond pas : active DDC/CI dans son menu", "Screen not responding: enable DDC/CI in its menu")); else r.cc.hideTip(lum) } }
 }

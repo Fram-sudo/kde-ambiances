@@ -52,7 +52,7 @@ Column {
                     text: parent.modelData
                     renderType: Text.NativeRendering   // net à toutes les tailles
                     font: big0.font
-                    color: parent.colon ? c.t.acc : (c.t.clockTx || c.t.tx)
+                    color: parent.colon ? (c.t.clockAcc || c.t.acc) : (c.t.clockTx || c.t.tx)
                 }
             }
         }

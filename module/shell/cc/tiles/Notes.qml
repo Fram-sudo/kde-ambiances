@@ -18,7 +18,7 @@ Rectangle {
                 if (!text && last.length > 20) { const old = last; r.cc.toast(r.cc.tr("Note effacée", "Note cleared"), () => { ed.text = old }) }
                 last = text; saveT.restart()
             }
-            Label { cc: r.cc; muted: true; px: 12; text: r.cc.tr("Écris une note…", "Write a note…"); visible: !ed.text && !ed.activeFocus }
+            Label { cc: r.cc; muted: true; px: 13.5; text: r.cc.tr("Écris une note…", "Write a note…"); visible: !ed.text && !ed.activeFocus }
         }
     }
     Timer { id: saveT; interval: 800; onTriggered: { r.cc.store.notes = ed.text; r.cc.saveData() } }

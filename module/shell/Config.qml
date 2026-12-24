@@ -23,6 +23,35 @@ Singleton {
     property alias launcherPins: a.launcherPins
     property alias appUsage: a.appUsage
     property alias darkLight: a.darkLight
+    // --- v4
+    property alias keepL: a.keepL
+    property alias keepC: a.keepC
+    property alias keepR: a.keepR
+    property alias keepD: a.keepD
+    property alias keepRoom: a.keepRoom
+    property alias glass: a.glass
+    property alias fxStyle: a.fxStyle
+    property alias fxPlace: a.fxPlace
+    property alias fxPower: a.fxPower
+    property alias fxGlow: a.fxGlow
+    property alias fxSparks: a.fxSparks
+    property alias notifPlace: a.notifPlace
+    property alias notifTime: a.notifTime
+    property alias notifSound: a.notifSound
+    property alias capAfter: a.capAfter
+    property alias capCopy: a.capCopy
+    property alias capDelay: a.capDelay
+    property alias capPointer: a.capPointer
+    property alias capFormat: a.capFormat
+    property alias capSound: a.capSound
+    property alias capDir: a.capDir
+    property alias lockWall: a.lockWall
+    property alias lockNotif: a.lockNotif
+    property alias lockMusic: a.lockMusic
+    property alias lockWeather: a.lockWeather
+    property alias lockEmblems: a.lockEmblems
+    property alias lockWarn: a.lockWarn
+    property alias quitDelay: a.quitDelay
     property alias wallMode: a.wallMode
     property alias sysFont: a.sysFont
     property alias reduceMotion: a.reduceMotion
@@ -39,11 +68,25 @@ Singleton {
         "desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; d.writeConfig('Mode', '" + (wallMode || "anim") + "') })"])
     onEcoOnBatteryChanged: wallKey("EcoOnBattery", ecoOnBattery ? "true" : "false")
     // au chargement : le fond d'écran reprend les réglages enregistrés (au cas où il les aurait perdus)
-    onLoadedChanged: if (loaded) { wallKey("Mode", "'" + (wallMode || "anim") + "'"); wallKey("EcoOnBattery", ecoOnBattery ? "true" : "false") }
+    onLoadedChanged: if (loaded) { wallKey("Mode", "'" + (wallMode || "anim") + "'"); wallKey("EcoOnBattery", ecoOnBattery ? "true" : "false"); pushFx() }
     function wallKey(k, v) {
         Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
             "--method", "org.kde.PlasmaShell.evaluateScript",
             "desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; d.writeConfig('" + k + "', " + v + ") })"])
+    }
+    // effet sonore du bureau (réglages du fond d'écran)
+    function pushFx() { if (!loaded) return
+        wallKeys({ FxStyle: fxStyle, FxPlace: fxPlace, FxPower: fxPower, FxGlow: fxGlow, FxSparks: fxSparks }) }
+    onFxStyleChanged: pushFx()
+    onFxPlaceChanged: pushFx()
+    onFxPowerChanged: fxLater.restart()
+    onFxGlowChanged: pushFx()
+    onFxSparksChanged: pushFx()
+    Timer { id: fxLater; interval: 250; onTriggered: cfg.pushFx() }
+    function wallKeys(o) {
+        const w = Object.keys(o).map(k => "d.writeConfig('" + k + "', " + JSON.stringify(o[k]).replace(/"/g, "'") + ")").join("; ")
+        Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell", "--method", "org.kde.PlasmaShell.evaluateScript",
+            "desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; " + w + " })"])
     }
     function tr(f, e) { return fr ? f : e }
 
@@ -76,6 +119,34 @@ Singleton {
             property var appUsage: ({})
             // ambiances claires passées en version sombre (identifiants)
             property var darkLight: []
+            property bool keepL: false   // pastille de gauche toujours visible
+            property bool keepC: false   // pastille du milieu toujours visible
+            property bool keepR: false   // pastille de droite toujours visible
+            property bool keepD: false   // dock toujours visible
+            property bool keepRoom: true   // une fenêtre agrandie laisse la place à ce qui reste affiché
+            property bool glass: true   // panneaux en verre (flou) ; sinon couleur pleine
+            property string fxStyle: "vagues"   // effet sonore du bureau : vagues | barres | couronne | aucun
+            property string fxPlace: "bas"   // bas | heure
+            property int fxPower: 70   // intensité de l'effet sonore
+            property bool fxGlow: true   // lueur derrière l'heure
+            property bool fxSparks: true   // étincelles
+            property string notifPlace: "pastille"   // pastille | coin
+            property int notifTime: 5   // secondes d'affichage d'une notification
+            property bool notifSound: false   // petit son à l'arrivée
+            property string capAfter: "montrer"   // après une capture : montrer | annoter | rien
+            property bool capCopy: true   // copie dans le presse-papiers
+            property int capDelay: 0   // secondes avant la capture
+            property bool capPointer: false   // garder le pointeur
+            property string capFormat: "png"   // png | jpg | webp
+            property bool capSound: true   // son dans les vidéos
+            property string capDir: ""   // dossier (vide = Images/Captures)
+            property string lockWall: "anim"   // fond de l'écran verrouillé : anim | fixe
+            property string lockNotif: "nombre"   // rien | nombre | contenu
+            property bool lockMusic: true   // lecteur sur l'écran verrouillé
+            property bool lockWeather: true   // météo sur l'écran verrouillé
+            property bool lockEmblems: true   // emblèmes à la place des points
+            property bool lockWarn: true   // prévenir 10 s avant de verrouiller
+            property int quitDelay: 10   // secondes pour annuler une extinction
             // centre de contrôle : dispositions, tâches, notes, horloges...
             property var store: ({})
         }
@@ -96,6 +167,34 @@ Singleton {
         function onLauncherPinsChanged() { cfg.save() }
         function onAppUsageChanged() { cfg.save() }
         function onDarkLightChanged() { cfg.save() }
+        function onKeepLChanged() { cfg.save() }
+        function onKeepCChanged() { cfg.save() }
+        function onKeepRChanged() { cfg.save() }
+        function onKeepDChanged() { cfg.save() }
+        function onKeepRoomChanged() { cfg.save() }
+        function onGlassChanged() { cfg.save() }
+        function onFxStyleChanged() { cfg.save() }
+        function onFxPlaceChanged() { cfg.save() }
+        function onFxPowerChanged() { cfg.save() }
+        function onFxGlowChanged() { cfg.save() }
+        function onFxSparksChanged() { cfg.save() }
+        function onNotifPlaceChanged() { cfg.save() }
+        function onNotifTimeChanged() { cfg.save() }
+        function onNotifSoundChanged() { cfg.save() }
+        function onCapAfterChanged() { cfg.save() }
+        function onCapCopyChanged() { cfg.save() }
+        function onCapDelayChanged() { cfg.save() }
+        function onCapPointerChanged() { cfg.save() }
+        function onCapFormatChanged() { cfg.save() }
+        function onCapSoundChanged() { cfg.save() }
+        function onCapDirChanged() { cfg.save() }
+        function onLockWallChanged() { cfg.save() }
+        function onLockNotifChanged() { cfg.save() }
+        function onLockMusicChanged() { cfg.save() }
+        function onLockWeatherChanged() { cfg.save() }
+        function onLockEmblemsChanged() { cfg.save() }
+        function onLockWarnChanged() { cfg.save() }
+        function onQuitDelayChanged() { cfg.save() }
         function onWallModeChanged() { cfg.save() }
         function onReduceMotionChanged() { cfg.save() }
         function onSysFontChanged() { cfg.save(); if (cfg.loaded) Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/ambiance", "police", cfg.sysFont]) }

@@ -3,6 +3,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import "components"
 
 PanelWindow {
     id: v
@@ -36,19 +37,13 @@ PanelWindow {
         Column {
             id: label
             anchors.centerIn: parent
-            spacing: 14
+            spacing: 20
+            visible: !ShellState.veilBusy
             opacity: 0
             layer.enabled: true
             layer.smooth: true
             transform: Translate { id: lift; y: 10 }
-            Rectangle { id: dotV; anchors.horizontalCenter: parent.horizontalCenter; width: 14; height: 14; radius: 7; color: ShellState.veilAcc; antialiasing: true
-                // pendant une déconnexion : le point respire, on voit que ça travaille
-                SequentialAnimation on opacity {
-                    running: ShellState.veilBusy; loops: Animation.Infinite
-                    NumberAnimation { to: 0.25; duration: 520; easing.type: Easing.InOutSine }
-                    NumberAnimation { to: 1; duration: 520; easing.type: Easing.InOutSine }
-                    onStopped: dotV.opacity = 1
-                } }
+            Emblem { id: em; anchors.horizontalCenter: parent.horizontalCenter; size: 108; amb: ShellState.veilId || Theme.id; color: ShellState.veilAcc; hole: ShellState.veilColor }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: ShellState.veilName
@@ -57,6 +52,11 @@ PanelWindow {
             }
         }
     }
+    // au revoir : la même image que l'accueil, avec les lettres qui arrivent
+    Loader { anchors.fill: parent; active: ShellState.veilBusy; opacity: 0; onLoaded: byeIn.restart()
+        NumberAnimation on opacity { id: byeIn; to: 1; duration: 450; running: false }
+        sourceComponent: SplashStage { content: v.modelData === Quickshell.screens[0]; write: true; text: ShellState.veilName } }
+
     // toutes les polices des ambiances sont chargées au démarrage (hors écran) : au moment du
     // changement, le nom s'affiche sans attendre le chargement d'une police
     Repeater {
@@ -85,6 +85,8 @@ PanelWindow {
             PauseAnimation { duration: 240 }
             ParallelAnimation {
                 NumberAnimation { target: label; property: "opacity"; to: 1; duration: 260; easing.type: Easing.OutQuad }
+                NumberAnimation { target: em; property: "scale"; from: 0.4; to: 1; duration: 620; easing.type: Easing.OutBack }
+                NumberAnimation { target: em; property: "rotation"; from: -90; to: 0; duration: 620; easing.type: Easing.OutCubic }
                 NumberAnimation { target: lift; property: "y"; to: 0; duration: 320; easing.type: Easing.OutCubic }
             }
         }

@@ -12,5 +12,5 @@ Item {
             Rectangle { x: parent.width + 1; y: 6; width: 3; height: 8; radius: 1; color: r.cc.t.tx } }
         Column { anchors.verticalCenter: parent.verticalCenter
             Label { cc: r.cc; display: true; bold: true; px: 18; text: r.pct + " %" }
-            Label { visible: r.tile.cs > 1; cc: r.cc; muted: true; px: 11; text: !r.b ? "" : r.b.state === "charging" ? r.cc.tr("En charge", "Charging") : r.b.timeToEmpty || r.cc.tr("Batterie", "Battery") } } }
+            Label { visible: r.tile.cs > 1; cc: r.cc; muted: true; px: 12.5; text: !r.b ? "" : r.b.state === "charging" ? r.cc.tr("En charge", "Charging") : r.b.timeToEmpty || r.cc.tr("Batterie", "Battery") } } }
 }

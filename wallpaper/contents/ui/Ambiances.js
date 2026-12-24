@@ -524,7 +524,8 @@ var list = [
   "motif": "none",
   "clockTx": "#fbefe0",
   "clockMu": "#ecd6bd",
-  "clockHalo": "#cc28140a"
+  "clockHalo": "#cc28140a",
+  "clockAcc": "#f0a35e"
  }
 ];
 function byId(id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return list[0]; }

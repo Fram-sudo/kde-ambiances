@@ -2,6 +2,7 @@
 // garder ou retirer du dock, fermer. Aux couleurs de l'ambiance.
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
 import "../components"
 import ".."
 
@@ -11,13 +12,16 @@ PopupWindow {
     property var entries: []
     color: "transparent"
     property bool wide: false              // liste des fenêtres : plus large, pour lire les titres
-    implicitWidth: wide ? 300 : 240
+    implicitWidth: wide ? 320 : 262
     implicitHeight: col.height + 20
     grabFocus: true
     visible: false
     anchor.edges: Edges.Top
     anchor.gravity: Edges.Top
     anchor.margins.bottom: 10
+
+    BackgroundEffect.blurRegion: Config.glass ? blur : null
+    Region { id: blur; x: box.x; y: box.y; width: box.width; height: box.height; radius: box.radius }
 
     signal pickApps()
     // clic droit sur le dock lui-même (hors icône) : juste « Épingler un logiciel »
@@ -64,13 +68,11 @@ PopupWindow {
         show(item, e, it.windows.length > 1)
     }
 
-    Rectangle {
+    Glass {
         id: box
         anchors.fill: parent
         anchors.margins: 4
-        radius: 14
-        color: Theme.solid
-        border.width: 0
+        radius: Theme.t.radiusTile
         transformOrigin: Item.Bottom
         Column {
             id: col
@@ -82,7 +84,7 @@ PopupWindow {
                     id: en
                     required property var modelData
                     width: col.width
-                    height: modelData.sep ? 9 : modelData.sec !== undefined ? 26 : modelData.win ? 34 : 32
+                    height: modelData.sep ? 9 : modelData.sec !== undefined ? 26 : modelData.win ? 37 : 36
                     Rectangle { visible: !!en.modelData.sep; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Theme.t.bd }
                     Text {
                         visible: en.modelData.sec !== undefined

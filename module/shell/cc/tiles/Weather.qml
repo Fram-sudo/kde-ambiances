@@ -1,62 +1,35 @@
-// Météo Open-Meteo (sans compte). Ville réglable dans Réglages > Général.
+// Météo Open-Meteo (sans compte). Ville réglable dans Réglages > Général. Données partagées : Info.
 import QtQuick
 import "../../components"
 import "../.."
 Item {
     id: r
     property var cc; property var tile
-    property var cur: null
-    property var days: []
-    property string place: ""
-    // toujours la ville choisie dans Réglages > Général (jamais une ville par défaut)
-    readonly property string city: Config.cityLabel || Config.city || ""
-    readonly property bool hasPlace: !!(Config.cityLat || Config.cityLon) || !!Config.city
-    function icon(code) { return code <= 1 ? "sun" : code <= 3 ? "sunset" : code >= 95 ? "zap" : code >= 51 ? "rss" : "moon" }
-    property int req: 0     // seule la dernière demande compte (une réponse en retard est ignorée)
-    function get(url, cb) { const n = r.req; const x = new XMLHttpRequest(); x.onreadystatechange = () => { if (x.readyState === 4 && x.status === 200 && n === r.req) { try { cb(JSON.parse(x.responseText)) } catch (e) {} } }; x.open("GET", url); x.send() }
-    function forecast(lat, lon) {
-        get("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max&forecast_days=4&timezone=auto", w => {
-            r.cur = w.current; r.days = (w.daily.time || []).slice(1).map((d, i) => ({ d: d, code: w.daily.weather_code[i + 1], t: Math.round(w.daily.temperature_2m_max[i + 1]) }))
-        })
-    }
-    function refresh() {
-        if (!Config.loaded) return
-        r.req++
-        r.cur = r.cur && r.place === r.city ? r.cur : null
-        if (Config.cityLat || Config.cityLon) { r.place = r.city; r.forecast(Config.cityLat, Config.cityLon); return }
-        if (!Config.city) { r.place = ""; r.cur = null; r.days = []; return }
-        get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&name=" + encodeURIComponent(Config.city), g => {
-            const c = (g.results || [])[0]; if (!c) return
-            r.place = c.name; r.forecast(c.latitude, c.longitude)
-        })
-    }
-    Connections { target: Config
-        function onLoadedChanged() { r.refresh() }
-        function onCityLatChanged() { r.refresh() }
-        function onCityLonChanged() { r.refresh() }
-        function onCityChanged() { r.refresh() } }
-    Timer { interval: 1800000; repeat: true; running: true; triggeredOnStart: true; onTriggered: r.refresh() }
-    readonly property bool tiny: tile.cs === 1
+    readonly property var cur: Info.cur
+    readonly property bool night: Info.night(Info.now.getHours())
+    readonly property bool tiny: width < 130
+    readonly property bool tall: height > 110
+    readonly property bool wide: width > 330
+    Label { visible: !Info.hasCity; anchors.centerIn: parent; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 3; cc: r.cc; muted: true; px: 13; text: r.cc.tr("Choisis ta ville dans les réglages", "Pick your city in settings")
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { r.cc.settingsTab = "gen"; r.cc.settingsOpen = true } } }
     Row {
-        anchors.centerIn: r.tile.cs <= 2 ? parent : undefined
-        anchors.left: r.tile.cs >= 3 ? parent.left : undefined
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 10
-        Icon { name: r.cur ? r.icon(r.cur.weather_code) : "sun"; size: r.tiny ? 22 : 32; stroke: 1.7; color: r.cc.t.acc; anchors.verticalCenter: parent.verticalCenter }
-        Column {
-            anchors.verticalCenter: parent.verticalCenter
-            Label { cc: r.cc; display: true; bold: true; px: r.tiny ? 18 : 22; text: r.cur ? Math.round(r.cur.temperature_2m) + "°C" : "--°C" }
-            Label { visible: !r.tiny; cc: r.cc; muted: true; px: 11; text: r.hasPlace ? (r.place || r.city) : r.cc.tr("Choisis ta ville dans les réglages", "Pick your city in settings"); elide: Text.ElideNone }
-        }
+        id: top
+        visible: Info.hasCity
+        anchors.horizontalCenter: r.tiny ? parent.horizontalCenter : undefined
+        y: r.tall ? 0 : (parent.height - height) / 2; spacing: 13
+        Icon { name: r.cur ? Info.icon(r.cur.code, r.night) : "cloud"; size: r.tiny ? 26 : 42; stroke: 1.7; color: r.cc.t.at; anchors.verticalCenter: parent.verticalCenter }
+        Column { anchors.verticalCenter: parent.verticalCenter
+            Label { cc: r.cc; display: true; bold: true; px: r.tiny ? 20 : 27; text: r.cur ? r.cur.t + "°" : "--°" }
+            Label { visible: !r.tiny; cc: r.cc; muted: true; px: 12.5; width: Math.min(implicitWidth, r.width - 58); text: Info.city + (r.cur ? ", " + Info.sky(r.cur.code) : "") } }
     }
-    Row {
-        visible: r.tile.cs >= 3
-        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-        spacing: 12
-        Repeater { model: r.days
-            delegate: Column { required property var modelData; spacing: 1
-                Label { cc: r.cc; muted: true; px: 10; text: new Date(modelData.d).toLocaleDateString(Qt.locale(r.cc.fr ? "fr_FR" : "en_GB"), "ddd"); anchors.horizontalCenter: parent.horizontalCenter }
-                Icon { name: r.icon(modelData.code); size: 15; color: r.cc.t.tx; anchors.horizontalCenter: parent.horizontalCenter }
-                Label { cc: r.cc; bold: true; px: 11; text: modelData.t + "°"; anchors.horizontalCenter: parent.horizontalCenter } } }
+    Row {   // les heures qui viennent sous la température, ou les jours à droite quand c'est bas et large
+        visible: Info.hasCity && (r.tall || r.wide)
+        x: r.tall ? 0 : r.width - width; y: r.tall ? parent.height - height : (parent.height - height) / 2
+        width: r.tall ? r.width : 160
+        Repeater { model: r.tall ? Info.hours.slice(0, 5) : Info.days
+            delegate: Column { required property var modelData; width: parent.width / (r.tall ? 5 : 3); spacing: 4
+                Label { anchors.horizontalCenter: parent.horizontalCenter; cc: r.cc; muted: true; px: 12; text: modelData.h !== undefined ? modelData.h + " h" : new Date(modelData.d).toLocaleDateString(Qt.locale(r.cc.fr ? "fr_FR" : "en_GB"), "ddd") }
+                Icon { anchors.horizontalCenter: parent.horizontalCenter; name: Info.icon(modelData.code, modelData.h !== undefined && Info.night(+modelData.h)); size: 18; color: r.cc.t.tx }
+                Label { anchors.horizontalCenter: parent.horizontalCenter; cc: r.cc; bold: true; px: 13; text: modelData.t + "°" } } }
     }
 }
