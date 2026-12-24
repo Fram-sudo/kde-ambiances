@@ -1,15 +1,17 @@
+// Pomodoro : 25 minutes. Il se voit aussi dans la pastille du milieu.
 import QtQuick
+import QtQuick.Shapes
 import "../../components"
+import "../.."
 Item {
     id: r
     property var cc; property var tile
-    property real end: 0
-    readonly property int remaining: { r.cc.nowTick; return Math.max(0, Math.ceil((r.end - Date.now()) / 1000)) }
-    function mmss(s) { return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0") }
-    onRemainingChanged: if (r.end > 0 && r.remaining === 0) { r.end = 0; r.cc.sh("notify-send -a Pomodoro -i chronometer " + r.cc.q(r.cc.tr("Pomodoro terminé", "Pomodoro done")) + " " + r.cc.q(r.cc.tr("Fais une pause de 5 minutes.", "Take a 5-minute break."))) }
-    Column { anchors.verticalCenter: parent.verticalCenter
-        Label { cc: r.cc; display: true; bold: true; px: 28; text: r.end > 0 ? r.mmss(r.remaining) : "25:00" }
-        Label { cc: r.cc; muted: true; px: 11; text: "Pomodoro" } }
-    IconButton { cc: r.cc; size: 36; round: true; active: true; icon: r.end > 0 ? "x" : "playi"; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-        tip: r.end > 0 ? r.cc.tr("Arrêter", "Stop") : r.cc.tr("Lancer 25 min", "Start 25 min"); onClicked: r.end = r.end > 0 ? 0 : Date.now() + 25 * 60000 }
+    readonly property real s: Math.min(width, height)
+    Shape { width: r.s; height: r.s; anchors.centerIn: parent; preferredRendererType: Shape.CurveRenderer
+        ShapePath { strokeColor: r.cc.t.track; strokeWidth: 8; fillColor: "transparent"; PathAngleArc { centerX: r.s / 2; centerY: r.s / 2; radiusX: r.s / 2 - 5; radiusY: r.s / 2 - 5; startAngle: 0; sweepAngle: 360 } }
+        ShapePath { strokeColor: r.cc.t.acc; strokeWidth: 8; fillColor: "transparent"; capStyle: ShapePath.RoundCap; PathAngleArc { centerX: r.s / 2; centerY: r.s / 2; radiusX: r.s / 2 - 5; radiusY: r.s / 2 - 5; startAngle: -90; sweepAngle: Pomo.on ? Math.max(1, 360 * Pomo.remain / Pomo.total) : 360 } } }
+    Column { anchors.centerIn: parent; spacing: 1
+        Label { anchors.horizontalCenter: parent.horizontalCenter; cc: r.cc; px: Math.min(30, r.s * 0.2); bold: true; font.features: ({ "tnum": 1 }); text: Pomo.text }
+        Label { anchors.horizontalCenter: parent.horizontalCenter; cc: r.cc; px: 12; muted: true; text: Pomo.on ? r.cc.tr("Arrêter", "Stop") : "Pomodoro" } }
+    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Pomo.toggle() }
 }

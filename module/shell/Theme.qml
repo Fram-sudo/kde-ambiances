@@ -19,7 +19,16 @@ Singleton {
     function merged(i, ids) {
         const b = Amb.byId(i)
         const m = b.dark && ids.indexOf(i) >= 0 ? Object.assign({}, b, b.dark) : b
-        return Config.sysFont ? Object.assign({}, m, { fontBody: Config.sysFont }) : m
+        return matter(Config.sysFont ? Object.assign({}, m, { fontBody: Config.sysFont }) : m)
+    }
+    // matière v4 : tout ce qui se pose sur le verre est une teinte de la couleur du texte, plus ou moins
+    // forte (tl = tuile, surf = bouton, track = piste). Mêmes noms qu'avant : toutes les tuiles suivent.
+    function hx(c, a) { const q = Qt.color(c), h = v => Math.round(v * 255).toString(16).padStart(2, "0"); return "#" + h(a) + h(q.r) + h(q.g) + h(q.b) }
+    function blend(a, b, k) { const A = Qt.color(a), B = Qt.color(b), h = v => Math.round(v * 255).toString(16).padStart(2, "0"); return "#" + h(A.r * k + B.r * (1 - k)) + h(A.g * k + B.g * (1 - k)) + h(A.b * k + B.b * (1 - k)) }
+    function matter(m) {
+        const L = !!m.light
+        return Object.assign({}, m, { mu: blend(m.mu, m.tx, 0.88), tl: hx(m.tx, L ? 0.05 : 0.06), surf: hx(m.tx, L ? 0.08 : 0.10),
+            track: hx(m.tx, L ? 0.14 : 0.17), line: hx(m.tx, 0.34), soft: hx(m.acc, L ? 0.15 : 0.20), at: L ? m.acc : blend(m.acc, "#ffffff", 0.88) })
     }
     readonly property var t: merged(id, darkIds)
     readonly property bool hasDark: !!Amb.byId(id).dark
@@ -35,7 +44,15 @@ Singleton {
     // la surface des pastilles, rendue opaque (pas de flou derrière une surface au-dessus des fenêtres)
     readonly property color solid: Qt.tint(t.bg, t.surf)
     readonly property bool dark: { const c = Qt.color(t.bg); return 0.299 * c.r + 0.587 * c.g + 0.114 * c.b < 0.5 }
-    readonly property color shadow: dark ? Qt.rgba(0, 0, 0, 0.35) : Qt.rgba(Qt.color(t.tx).r, Qt.color(t.tx).g, Qt.color(t.tx).b, 0.13)
+    // verre : couleur de l'ambiance, un peu transparente (le flou vient de KWin)
+    readonly property real glassA: !Config.glass ? 1 : t.light ? 0.82 : isDark ? 0.90 : 0.76
+    readonly property color glass: Qt.rgba(Qt.color(t.bg).r, Qt.color(t.bg).g, Qt.color(t.bg).b, glassA)
+    readonly property color edge: t.light ? Qt.rgba(1, 1, 1, 0.55) : Qt.rgba(1, 1, 1, 0.10)
+    readonly property color edgeTop: t.light ? Qt.rgba(1, 1, 1, 0.95) : Qt.rgba(1, 1, 1, 0.26)
+    readonly property real rp: Math.min(23, t.radius)          // pastilles
+    readonly property real rd: Math.min(30, t.radius + 6)      // dock
+    readonly property real rc: Math.max(10, t.radius - 6)      // tuiles
+    readonly property color shadow: dark ? Qt.rgba(0, 0, 0, 0.42) : Qt.rgba(Qt.color(t.tx).r, Qt.color(t.tx).g, Qt.color(t.tx).b, 0.13)
     readonly property real accentK: Math.max(0.4, Math.min(1, (Config.accentIntensity || 100) / 100))
     readonly property color acc: Qt.tint(t.bg, Qt.rgba(Qt.color(t.acc).r, Qt.color(t.acc).g, Qt.color(t.acc).b, accentK))
 
@@ -58,7 +75,7 @@ Singleton {
         th.pending = newId
         const nt = merged(newId, Config.darkLight || [])
         ShellState.veilColor = nt.bg; ShellState.veilAcc = nt.acc; ShellState.veilText = nt.tx
-        ShellState.veilName = nt.name; ShellState.veilFont = nt.fontDisplay
+        ShellState.veilId = nt.id; ShellState.veilName = nt.name; ShellState.veilFont = nt.fontDisplay
         ShellState.veil = 1
         th.t0 = Date.now()
         startTimer.restart()

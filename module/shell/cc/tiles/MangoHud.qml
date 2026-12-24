@@ -8,7 +8,7 @@ Item {
     Component.onCompleted: refresh()
     Column { anchors.verticalCenter: parent.verticalCenter
         TileHead { cc: r.cc; icon: "gauge"; text: "MangoHud" }
-        Label { cc: r.cc; muted: true; px: 11; text: r.vis ? r.cc.tr("Affiché en jeu", "Shown in game") : r.cc.tr("Masqué au lancement", "Hidden at start") } }
+        Label { cc: r.cc; muted: true; px: 12.5; text: r.vis ? r.cc.tr("Affiché en jeu", "Shown in game") : r.cc.tr("Masqué au lancement", "Hidden at start") } }
     IconButton { cc: r.cc; size: 36; icon: "eye"; active: r.vis; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
         tip: r.cc.tr("MangoHud (Maj droite + F12 en jeu)", "MangoHud (Right Shift + F12 in game)"); onClicked: r.cc.helper("mangohud-set " + (r.vis ? "off" : "on"), r.refresh) }
 }

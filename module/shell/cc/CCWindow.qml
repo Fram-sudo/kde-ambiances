@@ -35,15 +35,10 @@ PanelWindow {
         onClicked: ShellState.ccOpen = false
     }
 
-    // fond flouté et légèrement teinté derrière le centre (flou KWin via ext-background-effect)
-    Rectangle {
-        id: dim
-        anchors.fill: parent
-        color: Qt.rgba(Qt.color(Theme.t.bg).r, Qt.color(Theme.t.bg).g, Qt.color(Theme.t.bg).b, 0.35)
-        opacity: box.opacity
-        visible: win.alive
-    }
-    BackgroundEffect.blurRegion: Region { item: win.alive ? dim : null }
+    BackgroundEffect.blurRegion: Config.glass && win.alive ? blurs : null
+    Region { id: blurs
+        Region { x: box.x; y: box.y + shift.y; width: box.width; height: box.height; radius: box.radius }
+        Region { x: box.x + cc.x + cc.catalogItem.x; y: box.y + cc.y + shift.y; width: cc.catalogItem.on ? cc.catalogItem.width : 0; height: cc.catalogItem.height; radius: cc.catalogItem.radius } }
 
     // Échap ferme le centre, où que soit le focus dans la fenêtre
     // Échap : ferme d'abord la fenêtre ouverte dans le centre (villes, réglages), puis le centre
@@ -55,22 +50,22 @@ PanelWindow {
     Backend { id: be }
 
     SoftShadow { target: box; lift: 2.5; dy: shift.y }
-    Rectangle {
+    Glass {
         id: box
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 62
-        width: cc.width + 16
-        height: cc.height + 16
-        radius: Theme.t.radius
-        color: Theme.solid
-        border.width: 0
+        y: 70
+        width: cc.width; height: cc.height
+        Behavior on height { NumberAnimation { duration: Motion.slow * 0.8; easing.type: Easing.OutCubic } }
+        radius: Theme.t.radius + 4
+        clip: false
         focus: true
         Keys.onEscapePressed: win.closeTop()
         // les clics dans le centre ne le ferment pas
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
         ControlCentre {
             id: cc
-            x: 8; y: 8
+            maxH: Math.max(520, win.height - 70 - 112)
+            catalogMaxX: win.width - box.x - 312 - 10
             backend: be
             expanded: win.alive
             onRequestClose: ShellState.ccOpen = false
@@ -89,6 +84,7 @@ PanelWindow {
     // ouverture : il descend du haut ; fermeture : il remonte. Une seule animation, sans saut.
     Timer { id: focusLater; interval: 30; onTriggered: { win.contentItem.forceActiveFocus(); box.forceActiveFocus() } }
     ParallelAnimation { id: opening
+        NumberAnimation { target: box; property: "scale"; from: 0.97; to: 1; duration: Motion.slow; easing.type: Easing.OutBack }
         NumberAnimation { target: box; property: "opacity"; to: 1; duration: Motion.normal; easing.type: Easing.OutCubic }
         NumberAnimation { target: shift; property: "y"; from: -40; to: 0; duration: Motion.normal; easing.type: Easing.OutCubic } }
     SequentialAnimation { id: closing

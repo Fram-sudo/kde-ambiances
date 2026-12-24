@@ -1,12 +1,14 @@
 // Accueil à l'ouverture de session. « Bonjour <prénom> » s'écrit pendant l'écran de chargement de KDE
 // (lookandfeel/*/splash/Splash.qml). Quand KDE le ferme, cette fenêtre montre exactement le même texte au
-// même endroit, attend que le bureau soit prêt puis fond : on ne voit pas le passage de l'un à l'autre.
+// même endroit, attend que le bureau soit prêt puis s'ouvre en cercle : on ne voit pas le passage de l'un à l'autre.
 // Si la coque arrive après la fin de l'écran de chargement, l'accueil n'est pas rejoué.
 // Une seule fois par session : pas quand la coque redémarre.
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import "components"
 
 PanelWindow {
     id: w
@@ -27,7 +29,7 @@ PanelWindow {
     readonly property var t: t0 || Theme.t
     readonly property bool primary: modelData === Quickshell.screens[0]
     property string name: ""
-    readonly property string hello: (new Date().getHours() >= 18 || new Date().getHours() < 5 ? "Bonsoir" : "Bonjour") + (name ? " " + name : "")
+    readonly property string hello: (new Date().getHours() >= 18 || new Date().getHours() < 5 ? Config.tr("Bonsoir", "Good evening") : Config.tr("Bonjour", "Hello")) + (name ? " " + name : "")
 
     Process {
         id: who
@@ -36,35 +38,19 @@ PanelWindow {
         stdout: StdioCollector { onStreamFinished: { const n = text.trim(); w.name = n ? n.charAt(0).toUpperCase() + n.slice(1) : "" } }
     }
 
-    Rectangle {
+    Item {
         id: stage
         anchors.fill: parent
-        color: w.t.bg
         opacity: 1
-        Column {
-            anchors.centerIn: parent
-            spacing: 18
-            visible: w.primary && w.running
-            Row {
-                id: letters
-                anchors.horizontalCenter: parent.horizontalCenter
-                Repeater {
-                    model: w.hello.length
-                    delegate: Text {
-                        required property int index
-                        text: w.hello.charAt(index)
-                        color: w.t.tx
-                        font.family: w.t.fontDisplay; font.pixelSize: 64; font.weight: Font.DemiBold
-                        renderType: Text.NativeRendering
-                    }
-                }
-            }
-            Rectangle {   // point d'accent, comme le voile des ambiances
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 10; height: 10; radius: 5; color: w.t.acc
-            }
-        }
+        layer.enabled: w.opening
+        layer.effect: MultiEffect { maskEnabled: true; maskInverted: true; maskSource: hole; maskThresholdMin: 0.5; maskSpreadAtMin: 0.5 }
+        SplashStage { id: pic; anchors.fill: parent; t: w.t; content: w.primary && w.running; text: w.hello; bar: 1 }
     }
+    // le bureau s'ouvre par un cercle qui grandit depuis l'emblème
+    property bool opening: false
+    property real r: 0
+    Item { id: hole; anchors.fill: parent; visible: false; layer.enabled: w.opening
+        Rectangle { x: parent.width / 2 - w.r; y: parent.height / 2 - 73 - w.r; width: w.r * 2; height: w.r * 2; radius: w.r; color: "black"; antialiasing: true } }
 
     // déroulé : l'écran de chargement de KDE est-il là ? oui → on prend le relais ; non → pas d'accueil
     property bool running: false
@@ -78,10 +64,13 @@ PanelWindow {
     Connections {
         target: ShellState
         function onGreetChanged() {
-            if (ShellState.greet === true) { w.t0 = Theme.t; splash.running = true; maxHold.restart() }
+            if (ShellState.greet === true) { w.t0 = Theme.merged(Theme.id, []);   // la version claire, comme l'écran de chargement
+                splash.running = true; maxHold.restart() }
             else if (ShellState.greet === false) { w.blocking = false; stage.opacity = 0 }   // coque redémarrée : pas d'accueil
         }
     }
+    Connections { target: ShellState; function onHelloDemo() { w.t0 = Theme.t; w.r = 0; pic.emblem.scale = 1; pic.emblem.rotation = 0; stage.opacity = 1; w.running = true; w.blocking = true; pic.write = true; demoT.restart() } }
+    Timer { id: demoT; interval: 2600; onTriggered: { pic.write = false; out.restart() } }
     Component.onCompleted: if (ShellState.greet === false) { stage.opacity = 0 }
     // prêt = le pont est connecté (bureau KDE en place) et aucune ambiance n'est en train de s'appliquer
     readonly property bool ready: Bridge.connected && ShellState.veil === 0
@@ -92,7 +81,14 @@ PanelWindow {
     SequentialAnimation {
         id: out
         ScriptAction { script: { maxHold.stop(); splashPoll.stop(); w.blocking = false } }
-        NumberAnimation { target: stage; property: "opacity"; to: 0; duration: Motion.reduced ? 1 : 700; easing.type: Easing.InOutQuad }
+        ScriptAction { script: w.opening = !Motion.reduced && w.primary }
+        ParallelAnimation {
+            NumberAnimation { target: w; property: "r"; from: 0; to: Math.hypot(w.width / 2, w.height / 2 + 80); duration: Motion.reduced ? 1 : 1000; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: pic.emblem; property: "scale"; to: 3; duration: Motion.reduced ? 1 : 700; easing.type: Easing.InCubic }
+            NumberAnimation { target: pic.emblem; property: "rotation"; to: 60; duration: Motion.reduced ? 1 : 700; easing.type: Easing.InCubic }
+            SequentialAnimation { PauseAnimation { duration: Motion.reduced || !w.primary ? 0 : 450 } NumberAnimation { target: stage; property: "opacity"; to: 0; duration: Motion.reduced ? 1 : 550; easing.type: Easing.InOutQuad } }
+        }
+        ScriptAction { script: w.opening = false }
         ScriptAction { script: w.running = false }
     }
 }

@@ -15,6 +15,6 @@ Item {
     }
     Item { id: head; width: parent.width; height: 18
         TileHead { cc: r.cc; icon: r.kind === "cpuGraph" ? "cpu" : r.kind === "gpuGraph" ? "gauge" : "net"; text: r.kind === "cpuGraph" ? "CPU" : r.kind === "gpuGraph" ? "GPU" : r.cc.tr("Réseau", "Network") }
-        Label { anchors.right: parent.right; cc: r.cc; bold: true; px: 12; text: r.now } }
+        Label { anchors.right: parent.right; cc: r.cc; bold: true; px: 13.5; text: r.now } }
     Spark { cc: r.cc; y: head.height + 6; width: parent.width; height: parent.height - y; values: r.vals; max: r.kind === "netGraph" ? 0 : 100 }
 }

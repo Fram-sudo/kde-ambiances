@@ -3,7 +3,7 @@ Text {
     property var cc
     property bool muted: false
     property bool display: false
-    property int px: 12
+    property real px: 12
     property bool bold: false
     color: muted ? cc.t.mu : cc.t.tx
     font.family: display ? cc.t.fontDisplay : cc.t.fontBody

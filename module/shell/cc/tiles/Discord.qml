@@ -8,11 +8,8 @@ Item {
     property bool notif: true
     property bool micMuted: false
     Timer { interval: 4000; repeat: true; running: r.cc.expanded; triggeredOnStart: true
-        onTriggered: { r.cc.helper("app-notif-get " + r.app, o => { if (o) r.notif = o.on }); r.cc.helper("volume", o => { if (o) r.micMuted = o.source.muted }) } }
-    Row { anchors.verticalCenter: parent.verticalCenter; spacing: 10
-        Icon { name: "headset"; size: 19; color: r.cc.t.acc; anchors.verticalCenter: parent.verticalCenter }
-        Label { visible: r.tile.cs >= 3 || r.width > 230; cc: r.cc; bold: true; px: 14; text: r.app === "vesktop" ? "Vesktop" : "Discord"; anchors.verticalCenter: parent.verticalCenter } }
-    Row { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+        onTriggered: { r.cc.helper("app-notif-get " + r.app, o => { if (o) r.notif = !!o.on }); r.cc.helper("volume", o => { if (o) r.micMuted = !!o.source.muted }) } }
+    BigRow { cc: r.cc; anchors.fill: parent; app: r.app; title: r.app === "vesktop" ? "Vesktop" : "Discord"; sub: r.width > 250 ? (r.notif ? r.cc.tr("Notifications activées", "Notifications on") : r.cc.tr("Notifications coupées", "Notifications off")) : ""
         IconButton { cc: r.cc; size: 36; icon: "window"; tip: r.cc.tr("Ouvrir ", "Open ") + r.app; onClicked: r.cc.openApp(r.app, r.app) }
         IconButton { cc: r.cc; size: 36; icon: r.notif ? "bell" : "belloff"; active: r.notif; tip: r.cc.tr("Notifications Discord", "Discord notifications")
             onClicked: { r.notif = !r.notif; r.cc.helper("app-notif " + r.app + (r.notif ? " on" : " off"), null) } }

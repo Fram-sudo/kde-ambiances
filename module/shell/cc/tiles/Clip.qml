@@ -14,11 +14,11 @@ Item {
             delegate: Rectangle {
                 required property string modelData
                 width: r.width; height: 26; radius: 8; color: ma.containsMouse ? r.cc.t.track : r.cc.t.surf
-                Label { x: 8; anchors.verticalCenter: parent.verticalCenter; cc: r.cc; px: 12; text: modelData.replace(/\s+/g, " "); width: parent.width - 16 }
+                Label { x: 8; anchors.verticalCenter: parent.verticalCenter; cc: r.cc; px: 13.5; text: modelData.replace(/\s+/g, " "); width: parent.width - 16 }
                 MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: r.cc.sh("printf %s " + r.cc.q(modelData) + " | wl-copy") }
             }
         }
     }
-    Label { visible: !r.items.length; anchors.centerIn: parent; cc: r.cc; muted: true; px: 12; text: r.cc.tr("Presse-papiers vide", "Clipboard empty") }
+    Label { visible: !r.items.length; anchors.centerIn: parent; cc: r.cc; muted: true; px: 13.5; text: r.cc.tr("Presse-papiers vide", "Clipboard empty") }
 }

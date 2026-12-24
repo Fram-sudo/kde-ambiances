@@ -15,5 +15,10 @@
     <entry name="EcoOnBattery" type="Bool"><default>true</default></entry>
     <entry name="TzShift" type="Int"><default>0</default></entry>
     <entry name="TzLabel" type="String"><default></default></entry>
+    <entry name="FxStyle" type="String"><default>vagues</default></entry>
+    <entry name="FxPlace" type="String"><default>bas</default></entry>
+    <entry name="FxPower" type="Int"><default>70</default></entry>
+    <entry name="FxGlow" type="Bool"><default>true</default></entry>
+    <entry name="FxSparks" type="Bool"><default>true</default></entry>
   </group>
 </kcfg>

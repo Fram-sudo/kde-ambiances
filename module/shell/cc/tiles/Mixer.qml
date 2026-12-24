@@ -15,8 +15,8 @@ Item {
     }
     Item { id: head; width: parent.width; height: 18
         TileHead { cc: r.cc; icon: "sliders"; text: r.cc.tr("Volume par appli", "Per-app volume") }
-        Label { anchors.right: parent.right; cc: r.cc; muted: true; bold: true; px: 11; text: r.streams.length + r.cc.tr(" flux", " streams") } }
-    Label { visible: !r.streams.length; anchors.centerIn: parent; cc: r.cc; muted: true; px: 12; text: r.cc.tr("Aucune appli ne joue de son", "No app is playing sound") }
+        Label { anchors.right: parent.right; cc: r.cc; muted: true; bold: true; px: 12.5; text: r.streams.length + r.cc.tr(" flux", " streams") } }
+    Label { visible: !r.streams.length; anchors.centerIn: parent; cc: r.cc; muted: true; px: 13.5; text: r.cc.tr("Aucune appli ne joue de son", "No app is playing sound") }
     ListView {
         id: mixList
         y: head.height + 6; width: parent.width; height: parent.height - y
@@ -34,8 +34,8 @@ Item {
                     IconImage { id: ai; anchors.centerIn: parent; implicitSize: 16; source: Audio.appIcon(modelData) ? Quickshell.iconPath(Audio.appIcon(modelData), true) : ""; visible: source !== "" }
                     Icon { anchors.centerIn: parent; visible: !ai.visible; name: r.icon(modelData); size: 14; color: r.cc.t.acc } }
                 Column { width: 100; anchors.verticalCenter: parent.verticalCenter
-                    Label { cc: r.cc; bold: true; px: 12; text: Audio.appName(modelData); width: parent.width }
-                    Label { cc: r.cc; muted: true; px: 10; text: (modelData.properties || {})["media.name"] || ""; width: parent.width } }
+                    Label { cc: r.cc; bold: true; px: 13.5; text: Audio.appName(modelData); width: parent.width }
+                    Label { cc: r.cc; muted: true; px: 11.5; text: (modelData.properties || {})["media.name"] || ""; width: parent.width } }
                 Slider { cc: r.cc; width: r.width - 196; value: a ? a.volume * 100 : 0; anchors.verticalCenter: parent.verticalCenter
                     onMoved: (v) => { if (a) a.volume = v / 100 } }
                 IconButton { cc: r.cc; size: 26; round: true; icon: a && a.muted ? "volx" : "vol"; active: !!(a && a.muted); anchors.verticalCenter: parent.verticalCenter

@@ -20,8 +20,12 @@ Singleton {
     // tout ranger (centre, panneaux, menus, lanceur, presse-papiers) : avant une capture d'écran
     signal hideAllRequested()
     function hideAll() { ccOpen = false; hideAllRequested() }
-    // capture : on range tout, la coque attend la fin des animations, puis Spectacle (ambiance-capture)
-    function capture(mode) { hideAll(); Quickshell.execDetached([bin + "ambiance-capture", mode, "--deja-range"]) }
+    // capture : l'outil de la coque (CaptureTool) ; la vidéo passe par Spectacle, une fois tout rangé
+    signal captureAsked(string mode)
+    function capture(mode) {
+        hideAll()
+        if (mode === "video") Quickshell.execDetached([bin + "ambiance-capture", mode, "--deja-range"]); else captureAsked(mode)
+    }
 
     function toggleCC(page) {
         if (page && page !== ccPage) { ccPage = page; ccOpen = true; return }
@@ -115,6 +119,7 @@ Singleton {
     property color veilText: "white"
     property string veilName: ""
     property string veilFont: ""
+    property string veilId: ""        // ambiance dont on montre l'emblème
     property bool veilBusy: false     // point qui pulse sous le texte (déconnexion, redémarrage...)
     // déconnexion, redémarrage, extinction : le voile couvre l'écran tout de suite avec un mot,
     // puis KDE ferme la session (ça prend une ou deux secondes, le temps de fermer les applis).
@@ -123,7 +128,7 @@ Singleton {
         ccOpen = false
         blocked = null
         const t = Theme.t
-        veilColor = t.bg; veilAcc = t.acc; veilText = t.tx; veilFont = t.fontDisplay; veilName = text
+        veilColor = t.bg; veilAcc = t.acc; veilText = t.tx; veilFont = t.fontDisplay; veilName = text; veilId = Theme.id
         veilBusy = true
         veil = 1
         sessionTimer.cmd = cmd
@@ -145,37 +150,56 @@ Singleton {
         } }
     // --- vérification avant d'agir (comme Windows) : ce qui empêcherait la fermeture est listé AVANT,
     // sans rien fermer. Rien ne bloque : on continue (confirm). Quelque chose bloque : écran « guard ».
+    // --- quitter : verrouiller et mettre en veille tout de suite, le reste passe par l'écran « Quitter »
+    property var leaving: null      // { kind } : écran Quitter ouvert ; kind vide = on choisit, sinon compte à rebours
+    property var leaveItems: []     // ce qui bloquerait : [{ icon, app, why, win }] ; le compte à rebours attend alors ton choix
+    property bool leaveKnown: false // la vérification est finie
+    function leave(kind) {
+        hideAll()
+        if (kind === "lock") { Quickshell.execDetached(["loginctl", "lock-session"]); return }
+        leaveItems = []; leaveKnown = false
+        if (kind === "sleep") { checkSession("sleep", items => { if (items.length) { leaveItems = items; leaveKnown = true; leaving = { kind: "sleep" } } else runSession("sleep") }); return }
+        leaving = { kind: kind || "" }
+        checkSession(kind || "power", items => { leaveItems = items; leaveKnown = true })
+    }
+    // le centre s'ouvre sur une rubrique des réglages, ou en mode modification
+    signal settingsAsked(string tab)
+    signal editAsked()
+    function openSettings(tab) { ccOpen = true; settingsAsked(tab || "ecran") }
+    function editTiles() { ccOpen = true; editAsked() }
+    signal idleDemo()
+    signal helloDemo()
+    function tryIdle() { ccOpen = false; idleDemo() }
+    function tryHello() { ccOpen = false; helloDemo() }
+    signal annotateRequested(string path)
+    function annotate(path) { ccOpen = false; annotateRequested(path) }
     readonly property string sdCmd: "gdbus call --session --dest org.kde.Shutdown --object-path /Shutdown --method org.kde.Shutdown."
-    property var guard: null      // { kind, items: [{ icon, app, why, win }] }
     readonly property var unsavedRx: /(^\*|\s\*\s|\*$|\s\*[\s\]—–-]|●|\[modifi|\(modifi|modifié|modified|non enregistr|unsaved)/i
     function sessionLabel(kind) {
-        return ({ sleep: Config.tr("Veille", "Sleep"), logout: Config.tr("À bientôt", "See you soon"),
-                  restart: Config.tr("Redémarrage", "Restarting"), power: Config.tr("Extinction", "Shutting down") })[kind]
+        return Config.tr("À bientôt", "See you soon") + (Info.firstName ? " " + Info.firstName : "")
     }
     function runSession(kind) {
-        guard = null
+        leaving = null
         if (kind === "sleep") { ccOpen = false; Quickshell.execDetached(["sh", "-c", "systemctl suspend -i"]); return }
         sessionAction(sessionLabel(kind), sdCmd + ({ logout: "logout", restart: "logoutAndReboot", power: "logoutAndShutdown" })[kind], kind)
     }
-    // vérifie, puis : onClear() si rien ne bloque (la confirmation habituelle), sinon l'écran guard
-    function checkSession(kind, onClear) {
-        guardProc.kind = kind; guardProc.onClear = onClear
+    // ce qui empêcherait l'action (travail non enregistré, mise à jour en cours...), sans rien fermer
+    function checkSession(kind, done) {
+        guardProc.kind = kind; guardProc.done = done
         guardProc.command = [Quickshell.env("HOME") + "/.local/bin/ambiance-helper", "inhib", kind === "sleep" ? "sleep" : "shutdown"]
         guardProc.running = true
     }
     Process {
         id: guardProc
         property string kind: ""
-        property var onClear: null
+        property var done: null
         stdout: StdioCollector { onStreamFinished: {
             let inh = []; try { inh = JSON.parse(text) || [] } catch (e) { inh = [] }
             const k = guardProc.kind
             const items = (k === "logout" ? [] : inh).map(b => ({ icon: b.app || "system-run", app: b.who, why: b.why || Config.tr("bloque cette action", "is blocking this"), win: "" }))
             if (k !== "sleep")
                 (Bridge.windows || []).forEach(w => { if (st.unsavedRx.test(w.title || "")) items.push({ icon: w.appId || w.cls, app: w.title.replace(/\s+[—–-]\s+[^—–-]+$/, "") || w.cls, why: Config.tr("travail non enregistré", "unsaved work"), win: w.id }) })
-            if (!items.length) { if (guardProc.onClear) guardProc.onClear(); return }
-            st.ccOpen = false
-            st.guard = { kind: k, items: items }
+            if (guardProc.done) guardProc.done(items)
         } }
     }
     function retrySession() { const b = blocked; blocked = null; if (b) sessionAction(veilName, b.cmd, b.kind) }

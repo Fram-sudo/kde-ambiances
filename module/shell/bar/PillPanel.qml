@@ -3,6 +3,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 import Quickshell.Widgets
 import "../components"
@@ -10,9 +11,11 @@ import ".."
 
 PopupWindow {
     id: pp
+    BackgroundEffect.blurRegion: Config.glass ? blur : null
+    Region { id: blur; x: box.x; y: box.y; width: box.width; height: box.height; radius: box.radius }
     property string kind: ""
     color: "transparent"
-    implicitWidth: 316
+    implicitWidth: 336
     implicitHeight: Math.max(60, box.implicitHeight + 8)
     grabFocus: true
     visible: false
@@ -86,7 +89,7 @@ PopupWindow {
         property bool on: false
         property bool dim: false
         signal clicked()
-        width: parent.width; height: 34; radius: 10
+        width: parent.width; height: 38; radius: 12
         color: lma.containsMouse ? pp.t.track : "transparent"
         opacity: dim ? 0.55 : 1
         Row { x: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 10
@@ -105,19 +108,18 @@ PopupWindow {
     }
     component Sep: Rectangle { width: parent.width; height: 1; color: pp.t.bd; opacity: 0.6 }
 
-    Rectangle {
+    Glass {
         id: box
         x: 4; y: 4
         width: pp.implicitWidth - 8
-        implicitHeight: col.implicitHeight + 24
+        implicitHeight: col.implicitHeight + 28
         height: implicitHeight
-        radius: Math.min(pp.t.radius, 18)
-        color: Theme.solid
+        radius: pp.t.radius
         transformOrigin: Item.Top
         Column {
             id: col
-            x: 12; y: 12
-            width: box.width - 24
+            x: 14; y: 14
+            width: box.width - 28
             spacing: 8
             Loader {
                 width: parent.width
@@ -205,12 +207,7 @@ PopupWindow {
             spacing: 8
             Head { title: pp.tr("Son", "Sound")
                 extra: Text { text: Math.round(Audio.volume * 100) + " %"; color: pp.t.mu; font.family: pp.t.fontBody; font.pixelSize: 13; font.weight: Font.Bold } }
-            Row { width: parent.width; spacing: 10
-                Rectangle { width: 30; height: 30; radius: 15; color: Audio.muted ? Theme.acc : pp.t.track
-                    Icon { anchors.centerIn: parent; name: Audio.muted ? "volx" : "vol"; size: 15; color: Audio.muted ? pp.t.af : pp.t.tx }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Audio.toggleMute() } }
-                Slider { cc: pp.ctx; width: parent.width - 40; anchors.verticalCenter: parent.verticalCenter
-                    value: Math.round(Audio.volume * 100); onMoved: (v) => Audio.setVolume(v / 100) } }
+            FatSlider { cc: pp.ctx; width: parent.width; icon: Audio.muted ? "volx" : "vol"; value: Math.round(Audio.volume * 100); onMoved: (v) => Audio.setVolume(v / 100); onIconClicked: Audio.toggleMute() }
             Text { text: pp.tr("Sortie", "Output"); color: pp.t.mu; font.family: pp.t.fontBody; font.pixelSize: 11; font.weight: Font.Bold }
             Repeater {
                 model: Audio.sinks

@@ -25,6 +25,8 @@ Singleton {
                 try { m = JSON.parse(line) } catch (e) { return }
                 if (m.type === "launcher") { br.launcherRequested(); return }
                 if (m.type === "prepareCapture") { ShellState.hideAll(); return }
+                if (m.type === "cursor" && m.wins) { br.layoutAt(m); return }
+                if (m.type === "cursor") { br.cursorAt(m.x, m.y, m.w, m.h, m.output || ""); return }
                 if (m.type !== "state") return
                 br.windows = m.windows || []
                 br.active = m.active
@@ -42,6 +44,10 @@ Singleton {
 
     signal unlocked()
     signal launcherRequested()
+    signal cursorAt(real x, real y, real w, real h, string output)   // réponse à askCursor()
+    signal layoutAt(var o)              // réponse à askLayout() : { output, w, h, wins: [{x, y, w, h, title, active}] }
+    function askLayout() { send({ cmd: "layout" }) }
+    function askCursor() { send({ cmd: "cursor" }) }
     function send(o) { if (sock.connected) { sock.write(JSON.stringify(o) + "\n"); sock.flush() } }
     function activate(id) { send({ cmd: "activate", id: id }) }
     function toggle(id) { send({ cmd: "toggle", id: id }) }

@@ -882,7 +882,400 @@ def inhibitors(what="shutdown"):
     out(rows)
 
 
+# ------------------------------------------------------------------ v4 : tuiles et réglages ajoutés
+def _pictures():
+    d = run("xdg-user-dir", "PICTURES").strip()
+    return d if d and os.path.isdir(d) else os.path.join(HOME, "Images" if os.path.isdir(os.path.join(HOME, "Images")) else "Pictures")
+
+
+def cap_dir(want=""):
+    d = os.path.expanduser(want) if want else os.path.join(_pictures(), "Captures")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def shots(want="", n="8"):
+    """Dernières captures : dossier des captures, et celui de Spectacle."""
+    seen, dirs = [], [cap_dir(want), os.path.join(_pictures(), "Screenshots")]
+    for d in dirs:
+        try:
+            for e in os.scandir(d):
+                if e.is_file() and e.name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
+                    seen.append((e.stat().st_mtime, e.path))
+        except OSError:
+            pass
+    seen.sort(reverse=True)
+    out({"dir": dirs[0], "files": [{"path": p, "t": int(t * 1000)} for t, p in seen[:int(n)]]})
+
+
+def shot_done(path, copy="1"):
+    """Après l'écriture d'une capture : copie dans le presse-papiers."""
+    import mimetypes
+    if copy == "1" and os.path.exists(path):
+        with open(path, "rb") as f:
+            subprocess.Popen(["wl-copy", "-t", mimetypes.guess_type(path)[0] or "image/png"], stdin=f, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    out({"ok": os.path.exists(path)})
+
+
+def trash(path):
+    out({"ok": subprocess.run(["gio", "trash", path], capture_output=True).returncode == 0})
+
+
+def downloads():
+    """Derniers téléchargements ; ceux en cours (.part de Firefox, .crdownload de Chromium) d'abord."""
+    d = run("xdg-user-dir", "DOWNLOAD").strip() or os.path.join(HOME, "Downloads")
+    rows = []
+    try:
+        for e in os.scandir(d):
+            if e.name.startswith(".") or not e.is_file():
+                continue
+            busy = e.name.endswith((".part", ".crdownload", ".download"))
+            st = e.stat()
+            name = re.sub(r"\.(part|crdownload|download)$", "", e.name)
+            if busy:
+                name = re.sub(r"\.[A-Za-z0-9_-]{8}(?=\.[^.]+$)", "", name)      # Firefox ajoute 8 caractères au hasard
+            elif st.st_size == 0:
+                continue
+            rows.append({"name": name, "path": e.path, "size": st.st_size, "busy": busy, "t": int(st.st_mtime * 1000)})
+    except OSError:
+        pass
+    rows.sort(key=lambda r: (not r["busy"], -r["t"]))
+    out({"dir": d, "files": rows[:8]})
+
+
+def folders():
+    r = []
+    for k, fr, en, ic in [("DOWNLOAD", "Reçus", "Downloads", "download"), ("PICTURES", "Images", "Pictures", "image"), ("DOCUMENTS", "Documents", "Documents", "note"), ("VIDEOS", "Vidéos", "Videos", "film")]:
+        d = run("xdg-user-dir", k).strip()
+        if d and os.path.isdir(d) and os.path.realpath(d) != os.path.realpath(HOME):
+            r.append({"path": d, "fr": fr, "en": en, "icon": ic})
+    out(r)
+
+
+def servers(*hosts):
+    """Répond-il ? « hôte » = ping, « hôte:port » ou une adresse http = connexion. Temps en ms, -1 si rien."""
+    import socket, time
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(h):
+        h = re.sub(r"^https?://", lambda m: "S:" if m.group(0) == "https://" else "H:", h.strip()).rstrip("/").split("/")[0]
+        port = None
+        if h[:2] in ("S:", "H:"):
+            port, h = (443 if h[0] == "S" else 80), h[2:]
+        m = re.match(r"^(.*):(\d+)$", h)
+        if m:
+            h, port = m.group(1), int(m.group(2))
+        try:
+            if port:
+                t = time.monotonic()
+                socket.create_connection((h, port), timeout=2).close()
+                return round((time.monotonic() - t) * 1000, 1)
+            o = run("ping", "-c1", "-W2", "-n", "--", h, timeout=4)
+            m = re.search(r"time[=<]([\d.]+)", o)
+            return float(m.group(1)) if m else -1
+        except Exception:
+            return -1
+    with ThreadPoolExecutor(8) as ex:
+        out(list(ex.map(one, hosts)))
+
+
+def github(user):
+    """Contributions publiques des derniers mois (page publique du profil)."""
+    if not re.match(r"^[A-Za-z0-9-]{1,39}$", user or ""):
+        return out({"ok": False})
+    try:
+        html = _fetch("https://github.com/users/%s/contributions" % user)
+        html = html.decode("utf-8", "replace") if isinstance(html, bytes) else html
+    except Exception:
+        return out({"ok": False})
+    days = {}
+    for tag in re.findall(r"<t[dr][^>]*data-date=[^>]*>", html):
+        d, l = re.search(r'data-date="([\d-]+)"', tag), re.search(r'data-level="(\d)"', tag)
+        if d and l:
+            days[d.group(1)] = int(l.group(1))
+    m = re.search(r"([\d,.\s]+)\s+contributions?\s+in the last year", html)
+    out({"ok": bool(days), "levels": [days[k] for k in sorted(days)], "first": min(days) if days else "", "total": re.sub(r"\D", "", m.group(1)) if m else ""})
+
+
+def ding():
+    """Petit son doux à l'arrivée d'une notification (fabriqué ici, une seule fois)."""
+    import array, math, wave
+    p = os.path.join(SND, "notif.wav")
+    if not os.path.exists(p):
+        os.makedirs(SND, exist_ok=True)
+        rate, n = 44100, int(44100 * 0.55)
+        a = array.array("h", (int(9000 * sum(k * math.sin(2 * math.pi * f * max(0, i / rate - d)) * math.exp(-9 * max(0, i / rate - d)) * min(1, max(0, i / rate - d) * 200)
+                                             for f, d, k in ((784, 0, .6), (1175, .09, .5))) * min(1, (n - i) / 2000)) for i in range(n)))
+        with wave.open(p + ".tmp", "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(a.tobytes())
+        os.replace(p + ".tmp", p)
+    for c in (["pw-play", "--volume", "0.5", p], ["paplay", "--volume", "32000", p]):
+        if shutil.which(c[0]):
+            subprocess.Popen(c, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); break
+
+
+def screentime(add=""):
+    """Temps passé par appli aujourd'hui. add = « appli » : une minute de plus."""
+    import time
+    f = os.path.join(HOME, ".local/share/ambiances/temps-ecran.json")
+    today = time.strftime("%Y-%m-%d")
+    try:
+        d = json.load(open(f))
+    except Exception:
+        d = {}
+    if add:
+        day = d.setdefault(today, {})
+        day[add] = day.get(add, 0) + 1
+        for k in sorted(d)[:-14]:
+            del d[k]
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        json.dump(d, open(f + ".tmp", "w"))
+        os.replace(f + ".tmp", f)
+    day = d.get(today, {})
+    out({"total": sum(day.values()), "apps": sorted(([k, v] for k, v in day.items()), key=lambda x: -x[1])[:8]})
+
+
+# --- bruits de fond : fabriqués ici (aucun fichier à télécharger), joués en boucle par pacat
+SND = os.path.join(os.path.expanduser("~"), ".cache/ambiances/sons")
+SND_RATE = 24000
+
+
+def _snd_make(kind):
+    import random, math, array
+    rnd, sr, n = random.Random(7), SND_RATE, SND_RATE * 24
+    fade = sr * 2
+    tot, o = n + fade, []
+    a = b = c = 0.0
+    white = rnd.random
+    if kind == "pluie":
+        drops = [0.0] * tot
+        for _ in range(1500):
+            p, amp, f, dur = rnd.randrange(tot - 900), rnd.random() ** 3 * 0.5, rnd.uniform(1800, 5200), rnd.randrange(150, 700)
+            for i in range(dur):
+                drops[p + i] += amp * math.exp(-i / (dur * 0.22)) * math.sin(6.2832 * f * i / sr)
+        for i in range(tot):
+            w = white() * 2 - 1
+            a += 0.42 * (w - a); b += 0.03 * (a - b)
+            o.append((a - b) * 0.42 + drops[i] * 0.35)
+    elif kind == "feu":
+        cr = [0.0] * tot
+        for _ in range(420):
+            p, amp, dur = rnd.randrange(tot - 1600), rnd.random() ** 4, rnd.randrange(40, 900)
+            x = 0.0
+            for i in range(dur):
+                x += 0.6 * ((white() * 2 - 1) - x)
+                cr[p + i] += amp * x * math.exp(-i / (dur * 0.18))
+        for i in range(tot):
+            w = white() * 2 - 1
+            a += 0.02 * (w - a); b += 0.012 * (a - b)
+            o.append(b * (5.5 + 1.8 * math.sin(i / sr * 1.7) * math.sin(i / sr * 0.6)) + cr[i] * 0.9)
+    elif kind == "foret":
+        bird = [0.0] * tot
+        for _ in range(26):
+            p, f0, reps, amp = rnd.randrange(tot - sr * 2), rnd.uniform(2300, 4300), rnd.randrange(2, 7), rnd.uniform(0.05, 0.2)
+            ln, ph = rnd.randrange(1100, 2600), 0.0
+            for r in range(reps):
+                s = p + r * int(ln * 1.5)
+                for i in range(ln):
+                    if s + i >= tot:
+                        break
+                    u = i / ln
+                    ph += 6.2832 * f0 * (1 + 0.22 * math.sin(3.1416 * u) + 0.05 * math.sin(u * 40)) / sr
+                    bird[s + i] += amp * math.sin(3.1416 * u) ** 2 * math.sin(ph)
+        for i in range(tot):
+            w = white() * 2 - 1
+            a += 0.10 * (w - a); b += 0.008 * (a - b)
+            o.append((a - b) * (0.20 + 0.10 * math.sin(i / sr * 0.52) + 0.05 * math.sin(i / sr * 1.3)) + bird[i])
+    else:   # vagues
+        for i in range(tot):
+            w = white() * 2 - 1
+            t = (i / sr) % 8 / 8
+            env = 0.18 + 0.82 * (math.sin(3.1416 * min(1, t * 1.9)) ** 2 if t < 0.53 else 0.0) + 0.25 * math.exp(-((t - 0.62) * 9) ** 2)
+            k = 0.05 + 0.30 * env
+            a += k * (w - a); b += 0.01 * (a - b)
+            o.append((a - b) * env * 0.75)
+    for i in range(fade):       # la fin se fond dans le début : la boucle ne s'entend pas
+        u = i / fade
+        o[i] = o[i] * math.sqrt(u) + o[n + i] * math.sqrt(1 - u)
+    m = max(abs(x) for x in o[:n]) or 1
+    os.makedirs(SND, exist_ok=True)
+    p = os.path.join(SND, kind + ".s16")
+    with open(p + ".tmp", "wb") as f:
+        array.array("h", (int(max(-1, min(1, x / m * 0.8)) * 32000) for x in o[:n])).tofile(f)
+    os.replace(p + ".tmp", p)
+    return p
+
+
+def sound_play(kind, vol="60"):
+    """Boucle de lecture (processus à part, arrêté par sound-stop)."""
+    p = os.path.join(SND, kind + ".s16")
+    if not os.path.exists(p):
+        _snd_make(kind)
+    data = open(p, "rb").read()
+    names = {"pluie": "Pluie", "feu": "Cheminée", "foret": "Forêt", "vagues": "Vagues"}
+    pr = subprocess.Popen(["pacat", "--playback", "--raw", "--format=s16le", "--channels=1", f"--rate={SND_RATE}", f"--volume={int(int(vol) * 655.36)}",
+                           "--client-name=Bruits de fond", f"--stream-name={names.get(kind, kind)}"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        while pr.poll() is None:
+            pr.stdin.write(data)
+    except (BrokenPipeError, OSError):
+        pass
+
+
+SOUNDS = ("pluie", "feu", "foret", "vagues")
+
+
+def sounds():
+    out({k: subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", f"ambiance-helper sound-play {k}"], capture_output=True).returncode == 0 for k in SOUNDS})
+
+
+def sound_set(kind, on, vol="60"):
+    if kind in SOUNDS:
+        subprocess.run(["pkill", "-u", str(os.getuid()), "-f", f"ambiance-helper sound-play {kind}"], capture_output=True)
+        if on == "on":
+            spawn(os.path.realpath(__file__), "sound-play", kind, vol)
+    out({"ok": kind in SOUNDS})
+
+
+# --- raccourcis clavier du thème : lus et changés dans KDE (kglobalaccel)
+KEYS = [("ambiances-launcher", "Recherche", "Search"), ("ambiances-cc", "Centre de contrôle", "Control centre"), ("ambiances-clip", "Presse-papiers", "Clipboard"),
+        ("ambiances-capture-zone", "Capturer une zone", "Capture a region"), ("ambiances-capture-fenetre", "Capturer une fenêtre", "Capture a window"),
+        ("ambiances-capture-ecran", "Capturer tout l'écran", "Capture the screen"), ("ambiances-capture-video", "Filmer l'écran", "Record the screen"),
+        ("ambiances-next", "Ambiance suivante", "Next ambiance"), ("ambiances-mode", "Mode suivant", "Next mode"), ("ambiances-quitter", "Quitter", "Leave"), ("ambiances-aide", "Liste des raccourcis", "Shortcut list")]
+
+
+def _shortcuts():
+    """[(groupe, action, [touches])] de kglobalshortcutsrc."""
+    r, g = [], ""
+    for l in read(os.path.join(HOME, ".config/kglobalshortcutsrc"), "").splitlines():
+        if l.startswith("["):
+            g = l.strip("[]").replace("][", "/")
+        elif "=" in l:
+            k, v = l.split("=", 1)
+            cur = v if g.startswith("services/") else v.split(",")[0]
+            r.append((g, k, [x for x in cur.replace("\\t", "\t").split("\t") if x and x != "none"]))
+    return r
+
+
+def keys():
+    s = {g: ks for g, k, ks in _shortcuts() if k == "_launch"}
+    out([{"id": i, "fr": f, "en": e, "keys": s.get(f"services/{i}.desktop", [])} for i, f, e in KEYS])
+
+
+def keys_set(ident, text, code):
+    """Nouvelle touche. text = « Meta+J », code = le même, en code Qt. Refuse si elle est déjà prise."""
+    if ident not in [k[0] for k in KEYS]:
+        return out({"ok": False})
+    norm = lambda t: "+".join(sorted(t.lower().split("+")))
+    for g, k, ks in _shortcuts():
+        if g != f"services/{ident}.desktop" and any(norm(x) == norm(text) for x in ks):
+            who = next((f for i, f, _ in KEYS if g == f"services/{i}.desktop"), k if k != "_launch" else g.split("/")[-1].replace(".desktop", ""))
+            return out({"ok": False, "by": who})
+    old = next((ks for g, k, ks in _shortcuts() if g == f"services/{ident}.desktop" and k == "_launch"), [])
+    new = [text] + ([x for x in old if x == "Meta"] if ident == "ambiances-launcher" else [])
+    run("kwriteconfig6", "--file", "kglobalshortcutsrc", "--group", "services", "--group", ident + ".desktop", "--key", "_launch", "\t".join(new))
+    live = False
+    try:
+        from gi.repository import Gio, GLib
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        bus.call_sync("org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel", "setForeignShortcutKeys",
+                      GLib.Variant("(asa(ai))", ([ident + ".desktop", "_launch", ident, "_launch"], [([int(code), 0, 0, 0],)])), None, Gio.DBusCallFlags.NONE, 2000, None)
+        live = True
+    except Exception:
+        pass
+    out({"ok": True, "live": live})
+
+
+def _bool(s):
+    return s in ("1", "true", "on")
+
+
+def lock_state(js):
+    """Ce que l'écran verrouillé a le droit de montrer : écrit par la coque, lu par LockScreen.qml."""
+    p = os.path.join(CONF, "verrou.json")
+    os.makedirs(CONF, exist_ok=True)
+    with open(p + ".tmp", "w") as f:
+        f.write(js)
+    os.chmod(p + ".tmp", 0o600)
+    os.replace(p + ".tmp", p)
+    # le même en QML : l'écran verrouillé de KDE n'a pas le droit de lire un fichier texte
+    q = os.path.join(CONF, "Etat.qml")
+    data = json.dumps(json.loads(js))       # tout en ASCII, échappé : rien ne peut sortir des guillemets
+    with open(q + ".tmp", "w") as f:
+        os.chmod(q + ".tmp", 0o600)
+        f.write("import QtQuick\nQtObject { property var d: (" + data + ") }\n")
+    os.replace(q + ".tmp", q)
+    out({"ok": True})
+
+
+def _frow(path):
+    st = os.stat(path)
+    return {"name": os.path.basename(path), "path": path, "dir": os.path.dirname(path).replace(os.path.expanduser("~"), "~", 1), "t": int(st.st_mtime * 1000), "size": st.st_size, "isDir": os.path.isdir(path)}
+
+def files(q=""):
+    """Fichiers trouvés par leur nom : l'index de KDE (Baloo) s'il est là, sinon une recherche courte dans le dossier personnel."""
+    import unicodedata
+    home = os.path.expanduser("~")
+    flat = lambda t: "".join(c for c in unicodedata.normalize("NFD", t.lower()) if unicodedata.category(c) != "Mn")
+    q = q.strip(); nq = flat(q); got = []
+    if len(nq) < 2: return out([])
+    tool = shutil.which("baloosearch6") or shutil.which("baloosearch")
+    if tool:
+        got = [re.sub(r"\x1b\[[0-9;]*m", "", l).strip() for l in run(tool, "-l", "60", "filename:" + q, timeout=3).splitlines()]
+        got = [g for g in got if g.startswith("/")]
+    if len(got) < 4:
+        end = time.time() + 1.2
+        skip = {"node_modules", "__pycache__", "Steam", "steamapps", "target", "build"}
+        for base, dirs, names in os.walk(home):
+            depth = base[len(home):].count(os.sep)
+            dirs[:] = [] if depth >= 5 else [d for d in dirs if not d.startswith(".") and d not in skip]
+            got += [os.path.join(base, n) for n in dirs + names if not n.startswith(".") and nq in flat(n)]
+            if time.time() > end or len(got) > 200: break
+    rows, seen = [], set()
+    for g in got:
+        if g in seen or "/." in g[len(home):]: continue
+        seen.add(g)
+        try: rows.append(_frow(g))
+        except OSError: pass
+    rows.sort(key=lambda r: (0 if flat(r["name"]).startswith(nq) else 1 if nq in flat(r["name"]) else 2, -r["t"]))
+    out(rows[:12])
+
+def recents():
+    """Derniers fichiers ouverts (la liste commune aux applis du bureau)."""
+    import xml.etree.ElementTree as ET
+    from urllib.parse import unquote
+    rows = []
+    try:
+        for b in ET.parse(os.path.expanduser("~/.local/share/recently-used.xbel")).getroot().findall("bookmark"):
+            h = b.get("href", "")
+            if h.startswith("file://"): rows.append((b.get("visited") or b.get("modified") or "", unquote(h[7:])))
+    except Exception: pass
+    res = []
+    for _, f in sorted(rows, reverse=True):
+        try: r = _frow(f)
+        except OSError: continue
+        if not r["isDir"] and "/." not in f: res.append(r)
+        if len(res) == 6: break
+    out(res)
+
+def kcms(lang="fr"):
+    """Les pages des réglages de KDE : nom, description, icône, module."""
+    import configparser, glob
+    res = []
+    for f in sorted(glob.glob("/usr/share/applications/kcm_*.desktop")):
+        c = configparser.RawConfigParser(strict=False, interpolation=None, delimiters=("=",)); c.optionxform = str
+        try:
+            c.read(f, encoding="utf-8"); d = c["Desktop Entry"]
+            pick = lambda k: d.get(k + "[%s]" % lang) or d.get(k) or ""
+            res.append({"id": os.path.basename(f)[:-8], "name": pick("Name"), "desc": pick("Comment"), "icon": d.get("Icon", "systemsettings"), "words": pick("X-KDE-Keywords") or pick("Keywords")})
+        except Exception: pass
+    out(res)
+
 CMDS = {
+    "ding": ding,
+    "files": files, "recents": recents, "kcms": kcms,
+    "shots": shots, "shot-done": shot_done, "cap-dir": lambda w="": out({"dir": cap_dir(w)}), "trash": trash, "downloads": downloads, "folders": folders, "servers": servers, "github": github,
+    "screentime": screentime, "sounds": sounds, "sound-set": sound_set, "sound-play": sound_play, "keys": keys, "keys-set": keys_set, "lock-state": lock_state,
     "inhib": inhibitors,
     "sensors": sensors, "procs": procs, "kill": kill, "renice": renice, "updates": updates, "upgrade": upgrade, "sys": sysinfo, "ping": ping,
     "devices": devices, "battery": battery, "wifi": wifi, "bt": bt, "night": night, "night-set": night_set, "profile": profile,

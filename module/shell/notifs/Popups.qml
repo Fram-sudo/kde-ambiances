@@ -13,7 +13,7 @@ PanelWindow {
     property var modelData
     screen: modelData
     anchors { top: true; right: true }
-    margins { top: 62; right: 12 }
+    margins { top: 70; right: 14 }
     implicitWidth: 380
     implicitHeight: Math.max(1, col.height + 8)
     color: "transparent"
@@ -21,8 +21,10 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "ambiances-notifications"
     // seulement sur l'écran principal, et jamais par-dessus un jeu
-    visible: modelData === Quickshell.screens[0] && Notifs.popups.length > 0 && !Bridge.gameFullscreen   // notifications cachées en jeu seulement
+    visible: Config.notifPlace === "coin" && modelData === Quickshell.screens[0] && Notifs.popups.length > 0 && !Bridge.gameFullscreen   // notifications cachées en jeu seulement
     mask: Region { item: col }
+    BackgroundEffect.blurRegion: Config.glass ? blur : null
+    Region { id: blur; item: col; radius: Theme.t.radius }
 
     Column {
         id: col
@@ -30,16 +32,14 @@ PanelWindow {
         spacing: 10
         Repeater {
             model: Notifs.popups
-            delegate: Rectangle {
+            delegate: Glass {
                 id: card
                 required property var modelData
                 readonly property var n: modelData
                 width: col.width
                 height: body.height + 26
                 // « carte douce » : fond plein de l'ambiance, aucun contour
-                radius: 18
-                color: Theme.solid
-                border.width: 0
+                radius: Theme.t.radius
                 property date born: new Date()
                 property int ago: 0
                 Timer { interval: 30000; repeat: true; running: true; onTriggered: card.ago = Math.floor((Date.now() - card.born) / 60000) }
@@ -48,7 +48,7 @@ PanelWindow {
                 NumberAnimation { id: slideIn; target: card; property: "x"; from: 400; to: 0; duration: Motion.normal; easing.type: Easing.OutCubic }
 
                 Timer {   // disparition automatique (pas pour les urgences)
-                    interval: card.n.expireTimeout > 0 ? card.n.expireTimeout : 6500
+                    interval: card.n.expireTimeout > 0 ? card.n.expireTimeout : Math.max(2, Config.notifTime) * 1000
                     running: card.n.urgency !== NotificationUrgency.Critical && !hover.containsMouse
                     onTriggered: Notifs.dismissPopup(card.n)
                 }

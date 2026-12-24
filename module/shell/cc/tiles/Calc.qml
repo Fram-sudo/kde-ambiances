@@ -16,7 +16,7 @@ Column {
                     if (!/^[0-9+\-*/(). %]+$/.test(s) || !s.trim()) { r.res = ""; return }
                     try { const v = Function("return (" + s + ")")(); r.res = isFinite(v) ? "= " + (Math.round(v * 1e6) / 1e6).toString().replace(".", r.cc.fr ? "," : ".") : "" } catch (e) { r.res = "" }
                 }
-                Label { cc: r.cc; muted: true; px: 13; text: "12 × 4,5"; visible: !inp.text && !inp.activeFocus } } }
+                Label { cc: r.cc; muted: true; px: 14.5; text: "12 × 4,5"; visible: !inp.text && !inp.activeFocus } } }
     }
     Label { cc: r.cc; bold: true; px: 15; color: r.cc.t.acc; width: r.width; horizontalAlignment: Text.AlignRight; text: r.res }
 }

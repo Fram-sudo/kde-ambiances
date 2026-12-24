@@ -24,6 +24,7 @@ ShellRoot {
             TopBar { modelData: sc.modelData }
             Dock { modelData: sc.modelData }
             Popups { modelData: sc.modelData }
+            Reserve { modelData: sc.modelData }
         }
     }
 
@@ -40,8 +41,12 @@ ShellRoot {
     // voile de transition, créé en dernier : il passe devant tout
     Variants { model: Quickshell.screens; delegate: TransitionVeil {} }
     Variants { model: Quickshell.screens; delegate: SessionNotice {} }
-    Variants { model: Quickshell.screens; delegate: SessionGuard {} }
+    Variants { model: Quickshell.screens; delegate: LeaveScreen {} }
+    Component.onCompleted: Watch.start()
+    Variants { model: Quickshell.screens; delegate: IdleWarn {} }
+    CaptureTool {}
     HelpWindow { id: helpWin; modelData: Quickshell.screens[0] }
+    IpcHandler { target: "quitter"; function toggle(): void { if (ShellState.leaving) ShellState.leaving = null; else ShellState.leave("") } }
     IpcHandler { target: "aide"; function toggle(): void { helpWin.toggle() } }
     Variants { model: Quickshell.screens; delegate: Greeting {} }   // en dernier : par-dessus le voile des ambiances
 

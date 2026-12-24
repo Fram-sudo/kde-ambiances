@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ambiance set <id> | next | current | default [<id>] | police | diag | update | uninstall | version
+# ambiance set <id> | next | current | default [<id>] | police | verrou | diag | update | uninstall | version
 # « default » lit l'ambiance de démarrage, « default <id> » l'enregistre (sans changer l'ambiance en cours)
 set -euo pipefail
 L=(sakura foret neon encre lofi golden course abysses aurore kiku hanabi chocolat)
@@ -29,6 +29,8 @@ case "${1:-current}" in
              [ -x "$src/uninstall.sh" ] || { echo "Dépôt introuvable ($src)."; exit 1; }
              exec bash "$src/uninstall.sh" ;;
   version) cat "$(cat "$HOME/.config/ambiances/source" 2>/dev/null || echo "$HOME/.local/share/ambiances-src")/VERSION" 2>/dev/null || echo inconnue ;;
+  # écran verrouillé des ambiances : essai (dans une fenêtre) | activer | desactiver | etat
+  verrou) exec "$HOME/.local/share/ambiances/verrou.sh" "${2:-etat}" ;;
   # ce que consomme chaque morceau du thème, mesuré sur 3 secondes
   diag) exec python3 - "${2:-3}" <<'PY'
 import os, sys, time
@@ -77,5 +79,5 @@ try:
 except Exception: pass
 PY
 ;;
-  *) echo "usage : ambiance set <nom> | next | current | default [<nom>] | police [<nom>] | diag [secondes] | update | uninstall | version"; exit 1 ;;
+  *) echo "usage : ambiance set <nom> | next | current | default [<nom>] | police [<nom>] | verrou [essai|activer|desactiver] | diag [secondes] | update | uninstall | version"; exit 1 ;;
 esac

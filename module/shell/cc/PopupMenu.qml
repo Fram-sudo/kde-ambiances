@@ -21,12 +21,12 @@ Item {
         NumberAnimation { target: box; property: "scale"; to: 1; duration: Motion.fast } }
     Rectangle {
         id: box
-        width: 250
+        width: 264
         height: col.height + 12
-        radius: 14
+        radius: Theme.rc
         transformOrigin: Item.TopLeft
-        color: Qt.tint(pm.cc.t.bg, Qt.rgba(Qt.color(pm.cc.t.surf).r, Qt.color(pm.cc.t.surf).g, Qt.color(pm.cc.t.surf).b, 0.7))
-        border.width: 0
+        color: Theme.solid
+        border.width: 1; border.color: Theme.edge
         Column {
             id: col
             x: 6; y: 6
@@ -42,22 +42,22 @@ Item {
             }
         }
     }
-    Component { id: sepC; Item { height: 9; Rectangle { anchors.centerIn: parent; width: parent.width - 16; height: 1; color: pm.cc.t.bd } } }
-    Component { id: secC; Item { height: 26; Label { cc: pm.cc; x: 10; y: 8; text: String(parent.parent.entry.sec).toUpperCase(); px: 10; bold: true; muted: true; font.letterSpacing: 1.2; width: parent.width - 20 } } }
+    Component { id: sepC; Item { height: 9; Rectangle { anchors.centerIn: parent; width: parent.width - 16; height: 1; color: pm.cc.t.track } } }
+    Component { id: secC; Item { height: 26; Label { cc: pm.cc; x: 10; y: 8; text: String(parent.parent.entry.sec); px: 12; bold: true; muted: true; width: parent.width - 20 } } }
     Component {
         id: itemC
         Rectangle {
             id: it
             readonly property var e: parent ? parent.entry : ({})
-            height: 32; radius: 9
-            color: ma.containsMouse ? (e.danger ? "#ef4444" : pm.cc.t.acc) : "transparent"
-            readonly property color fg: ma.containsMouse ? (e.danger ? "white" : pm.cc.t.af) : (e.danger ? "#ef4444" : pm.cc.t.tx)
+            height: 36; radius: Math.max(4, Theme.rc - 5)
+            color: ma.containsMouse ? (e.danger ? "#ef4444" : pm.cc.t.soft) : "transparent"
+            readonly property color fg: ma.containsMouse ? (e.danger ? "white" : pm.cc.t.tx) : (e.danger ? "#ef4444" : pm.cc.t.tx)
             Row {
                 x: 10; anchors.verticalCenter: parent.verticalCenter
                 spacing: 10
-                Item { width: 16; height: 16; Icon { anchors.centerIn: parent; visible: !!it.e.icon; name: it.e.icon || "circle"; size: 15; color: ma.containsMouse ? it.fg : (it.e.danger ? "#ef4444" : pm.cc.t.acc) } }
-                Label { cc: pm.cc; text: it.e.label || ""; px: 12; bold: true; color: it.fg; width: it.width - 56 - rl.width }
-                Label { id: rl; cc: pm.cc; text: it.e.right || ""; px: 11; color: it.fg; opacity: 0.7 }
+                Item { width: 16; height: 16; Icon { anchors.centerIn: parent; visible: !!it.e.icon; name: it.e.icon || "circle"; size: 15; color: it.e.danger ? it.fg : pm.cc.t.at } }
+                Label { cc: pm.cc; text: it.e.label || ""; px: 13.5; bold: true; color: it.fg; width: it.width - 56 - rl.width }
+                Label { id: rl; cc: pm.cc; text: it.e.right || ""; px: 12; color: it.fg; opacity: 0.7 }
             }
             Icon { visible: !!it.e.checked; name: "check"; size: 15; color: it.fg; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter }
             MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

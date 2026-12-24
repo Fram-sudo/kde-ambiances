@@ -22,6 +22,7 @@ IFACE_XML = """
     <method name="windows"><arg type="s" name="json" direction="in"/></method>
     <method name="active"><arg type="s" name="json" direction="in"/></method>
     <method name="desktops"><arg type="s" name="json" direction="in"/></method>
+    <method name="cursor"><arg type="s" name="json" direction="in"/></method>
     <method name="launcher"/>
     <method name="prepareCapture"/>
   </interface>
@@ -243,6 +244,16 @@ def run_command(cmd):
                           GLib.Variant("(ss)", (wid, cmd.get("name", ""))), None, Gio.DBusCallFlags.NONE, 2000, None)
         except GLib.Error as e:
             log("renommer le bureau", e.message)
+    elif c == "cursor":     # où est vraiment la souris ? (la coque vérifie qu'elle n'est plus sur le dock)
+        run_kwin_script('const p = workspace.cursorPos; const o = workspace.screenAt ? workspace.screenAt(p) : null; const g = o ? o.geometry : {x:0,y:0,width:0,height:0};'
+                        ' callDBus("%s", "%s", "fr.framana.Ambiances.Bridge", "cursor", JSON.stringify({x: p.x - g.x, y: p.y - g.y, w: g.width, h: g.height, output: o ? o.name : ""}));' % (BUS_NAME, OBJ), "ambiances-cursor")
+    elif c == "layout":     # pour une capture : l'écran sous la souris et ses fenêtres visibles, celle du dessus d'abord
+        run_kwin_script('const o = workspace.screenAt ? workspace.screenAt(workspace.cursorPos) : workspace.activeScreen; const g = o.geometry; const l = [];'
+                        ' for (const w of workspace.stackingOrder) { if (!w.normalWindow || w.minimized || w.skipTaskbar) continue;'
+                        ' if (!w.onAllDesktops && !(w.desktops || []).some(d => d.id === workspace.currentDesktop.id)) continue;'
+                        ' const f = w.frameGeometry, x = Math.max(0, f.x - g.x), y = Math.max(0, f.y - g.y), r = Math.min(g.width, f.x - g.x + f.width), b = Math.min(g.height, f.y - g.y + f.height);'
+                        ' if (r - x > 20 && b - y > 20) l.unshift({x: x, y: y, w: r - x, h: b - y, title: String(w.caption || ""), active: w === workspace.activeWindow}); }'
+                        ' callDBus("%s", "%s", "fr.framana.Ambiances.Bridge", "cursor", JSON.stringify({output: o.name, w: g.width, h: g.height, wins: l}));' % (BUS_NAME, OBJ), "ambiances-layout")
     elif c == "resync":
         load_watcher()
     return False
@@ -256,8 +267,8 @@ def load_watcher():
 
 
 # ------------------------------------------------------------------ D-Bus : ce que KWin nous envoie
-def send_event(ev):
-    data = (json.dumps({"type": ev}) + "\n").encode()
+def send_event(ev, extra=None):
+    data = (json.dumps(dict(extra or {}, type=ev)) + "\n").encode()
     with lock:
         for c in list(clients):
             try:
@@ -276,6 +287,10 @@ def on_method(conn, sender, path, iface, method, params, invocation):
         data = json.loads(params.unpack()[0])
     except (ValueError, IndexError):
         data = None
+    if method == "cursor":
+        invocation.return_value(None)
+        send_event("cursor", data or {})
+        return
     if method == "windows":
         state["windows"] = data or []
     elif method == "active":
