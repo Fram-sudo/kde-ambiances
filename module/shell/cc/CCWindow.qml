@@ -35,10 +35,16 @@ PanelWindow {
         onClicked: ShellState.ccOpen = false
     }
 
-    BackgroundEffect.blurRegion: Config.glass && win.alive ? blurs : null
-    Region { id: blurs
-        Region { x: box.x; y: box.y + shift.y; width: box.width; height: box.height; radius: box.radius }
-        Region { x: box.x + cc.x + cc.catalogItem.x; y: box.y + cc.y + shift.y; width: cc.catalogItem.on ? cc.catalogItem.width : 0; height: cc.catalogItem.height; radius: cc.catalogItem.radius } }
+    // tout l'écran derrière le centre est flouté et légèrement teinté (flou KWin), même avec les panneaux
+    // « Pleins » : c'est voulu, on ne voit plus que le centre
+    Rectangle {
+        id: dim
+        anchors.fill: parent
+        color: Qt.rgba(Qt.color(Theme.t.bg).r, Qt.color(Theme.t.bg).g, Qt.color(Theme.t.bg).b, 0.35)
+        opacity: box.opacity
+        visible: win.alive
+    }
+    BackgroundEffect.blurRegion: Region { item: win.alive ? dim : null }
 
     // Échap ferme le centre, où que soit le focus dans la fenêtre
     // Échap : ferme d'abord la fenêtre ouverte dans le centre (villes, réglages), puis le centre
