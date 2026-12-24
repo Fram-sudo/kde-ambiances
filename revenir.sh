@@ -6,9 +6,12 @@ Z="$HOME/.local/share/ambiances-avant.tar.gz"
 tar -tzf "$Z" >/dev/null || { echo "La copie est abîmée, je ne touche à rien."; exit 1; }
 [ -x "$HOME/.local/share/ambiances/verrou.sh" ] && "$HOME/.local/share/ambiances/verrou.sh" retirer
 systemctl --user stop ambiances-shell.service ambiances-bridge.service ambiances-audio.service ambiances-clip.service ambiances-usb.service 2>/dev/null || true
+ici=$(cat "$HOME/.config/ambiances/source" 2>/dev/null || true)
 cd "$HOME"
 rm -rf .local/share/ambiances .config/ambiances .local/share/plasma/look-and-feel/com.framana.ambiances.* .local/share/plasma/wallpapers/com.framana.ambiances.wallpaper .local/share/wallpapers/Ambiances .local/share/applications/ambiances-quitter.desktop
 tar -xzf "$Z"
+# dossier du dépôt renommé ou déplacé entre-temps : on garde le nouvel emplacement
+src=$(cat .config/ambiances/source 2>/dev/null || true); [ -d "$src/.git" ] || [ -z "$ici" ] || printf '%s' "$ici" > .config/ambiances/source
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-quitter.desktop --key _launch --delete
 kwriteconfig6 --file kglobalshortcutsrc --group ksmserver --key "Log Out" --delete
 kwriteconfig6 --file plasmarc --group OSD --key Enabled --delete
