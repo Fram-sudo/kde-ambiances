@@ -1,4 +1,5 @@
-// Écran Quitter : verrouiller, veille, fermer la session, redémarrer, éteindre. Une lettre par bouton.
+// Écran Quitter : verrouiller, veille, fermer la session, redémarrer, éteindre. Un deuxième clic : tout de suite.
+// Le clavier marche aussi (flèches et Entrée, ou L V D R E), sans l'afficher.
 // Le choix fait, un compte à rebours laisse le temps de changer d'avis (Réglages > Verrouillage).
 // Si quelque chose bloquerait (travail non enregistré, mise à jour...), on le dit avant, sans rien
 // fermer, et rien ne part tout seul : il faut cliquer sur « quand même ».
@@ -35,8 +36,8 @@ PanelWindow {
     readonly property bool counting: count.running
 
     onOnChanged: { count.stop(); sel = 4; if (on) { const i = list.findIndex(x => x[0] === kind); if (i >= 0) sel = i; start(); keysItem.forceActiveFocus() } }
-    onKindChanged: if (on) start()
-    Connections { target: ShellState; function onLeaveKnownChanged() { if (ShellState.leaveKnown) q.start() } }
+    onKindChanged: { since = Date.now(); if (on) start() }
+    Connections { target: ShellState; function onLeaveKnownChanged() { if (ShellState.leaveKnown) { if (ShellState.leaveItems.length) q.since = Date.now(); q.start() } } }
     // le compte à rebours ne part que si la vérification est finie et que rien ne bloque
     function start() {
         count.stop()
@@ -45,6 +46,9 @@ PanelWindow {
         left = Config.quitDelay; count.from = Config.quitDelay; count.duration = Config.quitDelay * 1000; count.restart()
     }
     NumberAnimation { id: count; target: q; property: "left"; to: 0; onFinished: if (q.on) ShellState.runSession(q.kind) }
+    // un deuxième clic sur le cercle choisi = « Tout de suite » (un double-clic nerveux ne compte pas)
+    property double since: 0
+    function again() { if (ShellState.leaveKnown && Date.now() - since > 600) ShellState.runSession(kind) }
     function stay() { count.stop(); ShellState.leaving = null }
     function pick(k) {
         if (k === "lock" || k === "sleep") { stay(); ShellState.leave(k); return }
@@ -80,7 +84,7 @@ PanelWindow {
             Text { anchors.horizontalCenter: parent.horizontalCenter; color: q.ink; font.family: q.t.fontDisplay; font.pixelSize: 58; font.weight: q.t.clockWeight || Font.Bold
                 text: ({ logout: Config.tr("Ta session se ferme", "Logging out"), restart: Config.tr("Redémarrage", "Restarting"), power: Config.tr("Extinction", "Shutting down"), sleep: Config.tr("Mise en veille", "Going to sleep") })[q.kind] || Config.tr("Tu pars ?", "Leaving?") }
             Text { anchors.horizontalCenter: parent.horizontalCenter; color: q.t.clockMu || q.t.mu; font.family: q.t.fontBody; font.pixelSize: 18; font.weight: Font.DemiBold; font.features: ({ "tnum": 1 })
-                text: q.counting ? Config.tr("Dans ", "In ") + Math.ceil(q.left) + " s"
+                text: q.counting ? Config.tr("Dans ", "In ") + Math.ceil(q.left) + Config.tr(" s. Clique encore pour y aller tout de suite.", " s. Click again to go right now.")
                     : q.held ? Config.tr("Rien n'a été fermé. Enregistre ton travail, ou continue quand même.", "Nothing was closed. Save your work, or continue anyway.")
                     : Qt.formatTime(Info.now, Config.use12h ? "h:mm AP" : "HH:mm") + (Info.uptime ? Config.tr(", allumé depuis ", ", up for ") + Info.uptime : "") }
         }
@@ -100,8 +104,7 @@ PanelWindow {
                             ShapePath { strokeColor: q.ink; strokeWidth: 4; fillColor: "transparent"; capStyle: ShapePath.RoundCap
                                 PathAngleArc { centerX: 66; centerY: 66; radiusX: 63; radiusY: 63; startAngle: -90; sweepAngle: 360 * q.left / Math.max(1, Config.quitDelay) } } } }
                     Txt { y: 126; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: b.modelData[2]; font.pixelSize: 16; color: q.ink }
-                    Rectangle { y: 158; anchors.horizontalCenter: parent.horizontalCenter; width: 28; height: 26; radius: 8; color: Theme.glass; Txt { anchors.centerIn: parent; text: b.modelData[3]; font.pixelSize: 13 } }
-                    MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; enabled: !q.kind; cursorShape: Qt.PointingHandCursor; onPositionChanged: q.sel = b.index; onClicked: q.pick(b.modelData[0]) }
+                    MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; enabled: !q.kind || b.hot; cursorShape: Qt.PointingHandCursor; onPositionChanged: if (!q.kind) q.sel = b.index; onClicked: { if (q.kind) q.again(); else q.pick(b.modelData[0]) } }
                 } }
         }
 

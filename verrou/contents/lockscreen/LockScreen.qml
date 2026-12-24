@@ -21,6 +21,7 @@ Item {
     readonly property string conf: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation).toString()
     readonly property string share: StandardPaths.writableLocation(StandardPaths.GenericDataLocation).toString()
     property var d: ({})
+    property string last: ""
     readonly property string amb: d.id || "lofi"
     readonly property var base: Amb.byId(amb)
     readonly property var t: Object.assign({ at: base.acc }, base, d.t || {})
@@ -30,7 +31,8 @@ Item {
         const c = Qt.createComponent(conf + "/ambiances/Etat.qml?v=" + Date.now())
         if (c.status !== Component.Ready) return
         const o = c.createObject(root); if (!o) return
-        root.d = o.d; o.destroy()
+        const s = JSON.stringify(o.d); if (s !== last) { last = s; root.d = o.d }     // rien de neuf : on ne redessine rien
+        o.destroy()
     }
     Timer { interval: 20000; repeat: true; running: true; onTriggered: root.read() }
     Component.onCompleted: { read(); appear.start() }
@@ -91,14 +93,15 @@ Item {
             id: wall
             anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: false; smooth: true
             sourceSize.width: Math.ceil(width * Screen.devicePixelRatio); source: root.share + "/wallpapers/Ambiances/ambiance-" + root.amb + ".jpg"
-            SequentialAnimation on scale { running: root.moving; loops: Animation.Infinite
+            SequentialAnimation on scale { running: root.animated; paused: running && !root.moving; loops: Animation.Infinite
                 NumberAnimation { from: 1; to: 1.035; duration: 26000; easing.type: Easing.InOutSine } NumberAnimation { from: 1.035; to: 1; duration: 26000; easing.type: Easing.InOutSine } }
         }
-        Poussiere { anchors.fill: parent; amb: root.amb; color: root.t.at; running: root.moving; k: root.k }
+        Poussiere { anchors.fill: parent; amb: root.amb; color: root.t.at; running: root.animated; still: !root.moving; k: root.k }
     }
-    readonly property bool moving: root.d.wall !== "fixe" && !root.d.reduced && !root.asking && !root.opened
+    readonly property bool animated: root.d.wall !== "fixe" && !root.d.reduced
+    readonly property bool moving: animated && !blurred.full     // continue pendant le fondu, et reprend où c'était
     // quand on tape le mot de passe : le même fond, déjà flouté (celui de l'écran de chargement)
-    Item { anchors.fill: parent; opacity: root.asking && !root.opened ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 480; easing.type: Easing.InOutQuad } }
+    Item { id: blurred; readonly property bool full: opacity > 0.99; anchors.fill: parent; opacity: root.asking && !root.opened ? 1 : 0; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 480; easing.type: Easing.InOutQuad } }
         Image { anchors.fill: parent; anchors.margins: -20; fillMode: Image.PreserveAspectCrop; smooth: true; source: root.share + "/plasma/look-and-feel/com.framana.ambiances." + root.amb + "/contents/splash/fond.jpg" }
         Rectangle { anchors.fill: parent; color: root.lightInk ? Qt.rgba(0.03, 0.03, 0.055, 0.34) : Qt.rgba(1, 1, 1, 0.3) } }
 
@@ -114,10 +117,11 @@ Item {
     // ------------------------------------------------------------------ heure et date, celles du bureau
     DesktopClock {
         id: clock
-        t: root.base; k: root.height / 900; use12h: !!root.d.h12; lang: root.fr ? "fr_FR" : "en_GB"
-        x: (parent.width - width) / 2; y: parent.height * (root.asking ? 0.075 : 0.24)
-        scale: root.asking ? 0.62 : 1.12; transformOrigin: Item.Top
-        Behavior on y { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } } Behavior on scale { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
+        // la taille change vraiment (au lieu d'agrandir l'image du texte) : toujours net
+        property real zoom: root.asking ? 0.62 : 1.12
+        t: root.base; k: root.height / 900 * zoom; use12h: !!root.d.h12; lang: root.fr ? "fr_FR" : "en_GB"
+        x: Math.round((parent.width - width) / 2); y: parent.height * (root.asking ? 0.075 : 0.24)
+        Behavior on y { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } } Behavior on zoom { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
     }
 
     component Txt: Text { color: root.t.tx; font.family: root.t.fontBody; font.pixelSize: 15; font.weight: Font.Bold; elide: Text.ElideRight; textFormat: Text.PlainText; maximumLineCount: 1 }
@@ -127,7 +131,7 @@ Item {
     Column {
         id: info
         anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
-        y: root.asking ? parent.height * 0.79 : Math.max(clock.y + clock.height * 1.2 + 34, parent.height * 0.475)
+        y: root.asking ? parent.height * 0.79 : Math.max(clock.y + clock.height + 34, parent.height * 0.475)
         Behavior on y { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
         Row { spacing: 12; anchors.horizontalCenter: parent.horizontalCenter
             Loader { source: root.d.music === false ? "" : "Musique.qml"; visible: item && item.shown; onLoaded: item.look = root }
