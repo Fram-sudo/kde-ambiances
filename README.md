@@ -115,7 +115,9 @@ Avant d'éteindre, le thème vérifie qu'aucune mise à jour ne tourne et qu'auc
 </tr>
 </table>
 
-Et aussi : notifications avec l'icône de l'appli, aide-mémoire des raccourcis (Meta+/), modes Jeu, Vidéo et Travail (Meta+J), barres qui dansent avec la musique, fond en pause tout seul quand il ne se voit pas.
+> Les images, les vidéos et la démo montrent encore l'interface de la version 3. Celles de la 4 arrivent.
+
+Et aussi : notifications avec l'icône de l'appli, aide-mémoire des raccourcis (Meta+/), modes Jeu, Vidéo et Travail (Meta+J), effet sur le bureau qui suit la musique (vagues, barres ou couronne), captures à annoter, écran Quitter, fond en pause tout seul quand il ne se voit pas.
 
 ## Installer
 
@@ -150,7 +152,9 @@ Le script vérifie ta configuration avant de toucher à quoi que ce soit, demand
 <details>
 <summary><b>Le centre de contrôle</b></summary>
 
-| Page | Tuiles par défaut |
+Les pages de départ, à arranger comme tu veux :
+
+| Page | Tuiles |
 |---|---|
 | Accueil | profil, alimentation, mode d'énergie, raccourcis rapides, volume et luminosité, musique, modes, météo, batteries des appareils, Pomodoro |
 | Agenda | notifications, calendrier, prochains événements, tâches, horloges du monde |
@@ -167,7 +171,7 @@ Le crayon passe en mode édition : déplacer, redimensionner, retirer, ajouter d
 
 - Le fond animé tourne dès que le bureau peut se voir, et se met en pause quand il est invisible (plein écran, écran verrouillé). Après une minute de pause, il libère sa mémoire.
 - Sur un portable sur batterie, il passe en Économe (réglable).
-- Les barres du son ne tournent que quand du son joue.
+- L'effet sonore ne tourne que quand du son joue.
 - `ambiance diag` montre ce que consomme chaque morceau du thème.
 
 </details>
@@ -184,6 +188,7 @@ Le crayon passe en mode édition : déplacer, redimensionner, retirer, ajouter d
 | Meta+Maj+A | Ambiance suivante |
 | Meta+J | Mode suivant (Normal, Jeu, Vidéo…) |
 | Meta+L | Verrouiller |
+| Ctrl+Alt+Suppr | Quitter : veille, session, redémarrer, éteindre |
 | Meta+Ctrl+← / → | Bureau précédent / suivant |
 | Impr. écran, Meta+Maj+S | Captures d'écran |
 | Meta+Maj+R | Enregistrement vidéo |
@@ -200,8 +205,9 @@ Le crayon passe en mode édition : déplacer, redimensionner, retirer, ajouter d
 | `ambiance next` | Ambiance suivante |
 | `ambiance default chocolat` | Ambiance au démarrage |
 | `ambiance police Inter` | Police du système (`ambiance police` seul : celle de l'ambiance) |
+| `ambiance verrou essai` / `activer` / `desactiver` | Écran verrouillé des ambiances : l'essayer dans une fenêtre, l'activer, remettre celui de KDE |
 | `ambiance diag` | CPU et RAM de chaque morceau du thème |
-| `ambiance update` / `uninstall` / `version` | Mise à jour, désinstallation, version |
+| `ambiance update` / `dossier` / `uninstall` / `version` | Mise à jour, emplacement du dépôt sur ton PC, désinstallation, version |
 
 </details>
 

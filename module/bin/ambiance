@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ambiance set <id> | next | current | default [<id>] | police | verrou | diag | update | uninstall | version
+# ambiance set <id> | next | current | default [<id>] | police | verrou | diag | update | dossier | uninstall | version
 # « default » lit l'ambiance de démarrage, « default <id> » l'enregistre (sans changer l'ambiance en cours)
 set -euo pipefail
 L=(sakura foret neon encre lofi golden course abysses aurore kiku hanabi chocolat)
@@ -21,13 +21,23 @@ case "${1:-current}" in
   # mise à jour : récupère la dernière version du dépôt d'où le thème a été installé, et réinstalle
   update) src=$(cat "$HOME/.config/ambiances/source" 2>/dev/null || echo "$HOME/.local/share/ambiances-src")
           [ -d "$src/.git" ] || { echo "Dépôt introuvable ($src). Réinstalle avec la commande du README."; exit 1; }
-          old=$(cat "$src/VERSION" 2>/dev/null); git -C "$src" pull --ff-only
+          old=$(cat "$src/VERSION" 2>/dev/null); br=$(git -C "$src" rev-parse --abbrev-ref HEAD)
+          # sur une branche de test (version/x.y.z) déjà fusionnée : on repasse sur main
+          if [[ "$br" == version/* ]] && git -C "$src" fetch -q origin main && m=$(git -C "$src" show FETCH_HEAD:VERSION 2>/dev/null) \
+             && [ "$(printf '%s\n%s\n' "$old" "$m" | sort -V | tail -1)" = "$m" ]; then
+            git -C "$src" remote set-branches --add origin main; git -C "$src" fetch -q origin main
+            if git -C "$src" show-ref --verify --quiet refs/heads/main; then git -C "$src" checkout -q main; else git -C "$src" checkout -q -b main --track origin/main; fi
+            echo "La version de test est dans main : ton dépôt suit main de nouveau."
+          fi
+          git -C "$src" pull --ff-only
           new=$(cat "$src/VERSION" 2>/dev/null)
           bash "$src/install.sh"
           [ "$old" = "$new" ] && echo "Déjà en version $new (réinstallée)." || echo "Version $old → $new." ;;
   uninstall) src=$(cat "$HOME/.config/ambiances/source" 2>/dev/null || echo "$HOME/.local/share/ambiances-src")
              [ -x "$src/uninstall.sh" ] || { echo "Dépôt introuvable ($src)."; exit 1; }
              exec bash "$src/uninstall.sh" ;;
+  # où est le dépôt sur ce PC
+  dossier) cat "$HOME/.config/ambiances/source" 2>/dev/null || echo "$HOME/.local/share/ambiances-src"; echo ;;
   version) cat "$(cat "$HOME/.config/ambiances/source" 2>/dev/null || echo "$HOME/.local/share/ambiances-src")/VERSION" 2>/dev/null || echo inconnue ;;
   # écran verrouillé des ambiances : essai (dans une fenêtre) | activer | desactiver | etat
   verrou) exec "$HOME/.local/share/ambiances/verrou.sh" "${2:-etat}" ;;
@@ -79,5 +89,5 @@ try:
 except Exception: pass
 PY
 ;;
-  *) echo "usage : ambiance set <nom> | next | current | default [<nom>] | police [<nom>] | verrou [essai|activer|desactiver] | diag [secondes] | update | uninstall | version"; exit 1 ;;
+  *) echo "usage : ambiance set <nom> | next | current | default [<nom>] | police [<nom>] | verrou [essai|activer|desactiver] | diag [secondes] | update | dossier | uninstall | version"; exit 1 ;;
 esac
