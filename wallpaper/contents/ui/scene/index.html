@@ -37,7 +37,7 @@
   const SCENES = { kiku: KikuScene, hanabi: HanabiScene, chocolat: ChocolatScene, sakura: SakuraScene, foret: ForetScene, neon: NeonScene,
                    encre: EncreScene, lofi: LofiScene, golden: GoldenScene, course: CourseScene, abysses: AbyssesScene, aurore: AuroreScene };
   const cv = document.getElementById('cv');
-  let sc = null, paused = false, raf = 0, last = 0, clock = 0, prev = 0;
+  let sc = null, paused = false, raf = 0, last = 0, clock = 0, prev = 0, beats = 0, err = '';
 
   // la scène est dessinée en 1440 × 810 puis agrandie pour couvrir l'écran (comme une image « remplir »)
   function layout() {
@@ -61,19 +61,21 @@
   function loop(now) {
     raf = 0;
     if (paused || !sc) return;
+    raf = requestAnimationFrame(loop);     // demandée d'abord : une image ratée n'arrête jamais l'animation
+    beats++;
     const step = 1000 / (eco ? 30 : 60);   // 60 images/s en Animé (comme le métro de Lo-fi), 30 en Économe
     if (!prev) prev = now;
     if (now - last >= step - 2) {
       clock += Math.min(0.25, (now - prev) / 1000); prev = now; last = now;
-      sc.frame(clock);
+      try { sc.frame(clock); } catch (e) { if (!err) { err = String(e && e.stack || e).slice(0, 300); console.warn('ambiances: image ratée (' + id + ') ' + err); } }
     }
-    raf = requestAnimationFrame(loop);
   }
   window.ambPause = function (p) {
     paused = !!p;
     if (paused) { if (raf) cancelAnimationFrame(raf); raf = 0; }
     else if (!raf) { prev = 0; raf = requestAnimationFrame(loop); }
   };
+  window.ambBeat = () => beats;     // SceneView vérifie que ça avance
   let resizeT = 0;
   window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(build, 400); });
 
