@@ -24,7 +24,7 @@ PopupWindow {
     anchor.margins.top: 10
 
     readonly property var t: Theme.t
-    readonly property var ctx: ({ t: Object.assign({}, Theme.t, { acc: Theme.acc }) })   // pour Slider et Switch
+    readonly property var ctx: ({ t: Object.assign({}, Theme.t, { acc: Theme.acc }), tr: Config.tr, fr: Config.fr })   // pour Slider et Switch
     readonly property var tr: Config.tr
 
     // ouverture un instant après le clic : l'infobulle doit avoir disparu (sinon Wayland refuse le panneau)
