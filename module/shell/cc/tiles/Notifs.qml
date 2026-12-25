@@ -1,5 +1,5 @@
 // Centre de notifications : l'historique de la coque. En « Ne pas déranger », tout arrive ici,
-// sans bulle. Clic sur une notification = son action principale ; croix = l'effacer.
+// sans bulle. Clic sur une notification = ouvrir l'appli qui l'a envoyée ; croix = l'effacer.
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
@@ -39,11 +39,7 @@ Item {
             Behavior on color { ColorAnimation { duration: Motion.fast } }
             MouseArea {
                 id: hov; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    const n = row.modelData.n
-                    const d = n ? (n.actions || []).find(a => a.identifier === "default") : null
-                    if (d) { d.invoke(); r.cc.requestClose() }
-                }
+                onClicked: { const e = row.modelData; r.cc.requestClose(); Notifs.openEntry(e) }
             }
             AppBadge { x: 10; y: 10; size: 30; icon: row.modelData.icon; image: row.modelData.image || ""
                 bg: r.cc.t.tl; fallback: r.cc.t.acc; ring: r.cc.t.surf }

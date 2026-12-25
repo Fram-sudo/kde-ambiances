@@ -21,6 +21,7 @@ function info(w) {
         cls: String(w.resourceClass || ""),
         title: String(w.caption || ""),
         minimized: !!w.minimized,
+        attention: !!w.demandsAttention,   // l'appli demande qu'on la regarde (elle n'a pas le droit de passer devant toute seule)
         fullScreen: !!w.fullScreen,
         desktops: w.onAllDesktops ? ["*"] : (w.desktops || []).map(d => String(d.id)),
         output: w.output ? String(w.output.name) : "",
@@ -57,7 +58,7 @@ function soon() {
 }
 
 function wire(w) {
-    for (const s of ["captionChanged", "minimizedChanged", "fullScreenChanged", "desktopsChanged", "outputChanged", "skipTaskbarChanged", "frameGeometryChanged"])
+    for (const s of ["captionChanged", "minimizedChanged", "demandsAttentionChanged", "fullScreenChanged", "desktopsChanged", "outputChanged", "skipTaskbarChanged", "frameGeometryChanged"])
         if (w[s]) w[s].connect(soon);
 }
 workspace.windowAdded.connect(w => { wire(w); soon(); });
