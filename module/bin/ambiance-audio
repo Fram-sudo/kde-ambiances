@@ -3,10 +3,11 @@
 
 Petit serveur WebSocket sur 127.0.0.1:47800. Il lance cava seulement quand un widget
 l'écoute (fond d'écran, centre de contrôle, barre du haut) ET que du son est vraiment joué
-(un flux PipeWire actif, vérifié toutes les 2 s) ; il l'arrête 3 s après, sinon.
+(un flux PipeWire actif, vérifié toutes les 2 s) ; il l'arrête 3 s après, sinon. Quand la sortie audio
+change (casque, enceinte Bluetooth...), cava est relancé pour écouter la nouvelle.
 Chaque message : 48 valeurs de 0 à 1000 séparées par des « ; ».
 """
-import asyncio, base64, hashlib, os, shutil, struct, sys
+import asyncio, base64, hashlib, os, shutil, struct, sys, time
 
 HOST, PORT = "127.0.0.1", 47800
 BARS = 48
@@ -15,6 +16,8 @@ GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 clients = set()
 cava = None
+starting = False
+heard = 0.0          # dernier niveau non nul reçu de cava
 stop_task = None
 
 
@@ -52,16 +55,23 @@ def frame(text):
 
 
 async def run_cava():
-    global cava
-    if not shutil.which("cava"):
+    global cava, starting, heard
+    if starting or cava or not shutil.which("cava"):
         return
-    write_conf()
-    cava = await asyncio.create_subprocess_exec("cava", "-p", CONF, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+    starting = True
+    try:
+        write_conf()
+        cava = await asyncio.create_subprocess_exec("cava", "-p", CONF, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+    finally:
+        starting = False
+    heard = time.monotonic()
     try:
         while True:
             line = await cava.stdout.readline()
             if not line:
                 break
+            if line.strip(b"0;\r\n "):
+                heard = time.monotonic()
             msg = frame(line.decode(errors="ignore").strip().rstrip(";"))
             for w in list(clients):
                 try:
@@ -90,9 +100,19 @@ async def sound_playing():
         return True     # dans le doute, on garde l'analyse
 
 
+async def default_sink():
+    """Le nom de la sortie audio choisie, ou \"\" si on ne sait pas."""
+    try:
+        p = await asyncio.create_subprocess_exec("pactl", "get-default-sink", stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        out, _ = await asyncio.wait_for(p.communicate(), 3)
+        return out.decode(errors="ignore").strip()
+    except Exception:
+        return ""
+
+
 async def supervise():
     """cava ne tourne que s'il y a des widgets ET du son : silence 3 s = cava arrêté, zéro envoyé."""
-    quiet = 0
+    quiet, sink, wait = 0, "", 8
     while True:
         await asyncio.sleep(2)
         if not clients:
@@ -100,8 +120,19 @@ async def supervise():
         playing = await sound_playing()
         if playing:
             quiet = 0
+            now = await default_sink()
+            moved = bool(now and sink and now != sink)
+            sink = now or sink
+            silent = time.monotonic() - heard
+            if silent < 4:
+                wait = 8
             if cava is None:
                 asyncio.create_task(run_cava())
+            elif moved or silent > wait:
+                # nouvelle sortie, ou du son joué mais rien d'entendu : on relance (de plus en plus rarement)
+                if not moved:
+                    wait = min(300, wait * 3)
+                cava.terminate()
         else:
             quiet += 1
             if quiet >= 2 and cava:
