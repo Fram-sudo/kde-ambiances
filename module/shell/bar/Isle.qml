@@ -38,6 +38,7 @@ Glass {
     onTrackChanged: trackT.restart()
     Timer { id: trackT; interval: 500; onTriggered: { if (is.track && is.lastTrack && is.track !== is.lastTrack && is.playing && !ShellState.ccOpen && is.ev !== "notif") is.show("track", 3000); if (is.track) is.lastTrack = is.track } }
     property var note: null
+    function press(a) { Notifs.follow({}, true, true); a.invoke(); endNotif(); ev = "" }     // ici et pas dans le bouton : il disparaît dès le clic
     function endNotif() { if (note) { const n = note; note = null; Notifs.dismissPopup(n) } }
     readonly property var lastPopup: Config.notifPlace === "coin" ? null : Notifs.popups[Notifs.popups.length - 1] || null
     onLastPopupChanged: if (lastPopup && main) { note = lastPopup; show("notif", Math.max(2, Config.notifTime) * 1000) } else if (!lastPopup && ev === "notif") { note = null; ev = "" }
@@ -51,8 +52,7 @@ Glass {
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         onClicked: (m) => {
             if (is.ev === "notif" && is.note) {
-                const n = is.note, d = m.button === Qt.LeftButton ? (n.actions || []).find(a => a.identifier === "default") : null
-                if (d) d.invoke()
+                if (m.button === Qt.LeftButton) Notifs.open(is.note)      // clic droit : juste la ranger
                 is.endNotif(); is.ev = ""; return
             }
             peekT.stop(); is.ev = ""
@@ -129,7 +129,7 @@ Glass {
                 Repeater { id: acts; model: is.note ? (is.note.actions || []).filter(a => a.identifier !== "default").slice(0, 3) : []
                     delegate: Rectangle { required property var modelData; width: at.implicitWidth + 24; height: 28; radius: 14; color: am.containsMouse ? Theme.acc : is.t.surf
                         Txt { id: at; anchors.centerIn: parent; text: modelData.text; font.pixelSize: 12; font.weight: Font.Bold; color: am.containsMouse ? is.t.af : is.t.tx }
-                        MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { modelData.invoke(); is.endNotif(); is.ev = "" } } } } } } }
+                        MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: is.press(modelData) } } } } } }
     View { k: "peek"
         Column { x: 22; anchors.verticalCenter: parent.verticalCenter; spacing: 4; width: parent.width * 0.52
             Text { text: is.hhmm; color: is.t.tx; font.family: is.t.fontDisplay; font.pixelSize: 34; font.weight: Font.Bold }

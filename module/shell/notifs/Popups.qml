@@ -59,10 +59,7 @@ PanelWindow {
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
                     onClicked: (m) => {
-                        if (m.button === Qt.LeftButton) {
-                            const d = (card.n.actions || []).find(a => a.identifier === "default")
-                            if (d) d.invoke()
-                        }
+                        if (m.button === Qt.LeftButton) Notifs.open(card.n)
                         Notifs.dismissPopup(card.n)
                     }
                 }
@@ -112,7 +109,7 @@ PanelWindow {
                                     Text { id: at; anchors.centerIn: parent; text: modelData.text; font.family: Theme.t.fontBody; font.pixelSize: 12; font.bold: true
                                         color: Theme.acc }
                                     MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                        onClicked: { modelData.invoke(); Notifs.dismissPopup(card.n) } }
+                                        onClicked: { const n = card.n; Notifs.follow({}, true, true); modelData.invoke(); Notifs.dismissPopup(n) } }
                                 }
                             }
                         }

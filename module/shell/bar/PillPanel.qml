@@ -292,10 +292,8 @@ PopupWindow {
                     MouseArea { id: nma; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; cursorShape: Qt.PointingHandCursor
                         onClicked: (m) => {
                             if (m.button === Qt.MiddleButton) { Notifs.remove(modelData.id); return }
-                            const n = modelData.n
-                            const a = n && n.actions ? n.actions.find(x => x.identifier === "default") : null
-                            pp.close()
-                            if (a) a.invoke(); else ShellState.openApp(modelData.app, modelData.app.toLowerCase())
+                            const e = modelData
+                            pp.close(); Notifs.openEntry(e)
                         } }
                 }
             }

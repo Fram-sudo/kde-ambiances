@@ -9,6 +9,8 @@ Singleton {
     id: br
     property var windows: []
     property var active: null
+    property var recent: []           // fenêtres, la dernière utilisée en premier
+    onActiveChanged: if (active && active.id && recent[0] !== active.id) recent = [active.id].concat(recent.filter(i => i !== active.id)).slice(0, 40)
     property var desktops: []
     property string currentDesktop: ""
     property bool gameFullscreen: false
