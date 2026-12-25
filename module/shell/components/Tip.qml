@@ -10,6 +10,8 @@ PopupWindow {
     property string text: ""
     property bool below: true
     property bool warm: false
+    property bool mute: false
+    onMuteChanged: if (mute) { delay.stop(); visible = false }
     color: "transparent"
     implicitWidth: box.width + 12
     implicitHeight: box.height + 12
@@ -21,7 +23,7 @@ PopupWindow {
     visible: false
 
     function show(item, t, isBelow) {
-        if (!t) return
+        if (!t || mute) return
         pendingItem = item; pendingText = t; below = isBelow !== false
         if (warm || visible) { apply(); } else delay.restart()
         cool.stop()

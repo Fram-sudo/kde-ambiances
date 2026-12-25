@@ -87,7 +87,7 @@ PanelWindow {
     readonly property var t: Theme.t
     readonly property real pr: Math.min(t.radius, 21)
 
-    Tip { id: tipper }
+    Tip { id: tipper; mute: trayMenu.visible || !!trayMenu.pendItem }     // pas de bulle pendant qu'un menu s'ouvre : elle le ferait refermer
     PillPanel { id: panel }
     property string panelSide: ""
     function openPanel(item, kind, side) { tipper.hide(item); panelSide = side; panel.openFor(item, kind) }
@@ -103,7 +103,7 @@ PanelWindow {
     function kcm(name) { panel.close(); ShellState.openCmd("systemsettings " + name) }
 
     component Pill: Glass { height: 46; radius: Theme.rp }
-    function closePanels() { panel.close(); trayMenu.visible = false }
+    function closePanels() { panel.close(); trayMenu.cancel(); trayMenu.visible = false }
     property real volAcc: 0
     function stepVolume(dy) {
         volAcc += dy; if (Math.abs(volAcc) < 120 && Math.abs(dy) >= 120) volAcc = dy
@@ -265,7 +265,7 @@ PanelWindow {
                     required property var modelData
                     width: 30; height: 30; radius: 15
                     anchors.verticalCenter: parent.verticalCenter
-                    color: tma.containsMouse ? bar.t.track : "transparent"
+                    color: tma.containsMouse || trayMenu.pendItem === ti ? bar.t.track : "transparent"
                     IconImage { anchors.centerIn: parent; implicitSize: 18; source: ti.modelData.icon }
                     MouseArea {
                         id: tma
@@ -273,12 +273,12 @@ PanelWindow {
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                         cursorShape: Qt.PointingHandCursor
-                        onEntered: tipper.show(ti, ti.modelData.tooltipTitle || ti.modelData.title || ti.modelData.id)
-                        onExited: tipper.hide(ti)
+                        onEntered: { trayMenu.prepare(ti.modelData); tipper.show(ti, ti.modelData.tooltipTitle || ti.modelData.title || ti.modelData.id) }
+                        onExited: { trayMenu.release(); tipper.hide(ti) }
                         onClicked: (m) => {
                             tipper.hide(ti)
-                            if ((m.button === Qt.RightButton || (m.button === Qt.LeftButton && ti.modelData.onlyMenu)) && ti.modelData.hasMenu) {
-                                panel.close(); trayMenu.openFor(ti, ti.modelData.menu)
+                            if (m.button === Qt.RightButton || (m.button === Qt.LeftButton && ti.modelData.onlyMenu)) {
+                                panel.close(); trayMenu.openFor(ti, ti.modelData)
                             } else {
                                 ShellState.ccOpen = false; panel.close()
                                 if (m.button === Qt.MiddleButton) ti.modelData.secondaryActivate(); else ti.modelData.activate()
@@ -291,5 +291,5 @@ PanelWindow {
         }
     }
     TrayMenu { id: trayMenu }
-    Connections { target: ShellState; function onHideAllRequested() { panel.close(); trayMenu.visible = false } }
+    Connections { target: ShellState; function onHideAllRequested() { panel.close(); trayMenu.cancel(); trayMenu.visible = false } }
 }
