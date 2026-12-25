@@ -8,7 +8,8 @@ Canvas {
     property string source: ""
     readonly property var none: [Theme.acc, Theme.t.at, Theme.t.mu].map(x => { const k = Qt.color(x); return [k.r * 255, k.g * 255, k.b * 255] })
     property var found: null
-    readonly property var cols: found || none       // sans pochette : les couleurs de l'ambiance
+    // sans pochette : les couleurs de l'ambiance ; toujours adoucies et fondues dans la couleur de la pastille
+    readonly property var cols: { const b = Qt.color(Theme.solid), bg = [b.r * 255, b.g * 255, b.b * 255]; return (found || none).map(k => Fx.calm(k, bg)) }
     width: 28; height: 28; opacity: 0.004           // il doit être « visible » pour que Qt le dessine
     renderStrategy: Canvas.Immediate
     property string held: ""

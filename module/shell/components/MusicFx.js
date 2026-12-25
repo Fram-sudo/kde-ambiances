@@ -31,6 +31,9 @@ function palette(d) {
     return o.map(function (a) { var z = Math.max(1, 175 / Math.max(a[0], a[1], a[2], 40)), b = [a[0] * z, a[1] * z, a[2] * z], m = (b[0] + b[1] + b[2]) / 3; return b.map(function (v) { return clamp(m + (v - m) * 1.45, 0, 255) }) })
 }
 
+// une couleur plus douce : moins vive, et rapprochée de celle du fond
+function calm(c, bg) { var m = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return mix(c.map(function (v) { return m + (v - m) * 0.7 }), bg, 0.42) }
+
 // une animation : deux (halo et vagues) | halo | vagues | vinyle | lucioles. s : { t, lv, kick, spin, flies, cols, light } ; cx, r : le disque
 function music(g, w, h, mode, s, cx, r) {
     var L = s.light, lv = s.lv, t = s.t, c = s.cols, i, k
@@ -39,7 +42,7 @@ function music(g, w, h, mode, s, cx, r) {
         g.globalAlpha = L ? 0.62 : 0.72
         var B = [[0.12, 0.5, 1.5, 0, 1], [0.45, 1, 1.25, 1, 10], [0.78, 0.15, 1.2, 2, 22], [1, 0.9, 1.1, 0, 36]]
         for (i = 0; i < 4; i++) { var b = B[i], a = t * (0.35 + i * 0.07) + i * 2
-            blob(g, w, h, (b[0] + Math.sin(a) * 0.09) * w, (b[1] + Math.cos(a * 1.3) * 0.28) * h, h * b[2] * (0.62 + lv[b[4]] * 0.55 + (i ? 0 : s.kick * 0.22)), c[b[3]]) }
+            blob(g, w, h, (b[0] + Math.sin(a) * 0.09) * w, (b[1] + Math.cos(a * 1.3) * 0.28) * h, h * b[2] * (0.7 + lv[b[4]] * 0.35 + (i ? 0 : s.kick * 0.1)), c[b[3]]) }
     }
     if (mode === "deux" || mode === "vagues") for (k = 2; k >= 0; k--) {
         g.globalAlpha = (L ? [0.62, 0.5, 0.4] : [0.72, 0.52, 0.42])[k]; g.fillStyle = css(c[k]); g.beginPath(); g.moveTo(0, h)
