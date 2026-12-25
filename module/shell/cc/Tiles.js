@@ -66,6 +66,7 @@ var sizes = {
     cmds: [[5,4],[4,3]],
     servers: [[5,4],[4,2]],
     screentime: [[5,4],[4,3]],
+    pray: [[6,5],[5,4],[8,5],[12,5]],
     github: [[6,3],[5,3]]
 };
 
@@ -131,6 +132,7 @@ var file = {
     cmds: "Cmds",
     servers: "Servers",
     screentime: "ScreenTime",
+    pray: "Prayers",
     github: "Github"
 };
 
@@ -196,6 +198,7 @@ var names = {
     cmds: ["Mes commandes","My commands"],
     servers: ["Serveurs","Servers"],
     screentime: ["Temps d'écran","Screen time"],
+    pray: ["Prières","Prayers"],
     github: ["GitHub","GitHub"]
 };
 
@@ -261,6 +264,7 @@ var icons = {
     cmds: "term",
     servers: "ssd",
     screentime: "eye",
+    pray: "mosque",
     github: "layers"
 };
 
@@ -273,6 +277,7 @@ var categories = [
   "Nouvelles",
   "New",
   [
+   "pray",
    "hero",
    "ambis",
    "sounds",
@@ -325,6 +330,7 @@ var categories = [
    "notifs",
    "calendar",
    "events",
+   "pray",
    "tasks",
    "notes",
    "timer",

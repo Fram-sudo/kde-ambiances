@@ -36,6 +36,21 @@ Singleton {
     property alias fxGlow: a.fxGlow
     property alias fxSparks: a.fxSparks
     property alias hearFx: a.hearFx
+    property alias prayOn: a.prayOn
+    property alias prayAuto: a.prayAuto
+    property alias prayLat: a.prayLat
+    property alias prayLon: a.prayLon
+    property alias prayCity: a.prayCity
+    property alias prayTz: a.prayTz
+    property alias prayMethod: a.prayMethod
+    property alias prayAsr: a.prayAsr
+    property alias prayBefore: a.prayBefore
+    property alias praySound: a.praySound
+    property alias prayFile: a.prayFile
+    property alias prayAlways: a.prayAlways
+    property alias prayMute: a.prayMute
+    property alias prayShift: a.prayShift
+    property alias cityTz: a.cityTz
     property alias notifPlace: a.notifPlace
     property alias notifTime: a.notifTime
     property alias notifSound: a.notifSound
@@ -132,6 +147,21 @@ Singleton {
             property bool fxGlow: true   // lueur derrière l'heure
             property bool fxSparks: true   // étincelles
             property string hearFx: "deux"   // musique, au survol de la pastille du milieu : deux | halo | vagues | vinyle | lucioles
+            property bool prayOn: false   // rappels de prière
+            property bool prayAuto: true   // lieu : la ville de la météo ; sinon celle qui suit
+            property real prayLat: 0
+            property real prayLon: 0
+            property string prayCity: ""
+            property string prayTz: ""
+            property string prayMethod: ""   // méthode de calcul (vide = d'après la ville), voir components/PrayFx.js
+            property string prayAsr: "standard"   // standard | hanafite
+            property int prayBefore: 10   // minutes de rappel avant l'heure (0 = non)
+            property string praySound: "aucun"   // aucun | son | adhan
+            property string prayFile: ""   // fichier audio de l'adhan
+            property bool prayAlways: false   // même en jeu ou en « Ne pas déranger »
+            property var prayMute: []   // prières sans rappel (0 à 4)
+            property var prayShift: [0, 0, 0, 0, 0]   // minutes ajoutées à chaque prière
+            property string cityTz: ""   // fuseau de la ville de la météo
             property string notifPlace: "pastille"   // pastille | coin
             property int notifTime: 5   // secondes d'affichage d'une notification
             property bool notifSound: false   // petit son à l'arrivée
@@ -181,6 +211,21 @@ Singleton {
         function onFxGlowChanged() { cfg.save() }
         function onFxSparksChanged() { cfg.save() }
         function onHearFxChanged() { cfg.save() }
+        function onPrayOnChanged() { cfg.save() }
+        function onPrayAutoChanged() { cfg.save() }
+        function onPrayLatChanged() { cfg.save() }
+        function onPrayLonChanged() { cfg.save() }
+        function onPrayCityChanged() { cfg.save() }
+        function onPrayTzChanged() { cfg.save() }
+        function onPrayMethodChanged() { cfg.save() }
+        function onPrayAsrChanged() { cfg.save() }
+        function onPrayBeforeChanged() { cfg.save() }
+        function onPraySoundChanged() { cfg.save() }
+        function onPrayFileChanged() { cfg.save() }
+        function onPrayAlwaysChanged() { cfg.save() }
+        function onPrayMuteChanged() { cfg.save() }
+        function onPrayShiftChanged() { cfg.save() }
+        function onCityTzChanged() { cfg.save() }
         function onNotifPlaceChanged() { cfg.save() }
         function onNotifTimeChanged() { cfg.save() }
         function onNotifSoundChanged() { cfg.save() }

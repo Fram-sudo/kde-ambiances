@@ -29,7 +29,7 @@ PanelWindow {
     visible: true
 
     // jeu en plein écran (sauf si on a ouvert le centre au clavier) ou session verrouillée : tout reste rangé
-    readonly property bool hidden: (Bridge.gameFullscreen && !ShellState.ccOpen) || Bridge.locked
+    readonly property bool hidden: (Bridge.gameFullscreen && !ShellState.ccOpen && clock.ev !== "pray") || Bridge.locked
     readonly property bool forced: ShellState.ccOpen && !Bridge.locked
     // réglage « ce qui reste à l'écran » : jamais par-dessus une fenêtre en plein écran
     readonly property bool mayStay: !hidden && !ShellState.fullscreenActive

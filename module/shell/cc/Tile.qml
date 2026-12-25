@@ -28,7 +28,7 @@ Rectangle {
         id: loader
         property bool noHints: tile.cc.edit
         anchors.fill: parent
-        anchors.margins: tile.bare || tile.tileId === "hero" || tile.tileId === "photo" || tile.tileId === "media" ? 0 : 15
+        anchors.margins: tile.bare || tile.tileId === "hero" || tile.tileId === "pray" || tile.tileId === "photo" || tile.tileId === "media" ? 0 : 15
         asynchronous: false
         Component.onCompleted: load()
         property string loadedId: ""

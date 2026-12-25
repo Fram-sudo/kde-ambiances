@@ -41,6 +41,7 @@ Singleton {
         inf.req++
         get("https://api.open-meteo.com/v1/forecast?latitude=" + Config.cityLat + "&longitude=" + Config.cityLon + "&current=temperature_2m,weather_code,wind_speed_10m,cloud_cover&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=4&timezone=auto", w => {
             inf.cur = { t: Math.round(w.current.temperature_2m), code: w.current.weather_code, wind: w.current.wind_speed_10m || 0, clouds: w.current.cloud_cover }
+            if (w.timezone && w.timezone !== "GMT") Config.cityTz = w.timezone
             if (w.daily && w.daily.temperature_2m_min) { inf.tMin = Math.round(w.daily.temperature_2m_min[0]); inf.tMax = Math.round(w.daily.temperature_2m_max[0])
                 inf.sunrise = String(w.daily.sunrise[0]).slice(11, 16); inf.sunset = String(w.daily.sunset[0]).slice(11, 16)
                 inf.days = w.daily.time.slice(1).map((d, i) => ({ d: d, code: w.daily.weather_code[i + 1], t: Math.round(w.daily.temperature_2m_max[i + 1]) })) }

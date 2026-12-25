@@ -16,6 +16,7 @@ var table = [
   ["ambiance-helper phone$", J({ connected: true, id: "p1", name: "Téléphone", battery: 68 })],
   ["ambiance-helper nosleep$", J({ blocked: false })],
   ["ambiance-helper vpn$", J([])],
+  ["ambiance-helper tz-days", J([60, 60, 60])],
   ["ambiance-helper tz", J({ "Europe/Paris": 60, "Asia/Tokyo": 540, "America/New_York": -300, "Africa/Bamako": 0 })],
   ["ambiance-helper sleep-status", J({ lock: 5, screenOff: 10, suspend: 30, blockers: [] })],
   ["ambiance-helper sensors", J({ temps: [{ label: "CPU", c: 47 }, { label: "GPU", c: 42 }, { label: "GPU point chaud", c: 55 }, { label: "VRAM", c: 50 }, { label: "NVMe nvme0", c: 38 }], fans: [{ label: "CPU", rpm: 820 }, { label: "Boîtier 1", rpm: 640 }, { label: "Boîtier 2", rpm: 650 }], disks: [{ dev: "/dev/nvme0n1p2", mount: "/", size: 1998 * 1073741824, used: 412 * 1073741824 }, { dev: "/dev/nvme1n1p1", mount: "/run/media/alex/Jeux", size: 1863 * 1073741824, used: 1120 * 1073741824 }] })],

@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Widgets
 import "../components"
 import "../Ambiances.js" as Amb
+import "../components/PrayFx.js" as Pr
 import ".."
 
 Item {
@@ -16,7 +17,7 @@ Item {
     readonly property string tab: cc.settingsTab === "gen" || tabs.some(t => t[0] === cc.settingsTab) ? cc.settingsTab : "ecran"
     readonly property real wanted: Math.max(nav.height, body.height) + 34
     onTabChanged: setFlick.contentY = 0
-    readonly property var tabs: [["ecran", "Écran", "Screen", "monitor"], ["look", "Apparence", "Appearance", "palette"], ["son", "Effet sonore", "Sound effect", "wave"], ["cap", "Captures", "Captures", "scan"], ["notif", "Notifications", "Notifications", "bell"], ["lock", "Verrouillage", "Lock and power", "lock"], ["gen", "Général", "General", "gear"], ["lays", "Dispositions", "Layouts", "grid"], ["modes", "Modes", "Modes", "layers"], ["keys", "Raccourcis", "Shortcuts", "kbd"], ["hw", "Matériel", "Hardware", "cpu"]]
+    readonly property var tabs: [["ecran", "Écran", "Screen", "monitor"], ["look", "Apparence", "Appearance", "palette"], ["son", "Effet sonore", "Sound effect", "wave"], ["cap", "Captures", "Captures", "scan"], ["notif", "Notifications", "Notifications", "bell"], ["pray", "Prières", "Prayers", "mosque"], ["lock", "Verrouillage", "Lock and power", "lock"], ["gen", "Général", "General", "gear"], ["lays", "Dispositions", "Layouts", "grid"], ["modes", "Modes", "Modes", "layers"], ["keys", "Raccourcis", "Shortcuts", "kbd"], ["hw", "Matériel", "Hardware", "cpu"]]
 
     component Card: Rectangle { width: body.width; radius: Theme.rc; color: st.cc.t.tl }
     component Row2: Rectangle {
@@ -30,6 +31,14 @@ Item {
             Label { id: tl; cc: st.cc; px: 14; bold: true; width: parent.width }
             Label { id: hl; cc: st.cc; px: 12.5; muted: true; visible: text !== ""; width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3 } }
         Row { id: right; anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; spacing: 6 }
+    }
+    component PlusMinus: Rectangle {      // une minute de plus ou de moins pour une prière
+        property int sign: 1
+        property int i: 0
+        width: 23; height: 23; radius: 12; color: pmm.containsMouse ? st.cc.t.track : "transparent"
+        Rectangle { anchors.centerIn: parent; width: 9; height: 2; radius: 1; color: st.cc.t.tx }
+        Rectangle { visible: parent.sign > 0; anchors.centerIn: parent; width: 2; height: 9; radius: 1; color: st.cc.t.tx }
+        MouseArea { id: pmm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Pray.shift(parent.i, parent.sign) }
     }
     // ligne de preuve sous un champ : coche verte si c'est bon, croix sinon, et ce qui a été compris
     component Status: Row {
@@ -289,6 +298,106 @@ Item {
                 Row2 {
                     title: st.cc.tr("Appli par appli", "App by app"); hint: st.cc.tr("Les réglages de KDE", "KDE's own settings")
                     Chip { cc: st.cc; h: 36; active: true; text: st.cc.tr("Ouvrir", "Open"); onClicked: st.cc.open("systemsettings kcm_notifications") }
+                }
+            }
+            Column {   // ---- pray
+                visible: st.query ? st.anyHit(this) : st.tab === "pray"
+                width: parent.width; spacing: 10
+                Row2 {
+                    title: st.cc.tr("Rappels de prière", "Prayer reminders")
+                    hint: st.cc.tr("Les cinq prières du jour, calculées sur ton PC, même sans Internet", "The five daily prayers, computed on your PC, even offline")
+                    Switch { cc: st.cc; checked: Config.prayOn; onToggled: (on) => Config.prayOn = on; anchors.verticalCenter: parent.verticalCenter }
+                }
+                Row2 {
+                    visible: Config.prayOn && hit
+                    title: st.cc.tr("Lieu", "Place")
+                    hint: st.prayPick || !Pray.auto ? st.cc.tr("Avec le fuseau horaire de cette ville", "With that city's time zone") : Pray.ready ? st.cc.tr("Suit la ville de la météo (", "Follows the weather city (") + Pray.city + st.cc.tr(") et son fuseau horaire", ") and its time zone") : st.cc.tr("Choisis d'abord la ville de la météo dans Général, ou une autre ville ici", "First pick the weather city in General, or another city here")
+                    Column { spacing: 8
+                        Seg { cc: st.cc; anchors.right: parent.right; value: !Pray.auto || st.prayPick; options: [[false, st.cc.tr("Automatique", "Automatic")], [true, st.cc.tr("Une autre ville", "Another city")]]; onPicked: (v) => { st.prayPick = v; st.prayResults = []; Config.prayAuto = !v } }
+                        Field { visible: !Pray.auto || st.prayPick; placeholder: Config.prayCity || st.cc.tr("Une ville (Bamako, Istanbul…)", "A city (Bamako, Istanbul…)"); onDone: (v) => { if (v.trim()) st.searchPray(v) } }
+                        Flow { width: 300; spacing: 6; visible: st.prayResults.length > 0
+                            Repeater { model: st.prayResults
+                                delegate: Chip { required property var modelData; cc: st.cc; h: 26; text: modelData.label
+                                    onClicked: { Config.prayTz = modelData.tz; Config.prayLat = modelData.lat; Config.prayLon = modelData.lon; Config.prayCity = modelData.label; Config.prayAuto = false; st.prayResults = []; st.prayPick = false } } } } }
+                }
+                Card {   // les horaires du jour
+                    height: 214; visible: Config.prayOn && Pray.ready && (!st.query || st.words("horaires prière mosquée ajuster fajr dhuhr asr maghrib isha prayer times"))
+                    Label { x: 16; y: 15; cc: st.cc; px: 15; bold: true; text: st.cc.tr("Aujourd'hui, ", "Today, ") + Pray.city }
+                    Label { anchors.right: parent.right; anchors.rightMargin: 16; y: 16; cc: st.cc; px: 12.5; muted: true; text: Pray.day ? st.cc.tr("Lever du soleil à ", "Sunrise at ") + Pray.hm(Pray.day.sun) : "" }
+                    Row { x: 16; y: 46; width: parent.width - 32; spacing: 10
+                        Repeater { model: 5
+                            delegate: Rectangle { id: pd; required property int index; readonly property bool on: !!Pray.next && Pray.next.i === index; readonly property bool rings: Pray.active(index); readonly property int sh: (Config.prayShift || [])[index] || 0
+                                width: (parent.width - 40) / 5; height: 116; radius: st.cc.t.radiusTile; color: on ? st.cc.t.soft : st.cc.t.surf; border.width: on ? 2 : 0; border.color: st.cc.t.acc
+                                IconButton { cc: st.cc; size: 28; round: true; bg: "transparent"; y: 5; anchors.horizontalCenter: parent.horizontalCenter; icon: pd.rings ? "bell" : "belloff"; tip: pd.rings ? st.cc.tr("Couper ce rappel", "Mute this reminder") : st.cc.tr("Remettre ce rappel", "Turn this reminder back on"); onClicked: Pray.toggle(pd.index) }
+                                Label { y: 35; anchors.horizontalCenter: parent.horizontalCenter; cc: st.cc; px: 13.5; bold: true; text: Pray.name(pd.index, Pray.day); opacity: pd.rings ? 1 : 0.55 }
+                                Label { y: 53; anchors.horizontalCenter: parent.horizontalCenter; cc: st.cc; px: Config.use12h ? 17 : 22; bold: true; display: true; text: Pray.day ? Pray.hm(Pray.day.t[pd.index]) : ""; opacity: pd.rings ? 1 : 0.55 }
+                                Row { y: 86; anchors.horizontalCenter: parent.horizontalCenter; spacing: 1
+                                    PlusMinus { sign: -1; i: pd.index }
+                                    Label { width: 50; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter; cc: st.cc; px: 11.5; muted: true; text: pd.sh ? (pd.sh > 0 ? "+" : "-") + Math.abs(pd.sh) + " min" : st.cc.tr("ajuster", "adjust") }
+                                    PlusMinus { sign: 1; i: pd.index } } } } }
+                    Label { x: 16; y: 175; width: parent.width - 32; cc: st.cc; px: 12.5; muted: true; wrapMode: Text.WordWrap; maximumLineCount: 2; text: st.cc.tr("Clique sur une cloche pour couper le rappel de cette prière. Avec + et -, cale les horaires sur ceux de ta mosquée.", "Click a bell to mute that prayer's reminder. Use + and - to match your mosque's times.") } }
+                Card {   // la méthode, expliquée
+                    height: mc.height + 32; visible: Config.prayOn && Pray.ready && (!st.query || st.words("méthode calcul angle degrés fajr isha mosquée aube nuit soleil horizon method"))
+                    Column { id: mc; x: 16; y: 16; width: parent.width - 32; spacing: 9
+                        Label { cc: st.cc; px: 15; bold: true; text: st.cc.tr("Méthode de calcul", "Calculation method") }
+                        Label { width: parent.width; cc: st.cc; px: 13; muted: true; wrapMode: Text.WordWrap; maximumLineCount: 6; text: st.cc.tr("Fajr commence quand le ciel s'éclaircit, avant le lever du soleil. Isha commence quand la nuit est vraiment tombée. Mais à partir de quand il fait « vraiment nuit » ? Ça se mesure à la profondeur du soleil sous l'horizon, en degrés, et toutes les mosquées n'ont pas choisi le même chiffre.", "Fajr starts when the sky begins to brighten, before sunrise. Isha starts once night has really fallen. But when is it \"really night\"? It is measured by how deep the sun is below the horizon, in degrees, and not every mosque picked the same number.") }
+                        ClippingRectangle { id: dr; width: parent.width; height: 176; radius: st.cc.t.radiusTile; color: "transparent"
+                            readonly property var m: Pr.method(Pray.methodId)
+                            component Ink: Text { color: "white"; font.family: st.cc.t.fontBody; font.pixelSize: 13; font.weight: Font.DemiBold; textFormat: Text.PlainText }
+                            Canvas { id: dc; anchors.fill: parent; onPaint: Pr.explain(getContext("2d"), width, height, dr.m); onWidthChanged: requestPaint()
+                                Connections { target: dr; function onMChanged() { dc.requestPaint() } } }
+                            Repeater { model: [0, 4]
+                                delegate: Column { required property int modelData; x: dr.width * (modelData ? 0.856 : 0.144) - width / 2; y: 9
+                                    Ink { text: Pray.names[modelData]; font.pixelSize: 14; font.weight: Font.Bold; anchors.horizontalCenter: parent.horizontalCenter }
+                                    Ink { text: Pray.day ? Pray.hm(Pray.day.t[modelData]) : ""; font.pixelSize: 17; font.weight: Font.ExtraBold; anchors.horizontalCenter: parent.horizontalCenter } } }
+                            Ink { text: st.cc.tr("Le jour", "Daytime"); anchors.horizontalCenter: parent.horizontalCenter; y: 38 }
+                            Ink { text: Pray.day ? st.cc.tr("Lever ", "Sunrise ") + Pray.hm(Pray.day.sun) : ""; x: dr.width * 0.3; y: 70 }
+                            Ink { text: Pray.day ? "Maghrib " + Pray.hm(Pray.day.t[3]) : ""; x: dr.width * 0.7 - width; y: 70 }
+                            Ink { text: String(dr.m.f).replace(".", st.cc.fr ? "," : ".") + st.cc.tr("° sous l'horizon", "° below the horizon"); x: dr.width * 0.144 + 22; y: Pr.depth(0, dr.m.f) - height / 2 }
+                            Ink { text: dr.m.m ? dr.m.m + st.cc.tr(" min après Maghrib", " min after Maghrib") : dr.m.i + st.cc.tr("° sous l'horizon", "° below the horizon"); x: dr.width * 0.856 - 22 - width; y: Pr.depth(0, dr.m.m ? 17 : dr.m.i) - height / 2 } }
+                        Repeater { model: [null].concat(Pr.METHODS)
+                            delegate: Rectangle { id: mt; required property var modelData; readonly property bool auto: !modelData; readonly property bool on: auto ? !Config.prayMethod : Config.prayMethod === modelData.id
+                                readonly property var d: { Pray.day; Config.prayAsr; return Pray.ready && Config.prayOn ? Pray.preview(auto ? Pr.usual(Pray.tz) : modelData.id) : null }
+                                width: mc.width; height: 52; radius: st.cc.t.radiusTile; color: on ? st.cc.t.soft : mtm.containsMouse ? st.cc.t.track : st.cc.t.surf; border.width: on ? 2 : 0; border.color: st.cc.t.acc
+                                Column { x: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 170; spacing: 1
+                                    Label { width: parent.width; cc: st.cc; px: 14; bold: true; text: mt.auto ? st.cc.tr("Automatique", "Automatic") : st.cc.fr ? mt.modelData.fr : mt.modelData.en }
+                                    Label { width: parent.width; cc: st.cc; px: 12; muted: true; text: mt.auto ? st.cc.tr("D'après ta ville : ", "Based on your city: ") + Pr.method(Pr.usual(Pray.tz))[st.cc.fr ? "fr" : "en"] : st.cc.fr ? mt.modelData.dfr : mt.modelData.den } }
+                                Row { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 16
+                                    Repeater { model: [0, 4]
+                                        delegate: Column { required property int modelData
+                                            Label { cc: st.cc; px: 11; muted: true; text: Pray.names[modelData]; anchors.horizontalCenter: parent.horizontalCenter }
+                                            Label { cc: st.cc; px: 14.5; bold: true; font.features: ({ "tnum": 1 }); text: mt.d ? Pray.hm(mt.d.t[modelData]) : ""; anchors.horizontalCenter: parent.horizontalCenter } } } }
+                                MouseArea { id: mtm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Config.prayMethod = mt.auto ? "" : mt.modelData.id } } }
+                        Label { width: parent.width; cc: st.cc; px: 13; muted: true; wrapMode: Text.WordWrap; maximumLineCount: 4; text: st.cc.tr("Plus le chiffre est grand, plus Fajr est tôt et Isha est tard. Dhuhr, Asr et Maghrib ne changent pas. Si tu hésites, prends celle qui donne les mêmes heures que ta mosquée.", "The bigger the number, the earlier Fajr and the later Isha. Dhuhr, Asr and Maghrib don't change. If in doubt, pick the one that matches your mosque.") } }
+                }
+                Row2 {
+                    visible: Config.prayOn && hit
+                    title: st.cc.tr("Calcul de l'Asr", "Asr calculation")
+                    hint: Config.prayAsr === "hanafite" ? st.cc.tr("Quand ton ombre s'est allongée de deux fois ta taille depuis midi", "When your shadow has grown by twice your height since noon") : st.cc.tr("Quand ton ombre s'est allongée d'une fois ta taille depuis midi", "When your shadow has grown by your height since noon")
+                    Seg { cc: st.cc; value: Config.prayAsr; options: [["standard", "Standard"], ["hanafite", st.cc.tr("Hanafite", "Hanafi")]]; onPicked: (v) => Config.prayAsr = v }
+                }
+                Row2 {
+                    visible: Config.prayOn && hit
+                    title: st.cc.tr("Prévenir avant", "Remind me before"); hint: st.cc.tr("En plus du rappel à l'heure", "On top of the reminder at prayer time")
+                    Seg { cc: st.cc; value: Config.prayBefore; options: [[0, st.cc.tr("Non", "No")], [5, "5 min"], [10, "10 min"], [15, "15 min"]]; onPicked: (v) => Config.prayBefore = v }
+                }
+                Row2 {
+                    visible: Config.prayOn && hit
+                    title: st.cc.tr("Son du rappel", "Reminder sound")
+                    hint: Config.praySound === "adhan" ? (Config.prayFile ? Config.prayFile.split("/").pop() : st.cc.tr("Choisis ton fichier audio ; en attendant, un petit son", "Pick your audio file; until then, a little sound")) : st.cc.tr("Pour l'adhan, tu choisis ton propre fichier audio", "For the adhan, you pick your own audio file")
+                    Chip { cc: st.cc; h: 34; visible: Config.praySound === "adhan"; text: st.cc.tr("Choisir…", "Choose…"); onClicked: adhanDlg.open(); anchors.verticalCenter: parent.verticalCenter }
+                    Seg { cc: st.cc; value: Config.praySound; options: [["aucun", st.cc.tr("Aucun", "None")], ["son", st.cc.tr("Petit son", "Little sound")], ["adhan", "Adhan"]]; onPicked: (v) => { Config.praySound = v; if (v === "adhan" && !Config.prayFile) adhanDlg.open() } }
+                }
+                Row2 {
+                    visible: Config.prayOn && hit
+                    title: st.cc.tr("Même pendant un jeu ou Ne pas déranger", "Even in a game or Do not disturb"); hint: st.cc.tr("Sinon, le rappel t'attend dans les notifications", "Otherwise, the reminder waits in your notifications")
+                    Switch { cc: st.cc; checked: Config.prayAlways; onToggled: (on) => Config.prayAlways = on; anchors.verticalCenter: parent.verticalCenter }
+                }
+                Row2 {
+                    visible: Config.prayOn && Pray.ready && hit
+                    title: st.cc.tr("Essayer", "Try it"); hint: st.cc.tr("Un exemple de rappel, ou la tuile dans la page Agenda", "A sample reminder, or the tile on the Agenda page")
+                    Chip { cc: st.cc; h: 34; text: st.cc.tr("Voir un rappel", "Show a reminder"); onClicked: Pray.sample() }
+                    Chip { cc: st.cc; h: 34; active: true; text: st.cc.tr("Ajouter la tuile", "Add the tile"); onClicked: st.prayTile() }
                 }
             }
             Column {   // ---- lock
@@ -589,6 +698,15 @@ Item {
             st.tzResults = ((g && g.results) || []).filter(c => c.timezone).map(c => ({ name: c.name, tz: c.timezone, label: [c.name, c.country].filter(x => x).join(", ") }))
         })
     }
+    // --- prières : une autre ville que celle de la météo, et la tuile
+    property var prayResults: []
+    property bool prayPick: false
+    function searchPray(name) {
+        xhr("https://geocoding-api.open-meteo.com/v1/search?count=5&language=" + (st.cc.fr ? "fr" : "en") + "&name=" + encodeURIComponent(name.trim()), g => {
+            st.prayResults = ((g && g.results) || []).filter(c => c.timezone).map(c => ({ lat: c.latitude, lon: c.longitude, tz: c.timezone, label: [c.name, c.admin1, c.country].filter(x => x).join(", ") }))
+        })
+    }
+    function prayTile() { st.cc.settingsOpen = false; st.cc.page = "agenda"; if (!st.cc.pageList.some(t => t.id === "pray")) st.cc.addTile("pray") }
     property bool cityOk: false
     property string cityStatus: ""
     function xhr(url, cb) { const x = new XMLHttpRequest(); x.onreadystatechange = () => { if (x.readyState === 4) { let o = null; try { o = x.status === 200 ? JSON.parse(x.responseText) : null } catch (e) {} cb(o) } }; x.open("GET", url); x.send() }
@@ -596,13 +714,13 @@ Item {
         name = (name || "").trim(); if (!name) return
         st.cityStatus = st.cc.tr("Recherche…", "Searching…"); st.cityOk = false
         xhr("https://geocoding-api.open-meteo.com/v1/search?count=5&language=" + (st.cc.fr ? "fr" : "en") + "&name=" + encodeURIComponent(name), g => {
-            const res = ((g && g.results) || []).map(c => ({ name: c.name, lat: c.latitude, lon: c.longitude, label: [c.name, c.admin1, c.country].filter(x => x).join(", ") }))
+            const res = ((g && g.results) || []).map(c => ({ name: c.name, lat: c.latitude, lon: c.longitude, tz: c.timezone || "", label: [c.name, c.admin1, c.country].filter(x => x).join(", ") }))
             st.cityResults = res
             st.cityStatus = res.length ? st.cc.tr("Choisis la bonne ville ci-dessus", "Pick the right city above") : st.cc.tr("Aucune ville trouvée pour « " + name + " » : vérifie l'orthographe", "No city found for \"" + name + "\": check the spelling")
         })
     }
     function pickCity(c) {
-        Config.city = c.name; Config.cityLat = c.lat; Config.cityLon = c.lon; Config.cityLabel = c.label
+        Config.cityTz = c.tz; Config.city = c.name; Config.cityLat = c.lat; Config.cityLon = c.lon; Config.cityLabel = c.label
         st.cityResults = []; st.showCity()
     }
     function showCity() {
@@ -690,6 +808,12 @@ Item {
     Timer { id: revealTimer; interval: 380; repeat: true
         onTriggered: { st.detShown++; if (st.detShown >= st.hwRows.length) { stop(); st.detecting = false } } }
 
+    FileDialog {
+        id: adhanDlg
+        title: st.cc.tr("Choisis le fichier audio de l'adhan", "Choose the adhan audio file")
+        nameFilters: ["Audio (*.mp3 *.ogg *.opus *.m4a *.flac *.wav)"]
+        onAccepted: Config.prayFile = decodeURIComponent(String(selectedFile).replace("file://", ""))
+    }
     FileDialog {
         id: avatarDlg
         title: st.cc.tr("Choisis ta photo de profil", "Choose your profile picture")

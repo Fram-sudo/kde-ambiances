@@ -58,6 +58,7 @@ Singleton {
     function actionOf(n, id) { const l = n && n.actions ? n.actions : []; for (let i = 0; i < l.length; i++) if (l[i].identifier === id) return l[i]; return null }
     function open(n) { openEntry(nf.history.find(x => x.n === n) || { app: n.appName || "", desktop: String(n.desktopEntry || ""), summary: n.summary || "", body: n.body || "", n: n }) }
     function openEntry(e) {
+        if (e.id === "pray") { remove(e.id); return }          // un rappel de prière : rien à ouvrir
         const a = actionOf(e.n, "default")
         follow(e, !!a)          // d'abord noter l'état des fenêtres : l'action peut le changer
         if (a) a.invoke()

@@ -231,6 +231,8 @@ Log out and back in to finish.
 
 Rest the cursor on anything: a bubble says what it is and what it does. The pencil enters edit mode: move, resize, remove, add from the catalog. Ctrl+Z undoes, and an "Undo" banner shows up after each removal. The **modes** (Normal, Game, Video, Work, Custom) set several things at once: do not disturb, hidden dock, Performance profile, no sleep, night light…
 
+**Prayer reminders** (Settings > Prayers, off by default): the middle pill lets you know at each prayer time, and 5, 10 or 15 minutes before if you like. Times are computed on your PC, for the weather city or another one, in its time zone. You pick the calculation method, adjust each prayer to the minute to match your mosque, and can use your own adhan file. The "Prayers" tile shows the whole day.
+
 </details>
 
 <details>

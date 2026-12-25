@@ -16,19 +16,19 @@ Glass {
     readonly property alias hovered: hv.hovered
     readonly property bool playing: Media.playing
     readonly property string rest: Pomo.on ? "timer" : playing ? "music" : "idle"
-    property string ev: ""                         // évènement en cours : vol | notif | track | peek | hear
+    property string ev: ""                         // évènement en cours : vol | notif | track | pray | peek | hear
     readonly property string mode: ev || rest
     // tant qu'un évènement s'affiche, la pastille reste sortie (sauf pendant un jeu)
     readonly property bool wants: ev !== "" && !over
     readonly property bool over: ev === "peek" || ev === "hear"       // ouverte par la souris
-    readonly property var sizes: ({ idle: [Math.max(200, hm.implicitWidth + dd.implicitWidth + md.width + 58), 46], music: [Math.max(290, hm.implicitWidth + dd.implicitWidth + md.width + 150), 46], timer: [270, 46], vol: [320, 46], notif: [440, acts.count ? 118 : 78], track: [400, 92], peek: [460, 112], hear: [700, 140] })
+    readonly property var sizes: ({ idle: [Math.max(200, hm.implicitWidth + dd.implicitWidth + md.width + 58), 46], music: [Math.max(290, hm.implicitWidth + dd.implicitWidth + md.width + 150), 46], timer: [270, 46], vol: [320, 46], notif: [440, acts.count ? 118 : 78], track: [400, 92], pray: [460, 96], peek: [460, 112], hear: [700, 140] })
     width: sizes[mode][0]; height: sizes[mode][1]
     radius: height > 50 ? Theme.t.radius : Theme.rp
     clip: true
     Behavior on width { NumberAnimation { duration: Motion.reduced ? 1 : 420; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
     Behavior on height { NumberAnimation { duration: Motion.reduced ? 1 : 420; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
     function show(k, ms) { if (!main) return; ev = k; back.interval = ms; back.restart() }
-    Timer { id: back; interval: 1400; onTriggered: { if (is.ev === "notif" && (hv.hovered || (is.note && is.note.urgency === NotificationUrgency.Critical))) { restart(); return } is.endNotif(); is.ev = ""; if (hv.hovered) peekT.restart() } }
+    Timer { id: back; interval: 1400; onTriggered: { if (is.ev === "notif" && (hv.hovered || (is.note && is.note.urgency === NotificationUrgency.Critical))) { restart(); return } if (is.ev === "pray" && Pray.playing) { interval = 1000; restart(); return } is.endNotif(); is.ev = ""; if (hv.hovered) peekT.restart() } }
 
     // ---- évènements
     property real lastVol: -1
@@ -39,6 +39,13 @@ Glass {
     property string lastTrack: ""
     onTrackChanged: trackT.restart()
     Timer { id: trackT; interval: 500; onTriggered: { if (is.track && is.lastTrack && is.track !== is.lastTrack && is.playing && !ShellState.ccOpen && is.ev !== "notif" && is.ev !== "hear") is.show("track", 3000); if (is.track) is.lastTrack = is.track } }
+    // rappel de prière : il laisse passer une notification en cours, revient après, et reste tant que l'adhan joue
+    property real prayUntil: 0
+    property bool prayWait: false
+    Connections { target: Pray; enabled: is.main; function onRemind() { if (is.ev === "notif") is.prayWait = true; else is.showPray() } }
+    function showPray() { prayWait = false; prayUntil = Date.now() + 8500; show("pray", 9000) }
+    function prayBack() { if (ev) return; if (prayWait) showPray(); else if (Pray.playing || Date.now() < prayUntil) show("pray", Math.max(3000, prayUntil - Date.now())) }
+    onEvChanged: if (!ev && main) Qt.callLater(prayBack)
     property var note: null
     function press(a) { Notifs.follow({}, true, true); a.invoke(); endNotif(); ev = "" }     // ici et pas dans le bouton : il disparaît dès le clic
     function endNotif() { if (note) { const n = note; note = null; Notifs.dismissPopup(n) } }
@@ -57,6 +64,7 @@ Glass {
                 if (m.button === Qt.LeftButton) Notifs.open(is.note)      // clic droit : juste la ranger
                 is.endNotif(); is.ev = ""; return
             }
+            if (is.ev === "pray") { Pray.stop(); is.prayUntil = 0; back.stop(); is.ev = ""; return }
             peekT.stop(); is.ev = ""
             if (m.button === Qt.MiddleButton) { if (Media.player) Media.player.togglePlaying(); return }
             is.bar.closePanels(); ShellState.toggleCC(m.button === Qt.RightButton ? "agenda" : undefined)
@@ -133,7 +141,7 @@ Glass {
                         Txt { id: at; anchors.centerIn: parent; text: modelData.text; font.pixelSize: 12; font.weight: Font.Bold; color: am.containsMouse ? is.t.af : is.t.tx }
                         MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: is.press(modelData) } } } } } }
     // ---- survol pendant la musique : pochette, morceau, avancement qui ondule, animation, ciel du jour
-    Pulse { id: beat; running: hear.visible; playing: is.playing; live: audio.live; levels: audio.levels }
+    Pulse { id: beat; running: hear.visible || prayV.visible; playing: is.playing; live: audio.live; levels: audio.levels }
     property real pos: 0
     readonly property real len: Media.player && Media.player.lengthSupported ? Media.player.length : 0
     function readPos() { const p = Media.player; if (!p || !p.positionSupported) { pos = 0; return } p.positionChanged(); pos = p.position }     // les lecteurs ne l'envoient pas : on la relit
@@ -162,6 +170,21 @@ Glass {
                 Txt { x: 15; anchors.bottom: parent.bottom; anchors.bottomMargin: 10; color: "white"; text: is.now.toLocaleDateString(is.loc, "ddd d MMM"); font.weight: Font.Bold }
                 Txt { anchors.right: parent.right; anchors.rightMargin: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 10; color: "white"; text: Info.cur ? Info.cur.t + " °C" : ""; font.weight: Font.Bold } }
         } }
+    // ---- rappel de prière : le ciel de l'heure de la prière, son nom, l'heure
+    View { id: prayV; k: "pray"
+        readonly property var n: Pray.note
+        ClippingRectangle { anchors.fill: parent; radius: is.radius; color: "transparent"
+            SkyScene { anchors.fill: parent; pulse: beat; on: prayV.visible; hour: prayV.n ? prayV.n.hour : 12; rise: Pray.day ? Pray.day.sun : 0; set: Pray.day ? Pray.day.t[3] : 0; want: Pray.auto ? Info.scene : [0.25, 0, 0, 0, 0, 0.05] } }
+        Rectangle { id: pic; x: 18; width: 56; height: 56; radius: 28; anchors.verticalCenter: parent.verticalCenter; color: "#38ffffff"; border.width: 1; border.color: "#59ffffff"
+            Rectangle { id: halo; anchors.fill: parent; radius: 28; color: "transparent"; border.width: 2; border.color: "#b3ffffff"; opacity: 0
+                ParallelAnimation { running: prayV.on && !Motion.reduced; loops: 3
+                    NumberAnimation { target: halo; property: "scale"; from: 1; to: 1.8; duration: 2200; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: halo; property: "opacity"; from: 0.9; to: 0; duration: 2200 } } }
+            Icon { anchors.centerIn: parent; name: "mosque"; size: 29; color: "white" } }
+        Column { x: 89; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - pt.width - 36; spacing: 2
+            Txt { width: parent.width; color: "white"; style: Text.Raised; styleColor: "#50000000"; font.pixelSize: 20; font.weight: Font.ExtraBold; text: !prayV.n ? "" : prayV.n.name + (prayV.n.before ? Config.tr(" dans ", " in ") + prayV.n.before + " min" : "") }
+            Txt { width: parent.width; color: "white"; style: Text.Raised; styleColor: "#50000000"; font.weight: Font.DemiBold; text: !prayV.n ? "" : Pray.playing ? Config.tr("Clique pour couper l'adhan", "Click to stop the adhan") : prayV.n.before ? Config.tr("À ", "At ") + prayV.n.time + ", " + prayV.n.city : Config.tr("C'est l'heure, à ", "It's time, in ") + prayV.n.city } }
+        Text { id: pt; anchors.right: parent.right; anchors.rightMargin: 21; anchors.verticalCenter: parent.verticalCenter; color: "white"; style: Text.Raised; styleColor: "#50000000"; text: prayV.n ? prayV.n.time : ""; font.family: is.t.fontDisplay; font.pixelSize: Config.use12h ? 24 : 33; font.weight: Font.Bold } }
     View { k: "peek"
         Column { x: 22; anchors.verticalCenter: parent.verticalCenter; spacing: 4; width: parent.width * 0.52
             Text { text: is.hhmm; color: is.t.tx; font.family: is.t.fontDisplay; font.pixelSize: 34; font.weight: Font.Bold }

@@ -267,6 +267,29 @@ def tz_offsets(*zones):
     out(res)
 
 
+def tz_days(z=""):
+    """Décalage UTC (en minutes) à midi, hier, aujourd'hui et demain, dans un fuseau (vide : celui du PC)."""
+    from zoneinfo import ZoneInfo
+    try:
+        zone = ZoneInfo(z) if z else None
+    except Exception:
+        zone = None
+    today = datetime.datetime.now(zone).date() if zone else datetime.date.today()
+    res = []
+    for k in (-1, 0, 1):
+        d = datetime.datetime.combine(today + datetime.timedelta(days=k), datetime.time(12))
+        d = d.replace(tzinfo=zone) if zone else d.astimezone()
+        res.append(int(d.utcoffset().total_seconds() // 60))
+    out(res)
+
+
+def play(path):
+    """Joue un fichier audio jusqu'au bout. Ce programme laisse sa place au lecteur : l'arrêter coupe le son."""
+    for c in (["mpv", "--no-video", "--really-quiet", "--no-terminal"], ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet"], ["pw-play"], ["paplay"]):
+        if shutil.which(c[0]):
+            os.execvp(c[0], c + [path])
+
+
 def wifi():
     on = run("nmcli", "radio", "wifi") == "enabled"
     nets = []
@@ -1425,7 +1448,7 @@ CMDS = {
     "ddc-get": ddc_get, "ddc-set": ddc_set, "backlight-set": backlight_set, "steam": steam, "obs": obs,
     "gamemode": gamemode, "gamemode-set": gamemode_set, "mangohud": mangohud, "mangohud-set": mangohud_set,
     "phone": phone, "phone-ring": phone_ring, "clipboard": clipboard, "pick": pick, "ics": ics, "state": state, "cc-open": cc_open, "lang-set": lambda l: (os.makedirs(CONF, exist_ok=True), open(os.path.join(CONF, "lang"), "w").write(l), out({"ok": True})),
-    "tz": tz_offsets,
+    "tz": tz_offsets, "tz-days": tz_days, "play": play,
     "wifi-set": lambda on: (run("nmcli", "radio", "wifi", on), out({"ok": True})),
     "wifi-connect": lambda ssid, pw="": out({"ok": "successfully" in run(*(["nmcli", "dev", "wifi", "connect", ssid] + (["password", pw] if pw else [])), timeout=40)}),
     "wifi-disconnect": lambda: (run("nmcli", "dev", "disconnect", next((l.split(":")[0] for l in run("nmcli", "-t", "-f", "DEVICE,TYPE", "dev").splitlines() if l.endswith(":wifi")), "")), out({"ok": True})),

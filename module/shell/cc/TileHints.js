@@ -62,5 +62,6 @@ var text = {
     cmds: ["Lance une commande sans terminal", "Run a command without a terminal"],
     servers: ["Vert : il répond", "Green: it answers"],
     screentime: ["Le temps passé dans chaque appli", "Time spent in each app"],
+    pray: ["Clique sur une prière pour couper son rappel", "Click a prayer to mute its reminder"],
     github: ["Ton activité, jour par jour", "Your activity, day by day"]
 }
