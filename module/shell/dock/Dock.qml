@@ -1,6 +1,6 @@
 // Dock. Les icônes grossissent sous la souris et se rangent où on veut (on en attrape une et on la
 // glisse). Caché sous le bord de l'écran par défaut, ou toujours affiché (réglages > Écran).
-// La souris n'est prise que sur la pastille et les icônes dessinées, jamais autour.
+// La souris n'est prise que sur la pastille, jamais autour.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -26,7 +26,8 @@ PanelWindow {
     readonly property real tile: 54
     readonly property real gap: 11
     readonly property real sepW: 16
-    readonly property real baseY: height - 12 - 26          // bas des icônes au repos
+    readonly property real pillH: 82
+    readonly property real midY: height - 12 - pillH / 2     // milieu du dock : les icônes y sont centrées, et grossissent autour
     readonly property real dpr: dock.screen && dock.screen.devicePixelRatio ? dock.screen.devicePixelRatio : 1
     property bool menuOpen: false
 
@@ -96,7 +97,7 @@ PanelWindow {
     readonly property var scales: keys.map((k, i) => {
         if (hoverK === 0 || mouseX < 0) return 1
         const d = Math.abs(restC(i) - mouseX), R = 2.5 * (tile + gap)
-        return d >= R ? 1 : 1 + 0.52 * hoverK * (Math.cos(Math.PI * d / R) + 1) / 2
+        return d >= R ? 1 : 1 + 0.2 * hoverK * (Math.cos(Math.PI * d / R) + 1) / 2
     })
     readonly property real rowW: scales.reduce((a, s) => a + s * tile, 0) + Math.max(0, keys.length - 1) * gap + (hasSep ? sepW : 0)
     readonly property var centers: {
@@ -139,11 +140,8 @@ PanelWindow {
     }
 
     // ------------------------------------------------------------------ zones de la souris
-    readonly property real maxS: scales.reduce((a, s) => Math.max(a, s), 1)
-    mask: Region { item: ShellState.hideForGame ? null : dock.shown ? (dock.dragKey ? area : pillZone) : edge
-        Region { item: dock.shown && dock.maxS > 1.02 ? bulge : null } }
+    mask: Region { item: ShellState.hideForGame ? null : dock.shown ? (dock.dragKey ? area : pillZone) : edge }
     Item { id: pillZone; x: pill.x - 6; y: pill.y - 6; width: pill.width + 12; height: dock.height - y }
-    Item { id: bulge; x: Math.max(pill.x, dock.mouseX - 90); width: Math.min(180, pill.width); y: dock.baseY - dock.tile * dock.maxS - 6; height: dock.height - y }
 
     Tip { id: tipper }
     DockMenu { id: menu; onVisibleChanged: dock.menuOpen = visible || picker.visible; onPickApps: picker.openOn(pill) }
@@ -171,12 +169,12 @@ PanelWindow {
                 id: pill
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom; anchors.bottomMargin: 12
-                width: dock.rowW + 30; height: 80
+                width: dock.rowW + 30; height: dock.pillH
                 radius: Theme.rd
             }
             MouseArea { anchors.fill: pill; acceptedButtons: Qt.RightButton; onClicked: menu.openForDock(pill) }
             Rectangle {   // entre les épinglées et celles qui sont seulement ouvertes
-                visible: dock.hasSep; width: 1; height: 40; color: dock.t.track; y: pill.y + 20
+                visible: dock.hasSep; width: 1; height: 40; color: dock.t.track; y: pill.y + (pill.height - height) / 2
                 x: dock.hasSep && dock.centers.length > dock.nPins ? dock.centers[dock.nPins] - dock.scales[dock.nPins] * dock.tile / 2 - (dock.gap + dock.sepW) / 2 : 0
             }
             Repeater {
@@ -204,10 +202,11 @@ PanelWindow {
                     NumberAnimation { id: dropA; target: slot; property: "drop"; to: 0; duration: Motion.normal; easing.type: Easing.OutCubic }
                     width: dock.tile * s; height: dock.tile * s
                     x: (held ? dock.dragX : place + slide + drop) - width / 2
-                    y: dock.baseY - height + (held ? dock.dragY : 0) + hop
-                    z: held ? 10 : s > 1.3 ? 3 : 1
+                    y: dock.midY - height / 2 + (held ? dock.dragY : 0) + hop
+                    z: held ? 10 : s > 1.1 ? 3 : 1
                     Behavior on height { enabled: slot.held; NumberAnimation { duration: Motion.fast } }
 
+                    Item { id: perch; width: parent.width; y: pill.y - slot.y; height: pill.height }     // bulle et menus : posés au-dessus du dock, pas sur l'icône
                     Image {
                         id: appIcon
                         anchors.fill: parent
@@ -217,7 +216,7 @@ PanelWindow {
                         Connections { target: Theme; function onTChanged() { iconReload.restart() } }
                         Timer { id: iconReload; interval: 1500; onTriggered: { appIcon.source = ""; appIcon.source = Qt.binding(() => slot.iconSrc) } }
                         source: slot.iconSrc
-                        sourceSize: Qt.size(Math.ceil(dock.tile * 1.55 * dock.dpr), Math.ceil(dock.tile * 1.55 * dock.dpr))   // nette même grossie
+                        sourceSize: Qt.size(Math.ceil(dock.tile * 1.25 * dock.dpr), Math.ceil(dock.tile * 1.25 * dock.dpr))   // nette même grossie
                         fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
                         opacity: slot.running || ma.containsMouse ? 1 : 0.93
                         asynchronous: false   // icônes KDE : chargées dans le fil principal (KIconLoader plante sinon)
@@ -238,12 +237,12 @@ PanelWindow {
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                         cursorShape: dock.dragKey ? Qt.ClosedHandCursor : Qt.PointingHandCursor
                         property real px; property real py; property bool moved: false
-                        onContainsMouseChanged: (containsMouse && !dock.menuOpen && !dock.dragKey) ? tipper.show(slot, slot.label + (slot.nWin > 1 ? " · " + Config.tr(slot.nWin + " fenêtres", slot.nWin + " windows") : ""), false) : tipper.hide(slot)
+                        onContainsMouseChanged: (containsMouse && !dock.menuOpen && !dock.dragKey) ? tipper.show(perch, slot.label + (slot.nWin > 1 ? " · " + Config.tr(slot.nWin + " fenêtres", slot.nWin + " windows") : ""), false) : tipper.hide(perch)
                         onPressed: (m) => { const p = mapToItem(stage, m.x, m.y); px = p.x; py = p.y; moved = false }
                         onPositionChanged: (m) => {
                             if (!pressed || !(pressedButtons & Qt.LeftButton)) return
                             const p = mapToItem(stage, m.x, m.y)
-                            if (!moved && Math.hypot(p.x - px, p.y - py) > 8) { moved = true; tipper.hide(slot); dock.dragBegin(slot.modelData, p.x, 0) }
+                            if (!moved && Math.hypot(p.x - px, p.y - py) > 8) { moved = true; tipper.hide(perch); dock.dragBegin(slot.modelData, p.x, 0) }
                             if (moved) dock.dragMove(p.x, p.y - py)
                         }
                         function finish() { if (!moved) return; const dx = dock.dragX; dock.dragEnd(); slot.drop = dx - slot.place; dropA.restart() }
@@ -257,18 +256,18 @@ PanelWindow {
                         }
                         onClicked: (ev) => {
                             if (moved) { moved = false; return }
-                            tipper.hide(slot)
+                            tipper.hide(perch)
                             const it = slot.it
-                            if (ev.button === Qt.RightButton) { menu.openFor(slot, it); return }
+                            if (ev.button === Qt.RightButton) { menu.openFor(perch, it); return }
                             ShellState.ccOpen = false
                             if (ev.button === Qt.MiddleButton || !slot.running) { if (it.entry) { dock.launch(it.entry); bounce.restart() } return }
                             if (it.windows.length === 1) { Bridge.toggle(it.windows[0].id); return }
-                            menu.openWindows(slot, it)      // plusieurs fenêtres : la liste, pour choisir
+                            menu.openWindows(perch, it)      // plusieurs fenêtres : la liste, pour choisir
                         }
                     }
                     property real hop: 0                  // petit rebond quand on lance une appli
                     SequentialAnimation { id: bounce
-                        NumberAnimation { target: slot; property: "hop"; to: -20; duration: Motion.fast; easing.type: Easing.OutQuad }
+                        NumberAnimation { target: slot; property: "hop"; to: -9; duration: Motion.fast; easing.type: Easing.OutQuad }
                         NumberAnimation { target: slot; property: "hop"; to: 0; duration: Motion.slow; easing.type: Easing.OutBounce } }
                 }
             }
@@ -282,7 +281,7 @@ PanelWindow {
                     visible: it.windows.length > 0 && pos >= 0
                     width: act ? 17 : 5; height: 5; radius: 2.5; color: act ? Theme.acc : dock.t.mu
                     Behavior on width { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutBack } }
-                    x: (dock.dragKey === modelData ? dock.dragX : pos >= 0 ? dock.centers[pos] : 0) - width / 2; y: pill.y + pill.height - 13
+                    x: (dock.dragKey === modelData ? dock.dragX : pos >= 0 ? dock.centers[pos] : 0) - width / 2; y: pill.y + pill.height - 9
                 }
             }
         }
