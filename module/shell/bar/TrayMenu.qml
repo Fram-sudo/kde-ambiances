@@ -17,7 +17,9 @@ PopupWindow {
     visible: false
     anchor.edges: Edges.Bottom
     anchor.gravity: Edges.Bottom
-    anchor.margins.top: 8
+    // 10 px de vide sous la pastille : icône de 30 dans 46 (8 dessous), moins les 4 px de marge de la fenêtre.
+    // Négatif : c'est ce qui descend le point d'accroche (margins.top ne change rien en bas).
+    anchor.margins.bottom: -14
 
     // Le menu appartient à l'appli : il est demandé par D-Bus et met un moment à arriver, surtout quand
     // l'appli vient de se lancer. On le demande dès que la souris passe sur l'icône (prepare), et au clic

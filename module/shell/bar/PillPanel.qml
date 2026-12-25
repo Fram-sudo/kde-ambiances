@@ -21,7 +21,8 @@ PopupWindow {
     visible: false
     anchor.edges: Edges.Bottom
     anchor.gravity: Edges.Bottom
-    anchor.margins.top: 10
+    // 10 px de vide sous la pastille, comme le menu des applis (TrayMenu)
+    anchor.margins.bottom: pendItem ? -((46 - pendItem.height) / 2 + 6) : -12
 
     readonly property var t: Theme.t
     readonly property var ctx: ({ t: Object.assign({}, Theme.t, { acc: Theme.acc }), tr: Config.tr, fr: Config.fr })   // pour Slider et Switch

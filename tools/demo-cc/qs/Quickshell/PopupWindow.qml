@@ -23,8 +23,8 @@ QtObject {
       const it = w.anchor.item; if (!it || !Stage.root) return
       const p = it.mapToItem(Stage.root, 0, 0)
       x = Math.max(4, Math.min(Stage.root.width - width - 4, p.x + it.width / 2 - width / 2))
-      if (w.anchor.edges & 8) y = p.y + it.height + w.anchor.margins.top
-      else y = p.y - height - w.anchor.margins.bottom
+      if (w.anchor.edges & 8) y = p.y + it.height - w.anchor.margins.bottom
+      else y = p.y - height + w.anchor.margins.top
     }
     onVisibleChanged: place()
     onWidthChanged: place()

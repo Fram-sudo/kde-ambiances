@@ -18,8 +18,8 @@ PopupWindow {
     anchor.item: target
     anchor.edges: below ? Edges.Bottom : Edges.Top
     anchor.gravity: below ? Edges.Bottom : Edges.Top
-    anchor.margins.top: below ? 6 : 0
-    anchor.margins.bottom: below ? 0 : 6
+    property int gap: 0                   // écart en plus sous le bouton (une marge négative éloigne la bulle)
+    anchor.margins.bottom: below ? -gap : 0
     visible: false
 
     function show(item, t, isBelow) {

@@ -87,7 +87,7 @@ PanelWindow {
     readonly property var t: Theme.t
     readonly property real pr: Math.min(t.radius, 21)
 
-    Tip { id: tipper; mute: trayMenu.visible || !!trayMenu.pendItem }     // pas de bulle pendant qu'un menu s'ouvre : elle le ferait refermer
+    Tip { id: tipper; gap: 10; mute: trayMenu.visible || !!trayMenu.pendItem }     // pas de bulle pendant qu'un menu s'ouvre : elle le ferait refermer
     PillPanel { id: panel }
     property string panelSide: ""
     function openPanel(item, kind, side) { tipper.hide(item); panelSide = side; panel.openFor(item, kind) }
