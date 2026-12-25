@@ -148,7 +148,6 @@ PanelWindow {
     Item { id: bulge; x: Math.max(pill.x, dock.mouseX - 90); width: Math.min(180, pill.width); y: dock.baseY - dock.tile * dock.maxS - dock.rise(dock.maxS) - 6; height: dock.height - y }
     Item { id: pillZone; x: pill.x - 6; y: pill.y - 6; width: pill.width + 12; height: dock.height - y }
 
-    Tip { id: tipper }
     DockMenu { id: menu; onVisibleChanged: dock.menuOpen = visible || picker.visible; onPickApps: picker.openOn(pill) }
     AppPicker { id: picker; onVisibleChanged: dock.menuOpen = visible || menu.visible }
     Connections { target: ShellState; function onHideAllRequested() { menu.visible = false; picker.visible = false; dock.linger = false } }
@@ -194,6 +193,7 @@ PanelWindow {
                     readonly property bool running: nWin > 0
                     readonly property bool isActive: running && !!Bridge.active && it.windows.some(w => w.id === Bridge.active.id)
                     readonly property string label: it.entry ? it.entry.name : (it.cls || it.key)
+                    readonly property string tag: label + (nWin > 1 ? " · " + Config.tr(nWin + " fenêtres", nWin + " windows") : "")
                     readonly property string iconSrc: it.entry && it.entry.icon ? Quickshell.iconPath(it.entry.icon, true) : ""
                     readonly property real s: held ? 1.16 : pos >= 0 ? dock.scales[pos] : 1
                     // quand l'ordre change, l'icône glisse jusqu'à sa nouvelle place
@@ -211,7 +211,7 @@ PanelWindow {
                     z: held ? 10 : s > 1.3 ? 3 : 1
                     Behavior on height { enabled: slot.held; NumberAnimation { duration: Motion.fast } }
 
-                    Item { id: perch; width: parent.width; y: Math.min(0, pill.y - slot.y); height: slot.height - y }     // bulle et menus : au-dessus du dock, et de l'icône quand elle ressort
+                    Item { id: perch; width: parent.width; y: (Config.dockMagnify ? dock.baseY - dock.tile * 1.52 - dock.rise(1.52) : pill.y) - slot.y; height: slot.height - y }     // les menus s'ouvrent au-dessus du dock, et de l'icône quand elle ressort
                     Image {
                         id: appIcon
                         anchors.fill: parent
@@ -242,12 +242,12 @@ PanelWindow {
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                         cursorShape: dock.dragKey ? Qt.ClosedHandCursor : Qt.PointingHandCursor
                         property real px; property real py; property bool moved: false
-                        onContainsMouseChanged: (containsMouse && !dock.menuOpen && !dock.dragKey) ? tipper.show(perch, slot.label + (slot.nWin > 1 ? " · " + Config.tr(slot.nWin + " fenêtres", slot.nWin + " windows") : ""), false) : tipper.hide(perch)
+                        onContainsMouseChanged: (containsMouse && !dock.menuOpen && !dock.dragKey) ? nameTag.show(slot) : nameTag.hide(slot)
                         onPressed: (m) => { const p = mapToItem(stage, m.x, m.y); px = p.x; py = p.y; moved = false }
                         onPositionChanged: (m) => {
                             if (!pressed || !(pressedButtons & Qt.LeftButton)) return
                             const p = mapToItem(stage, m.x, m.y)
-                            if (!moved && Math.hypot(p.x - px, p.y - py) > 8) { moved = true; tipper.hide(perch); dock.dragBegin(slot.modelData, p.x, 0) }
+                            if (!moved && Math.hypot(p.x - px, p.y - py) > 8) { moved = true; nameTag.hide(slot); dock.dragBegin(slot.modelData, p.x, 0) }
                             if (moved) dock.dragMove(p.x, p.y - py)
                         }
                         function finish() { if (!moved) return; const dx = dock.dragX; dock.dragEnd(); slot.drop = dx - slot.place; dropA.restart() }
@@ -261,7 +261,7 @@ PanelWindow {
                         }
                         onClicked: (ev) => {
                             if (moved) { moved = false; return }
-                            tipper.hide(perch)
+                            nameTag.hide(slot)
                             const it = slot.it
                             if (ev.button === Qt.RightButton) { menu.openFor(perch, it); return }
                             ShellState.ccOpen = false
@@ -288,6 +288,28 @@ PanelWindow {
                     Behavior on width { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutBack } }
                     x: (dock.dragKey === modelData ? dock.dragX : pos >= 0 ? dock.centers[pos] : 0) - width / 2; y: pill.y + pill.height - 9
                 }
+            }
+            Glass {   // nom de l'appli : dessiné dans le dock, accroché à l'icône, il suit chacun de ses mouvements
+                id: nameTag
+                property Item on: null                // icône suivie
+                property bool up: false
+                property real slide: 0                // d'une icône à sa voisine, il glisse au lieu de sauter
+                function show(s) {
+                    const was = opacity > 0.05 && on ? x + width / 2 : NaN
+                    slideN.stop(); on = s; slide = 0
+                    if (!isNaN(was)) { slide = was - (s.x + s.width / 2); slideN.restart() }
+                    up = true
+                }
+                function hide(s) { if (on === s) up = false }
+                NumberAnimation { id: slideN; target: nameTag; property: "slide"; to: 0; duration: Motion.fast; easing.type: Easing.OutCubic }
+                z: 20
+                visible: opacity > 0 && !!on
+                opacity: up && dock.shown && !dock.menuOpen ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                width: tagT.implicitWidth + 20; height: tagT.implicitHeight + 13; radius: 11; color: Theme.solid
+                x: on ? on.x + on.width / 2 + slide - width / 2 : 0
+                y: (on ? Math.min(pill.y, on.y) : pill.y) - height - 8
+                Text { id: tagT; anchors.centerIn: parent; text: nameTag.on ? nameTag.on.tag : ""; color: dock.t.tx; font.family: dock.t.fontBody; font.pixelSize: 13; font.weight: Font.DemiBold }
             }
         }
     }
