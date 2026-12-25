@@ -30,6 +30,7 @@ Singleton {
     property alias keepD: a.keepD
     property alias keepRoom: a.keepRoom
     property alias glass: a.glass
+    property alias rim: a.rim
     property alias fxStyle: a.fxStyle
     property alias fxPlace: a.fxPlace
     property alias fxPower: a.fxPower
@@ -141,6 +142,7 @@ Singleton {
             property bool keepD: false   // dock toujours visible
             property bool keepRoom: true   // une fenêtre agrandie laisse la place à ce qui reste affiché
             property bool glass: true   // panneaux en verre (flou) ; sinon couleur pleine
+            property string rim: "brillant"   // contour clair des pastilles, du dock et des panneaux : brillant | adouci | aucun
             property string fxStyle: "vagues"   // effet sonore du bureau : vagues | barres | couronne | aucun
             property string fxPlace: "bas"   // bas | heure
             property int fxPower: 70   // intensité de l'effet sonore
@@ -205,6 +207,7 @@ Singleton {
         function onKeepDChanged() { cfg.save() }
         function onKeepRoomChanged() { cfg.save() }
         function onGlassChanged() { cfg.save() }
+        function onRimChanged() { cfg.save() }
         function onFxStyleChanged() { cfg.save() }
         function onFxPlaceChanged() { cfg.save() }
         function onFxPowerChanged() { cfg.save() }

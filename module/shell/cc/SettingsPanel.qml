@@ -178,6 +178,11 @@ Item {
                     Seg { cc: st.cc; value: Config.glass; options: [[true, st.cc.tr("Verre", "Glass")], [false, st.cc.tr("Pleins", "Solid")]]; onPicked: (v) => Config.glass = v }
                 }
                 Row2 {
+                    title: st.cc.tr("Contour", "Outline")
+                    hint: st.cc.tr("Le trait clair autour des pastilles, du dock et des panneaux", "The light line around the pills, the dock and the panels")
+                    Seg { cc: st.cc; value: Config.rim; options: [["brillant", st.cc.tr("Brillant", "Glossy")], ["adouci", st.cc.tr("Adouci", "Soft")], ["aucun", st.cc.tr("Aucun", "None")]]; onPicked: (v) => Config.rim = v }
+                }
+                Row2 {
                     title: st.cc.tr("Police du système", "System font")
                     hint: st.cc.tr("Applis, menus et textes du centre. Les titres et l'heure gardent la police de l'ambiance", "Apps, menus and panel text. Titles and the clock keep the ambiance font")
                     Column {
