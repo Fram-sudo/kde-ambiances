@@ -95,7 +95,7 @@ Your apps, search, and even calculations (`12*7`, then Enter to copy the result)
 
 ### The clipboard (Meta+V)
 ![Clipboard](docs/media/presse-papiers.webp)
-Everything you copied, text and images, with search and a button to clear it all.
+Everything you copied: text, links, images, colours. With search, a preview, and pinned items that stay.
 
 </td>
 </tr>

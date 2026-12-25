@@ -23,6 +23,7 @@ Chaque commande affiche du JSON sur une ligne. Tu peux les lancer à la main pou
   ambiance-helper mangohud | mangohud-set on|off
   ambiance-helper phone | phone-ring
   ambiance-helper clipboard      historique de Klipper
+  ambiance-helper clip-list | clip-full <n> | clip-copy <n> | clip-pin <n> | clip-del <n> | clip-save <n> | clip-wipe   (presse-papiers Meta+V)
   ambiance-helper pick           pipette de couleur (copie le code)
   ambiance-helper ics            événements de l'agenda (adresse iCal dans ~/.config/ambiances/agenda.url)
   ambiance-helper sys            noyau, uptime, Plasma
@@ -533,6 +534,148 @@ def clipboard():
         lines = run("sh", "-c", "cliphist list | head -20").splitlines()
         return out([l.split("\t", 1)[1] for l in lines if "\t" in l and "[[ binary data" not in l])   # la tuile ne montre que les textes
     out([])
+
+
+# ---- presse-papiers (Meta+V) : l'historique de cliphist, plus ce qu'on a épinglé, gardé à part dans un
+# dossier privé (l'historique s'efface avec le temps ou avec « Tout effacer », pas les épinglés).
+# Un numéro désigne une entrée de l'historique, « p:<fichier> » une entrée épinglée.
+CLIP_PINS = os.path.join(CONF, "presse-papiers")
+CLIP_THUMBS = os.path.join(HOME, ".cache/ambiances/clip")
+
+
+def _clip_read(i):
+    i = str(i)
+    if i.startswith("p:"):
+        with open(os.path.join(CLIP_PINS, os.path.basename(i[2:])), "rb") as f:
+            return f.read()
+    if not i.isdigit():
+        return b""
+    return subprocess.run(["cliphist", "decode"], input=f"{i}\t\n".encode(), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=10).stdout
+
+
+def _img_info(b):
+    """(extension, largeur, hauteur) lus dans l'en-tête, ou None si ce n'est pas une image."""
+    if b[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png", int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
+    if b[:3] == b"\xff\xd8\xff":
+        return "jpg", 0, 0
+    if b[:4] == b"GIF8":
+        return "gif", int.from_bytes(b[6:8], "little"), int.from_bytes(b[8:10], "little")
+    if b[:4] == b"RIFF" and b[8:12] == b"WEBP":
+        return "webp", 0, 0
+    if b[:2] == b"BM":
+        return "bmp", 0, 0
+    return None
+
+
+def _clip_history():
+    if not shutil.which("cliphist"):
+        return []
+    r = run("cliphist", "-preview-width", "400", "list") or run("cliphist", "list")
+    return [l.split("\t", 1) for l in r.split("\n") if "\t" in l][:200]
+
+
+def clip_list():
+    pins, res, texts, gone = [], [], set(), set()
+    os.makedirs(CLIP_THUMBS, exist_ok=True)
+    for p in sorted(glob.glob(os.path.join(CLIP_PINS, "*")), reverse=True):
+        try:
+            with open(p, "rb") as f:
+                b = f.read(4096)
+        except OSError:
+            continue
+        name = os.path.basename(p)
+        o = {"id": "p:" + name, "pin": True}
+        im = _img_info(b)
+        gone.add(name.split(".")[0].split("-")[-1])
+        if im:
+            o.update(img=True, path=p, ext=im[0], w=im[1], h=im[2], size=os.path.getsize(p))
+        else:
+            o.update(img=False, text=" ".join(b.decode("utf-8", "ignore").split())[:400])
+            texts.add(o["text"][:380])
+        pins.append(o)
+    keep = set()
+    for i, t in _clip_history():
+        m = re.match(r"\[\[ binary data\s+([\d.]+)\s*(\w+)\s+(\w+)(?:\s+(\d+)x(\d+))?", t)
+        if m:
+            p = os.path.join(CLIP_THUMBS, i + ".img")
+            keep.add(p)
+            if i in gone:
+                continue
+            if not os.path.exists(p) or not os.path.getsize(p):     # décodée une seule fois
+                try:
+                    with open(p, "wb") as f:
+                        f.write(_clip_read(i))
+                except (OSError, subprocess.TimeoutExpired):
+                    continue
+            res.append({"id": i, "pin": False, "img": True, "path": p, "ext": m.group(3), "w": int(m.group(4) or 0), "h": int(m.group(5) or 0), "size": os.path.getsize(p)})
+        else:
+            t = " ".join(t.split())
+            if t and t[:380] not in texts:
+                res.append({"id": i, "pin": False, "img": False, "text": t[:400]})
+    for p in glob.glob(os.path.join(CLIP_THUMBS, "*")):      # images sorties de l'historique
+        if p not in keep:
+            os.unlink(p)
+    out(pins + res)
+
+
+def clip_full(i):
+    t = _clip_read(i).decode("utf-8", "replace")
+    out({"id": i, "text": t[:6000], "chars": len(t), "lines": len(t.strip("\n").split("\n"))})
+
+
+def clip_copy(i):
+    b = _clip_read(i)
+    if b:
+        subprocess.run(["wl-copy"], input=b, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+    out({"ok": bool(b)})
+
+
+def clip_pin(i):
+    """Épingle une entrée de l'historique, ou retire une épingle."""
+    b = _clip_read(i)
+    if i.startswith("p:"):       # retirée des épinglés, elle retourne dans l'historique
+        if b:
+            subprocess.run(["cliphist", "store"], input=b, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+        return clip_del(i)
+    if b:
+        os.makedirs(CLIP_PINS, mode=0o700, exist_ok=True)
+        im = _img_info(b)
+        fd = os.open(os.path.join(CLIP_PINS, f"{int(time.time() * 1000)}-{i}.{im[0] if im else 'txt'}"), os.O_WRONLY | os.O_CREAT, 0o600)
+        with os.fdopen(fd, "wb") as f:
+            f.write(b)
+    out({"ok": bool(b)})
+
+
+def clip_del(i):
+    if i.startswith("p:"):
+        try:
+            os.unlink(os.path.join(CLIP_PINS, os.path.basename(i[2:])))
+        except OSError:
+            pass
+    elif i.isdigit():
+        subprocess.run(["cliphist", "delete"], input=f"{i}\t\n".encode(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+    out({"ok": True})
+
+
+def clip_save(i):
+    b = _clip_read(i)
+    im = _img_info(b)
+    if not im:
+        return out({"ok": False})
+    d = run("xdg-user-dir", "PICTURES") or os.path.join(HOME, "Images")
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, time.strftime("presse-papiers_%Y-%m-%d_%H-%M-%S.") + im[0])
+    with open(p, "wb") as f:
+        f.write(b)
+    out({"ok": True, "path": p})
+
+
+def clip_wipe():
+    run("cliphist", "wipe")
+    run("wl-copy", "--clear")
+    shutil.rmtree(CLIP_THUMBS, ignore_errors=True)
+    out({"ok": True})
 
 
 def pick():
@@ -1293,6 +1436,7 @@ CMDS = {
     "agenda-url": agenda_url, "agenda-check": agenda_check, "rss-check": rss_check, "modes-save": modes_save, "avatar": avatar, "volume": volume, "pa": pa, "nosleep": nosleep, "sleep-status": sleep_status, "sleep-set": sleep_set, "vpn": vpn,
     "vpn-set": lambda name, on: (run("nmcli", "connection", "up" if on == "on" else "down", name, timeout=30), out({"ok": True})),
     "dnd": dnd, "dnd-set": dnd_set, "app-notif": app_notif, "app-notif-get": app_notif_get,
+    "clip-list": clip_list, "clip-full": clip_full, "clip-copy": clip_copy, "clip-pin": clip_pin, "clip-del": clip_del, "clip-save": clip_save, "clip-wipe": clip_wipe,
     "ddc-input": lambda code: (run("ddcutil", "setvcp", "60", code, "--noverify", timeout=8), out({"ok": True})),
 }
 

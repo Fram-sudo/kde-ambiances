@@ -93,7 +93,7 @@ Tes applis, la recherche, et même les calculs (`12*7`, puis Entrée pour copier
 
 ### Le presse-papiers (Meta+V)
 ![Presse-papiers](docs/media/presse-papiers.webp)
-Tout ce que tu as copié, textes et images, avec une recherche et un bouton pour tout effacer.
+Tout ce que tu as copié : textes, liens, images, couleurs. Avec une recherche, un aperçu, et des épinglés qui restent.
 
 </td>
 </tr>
