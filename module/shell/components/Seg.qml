@@ -27,6 +27,7 @@ Rectangle {
             delegate: Item {
                 required property var modelData; required property int index
                 readonly property bool on: s.cur === index
+                property string tip: modelData[3] ? modelData[4] || modelData[1] : ""; property string tipSub: modelData[3] || ""      // [valeur, texte, icône, explication, nom entier]
                 height: row.height; width: s.fill ? (s.width - 7) / s.options.length : tx.implicitWidth + 24
                 Column { anchors.centerIn: parent; spacing: 4
                     Icon { visible: !!modelData[2]; name: modelData[2] || "circle"; size: 18; color: tx.color; anchors.horizontalCenter: parent.horizontalCenter }

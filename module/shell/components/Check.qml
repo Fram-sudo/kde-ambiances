@@ -3,6 +3,8 @@ import ".."
 Rectangle {
     id: ck
     property var cc
+    property string tip: ""
+    property string tipSub: ""
     property bool checked: false
     signal toggled(bool on)
     width: 18; height: 18; radius: 6

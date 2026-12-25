@@ -13,5 +13,6 @@ Item {
     Column { anchors.centerIn: parent; spacing: 1
         Label { anchors.horizontalCenter: parent.horizontalCenter; cc: r.cc; px: Math.min(30, r.s * 0.2); bold: true; font.features: ({ "tnum": 1 }); text: Pomo.text }
         Label { anchors.horizontalCenter: parent.horizontalCenter; cc: r.cc; px: 12; muted: true; text: Pomo.on ? r.cc.tr("Arrêter", "Stop") : "Pomodoro" } }
+    Hint { text: "Pomodoro"; sub: Pomo.on ? r.cc.tr("Clique pour arrêter", "Click to stop") : r.cc.tr("Clique pour lancer 25 minutes", "Click to start 25 minutes") }
     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Pomo.toggle() }
 }

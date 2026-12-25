@@ -9,6 +9,9 @@ Item {
     property real from: 0
     property real to: 100
     property real step: 5
+    property string label: ""
+    property string tip: label ? label + (cc.fr ? " : " : ": ") + Math.round(shown) + " %" : ""
+    property string tipSub: cc ? cc.tr("Glisse, ou tourne la molette", "Drag, or scroll") : ""
     signal moved(real v)
     implicitHeight: 18
     // valeur affichée : celle qu'on vient de choisir, le temps que le système la confirme

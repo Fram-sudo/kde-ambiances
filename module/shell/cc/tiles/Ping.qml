@@ -12,5 +12,5 @@ Item {
         Label { cc: r.cc; display: true; bold: true; px: 20; text: r.ms != null ? r.ms + " ms" : "--" } }
     TileHead { id: head; visible: !r.small; cc: r.cc; icon: "globe"; text: r.cc.tr("Latence", "Latency") }
     Label { visible: !r.small; y: head.height + 4; cc: r.cc; display: true; bold: true; px: 20; text: r.ms != null ? r.ms + " ms" : "--" }
-    MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: r.cc.showTip(r, r.cc.tr("Latence vers 1.1.1.1", "Latency to 1.1.1.1")); onExited: r.cc.hideTip(r) }
+    Hint { text: r.cc.tr("Latence", "Latency"); sub: r.cc.tr("Le temps que met 1.1.1.1 à répondre", "How long 1.1.1.1 takes to answer") }
 }

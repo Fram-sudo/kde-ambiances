@@ -1,5 +1,6 @@
 // La pastille du milieu, vivante : l'heure au repos ; elle grandit pour la musique, le volume, une
-// notification, un nouveau morceau, le minuteur, et montre l'essentiel quand on reste dessus.
+// notification, un nouveau morceau, le minuteur. Quand on reste dessus : la musique en cours et le ciel du
+// jour, ou l'heure et la météo si rien ne joue.
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
@@ -15,18 +16,19 @@ Glass {
     readonly property alias hovered: hv.hovered
     readonly property bool playing: Media.playing
     readonly property string rest: Pomo.on ? "timer" : playing ? "music" : "idle"
-    property string ev: ""                         // évènement en cours : vol | notif | track | peek
+    property string ev: ""                         // évènement en cours : vol | notif | track | peek | hear
     readonly property string mode: ev || rest
     // tant qu'un évènement s'affiche, la pastille reste sortie (sauf pendant un jeu)
-    readonly property bool wants: ev !== "" && ev !== "peek"
-    readonly property var sizes: ({ idle: [Math.max(200, hm.implicitWidth + dd.implicitWidth + md.width + 58), 46], music: [Math.max(290, hm.implicitWidth + dd.implicitWidth + md.width + 150), 46], timer: [270, 46], vol: [320, 46], notif: [440, acts.count ? 118 : 78], track: [400, 92], peek: [460, 112] })
+    readonly property bool wants: ev !== "" && !over
+    readonly property bool over: ev === "peek" || ev === "hear"       // ouverte par la souris
+    readonly property var sizes: ({ idle: [Math.max(200, hm.implicitWidth + dd.implicitWidth + md.width + 58), 46], music: [Math.max(290, hm.implicitWidth + dd.implicitWidth + md.width + 150), 46], timer: [270, 46], vol: [320, 46], notif: [440, acts.count ? 118 : 78], track: [400, 92], peek: [460, 112], hear: [700, 140] })
     width: sizes[mode][0]; height: sizes[mode][1]
     radius: height > 50 ? Theme.t.radius : Theme.rp
     clip: true
     Behavior on width { NumberAnimation { duration: Motion.reduced ? 1 : 420; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
     Behavior on height { NumberAnimation { duration: Motion.reduced ? 1 : 420; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
     function show(k, ms) { if (!main) return; ev = k; back.interval = ms; back.restart() }
-    Timer { id: back; interval: 1400; onTriggered: { if (is.ev === "notif" && (hv.hovered || (is.note && is.note.urgency === NotificationUrgency.Critical))) { restart(); return } is.endNotif(); is.ev = "" } }
+    Timer { id: back; interval: 1400; onTriggered: { if (is.ev === "notif" && (hv.hovered || (is.note && is.note.urgency === NotificationUrgency.Critical))) { restart(); return } is.endNotif(); is.ev = ""; if (hv.hovered) peekT.restart() } }
 
     // ---- évènements
     property real lastVol: -1
@@ -36,16 +38,16 @@ Glass {
     readonly property string track: Media.player ? (Media.player.trackTitle || "") : ""
     property string lastTrack: ""
     onTrackChanged: trackT.restart()
-    Timer { id: trackT; interval: 500; onTriggered: { if (is.track && is.lastTrack && is.track !== is.lastTrack && is.playing && !ShellState.ccOpen && is.ev !== "notif") is.show("track", 3000); if (is.track) is.lastTrack = is.track } }
+    Timer { id: trackT; interval: 500; onTriggered: { if (is.track && is.lastTrack && is.track !== is.lastTrack && is.playing && !ShellState.ccOpen && is.ev !== "notif" && is.ev !== "hear") is.show("track", 3000); if (is.track) is.lastTrack = is.track } }
     property var note: null
     function press(a) { Notifs.follow({}, true, true); a.invoke(); endNotif(); ev = "" }     // ici et pas dans le bouton : il disparaît dès le clic
     function endNotif() { if (note) { const n = note; note = null; Notifs.dismissPopup(n) } }
     readonly property var lastPopup: Config.notifPlace === "coin" ? null : Notifs.popups[Notifs.popups.length - 1] || null
     onLastPopupChanged: if (lastPopup && main) { note = lastPopup; show("notif", Math.max(2, Config.notifTime) * 1000) } else if (!lastPopup && ev === "notif") { note = null; ev = "" }
 
-    HoverHandler { id: hv; onHoveredChanged: if (hovered) peekT.restart(); else { peekT.stop(); if (is.ev === "peek") is.ev = "" } }
-    Timer { id: peekT; interval: 280; onTriggered: if (!is.ev && !ShellState.ccOpen) is.ev = "peek" }
-    Connections { target: ShellState; function onCcOpenChanged() { peekT.stop(); if (is.ev === "peek") is.ev = "" } }
+    HoverHandler { id: hv; onHoveredChanged: if (hovered) peekT.restart(); else { peekT.stop(); if (is.over) is.ev = "" } }
+    Timer { id: peekT; interval: 280; onTriggered: if (!is.ev && !ShellState.ccOpen) is.ev = is.playing ? "hear" : "peek" }
+    Connections { target: ShellState; function onCcOpenChanged() { peekT.stop(); if (is.over) is.ev = "" } }
 
     MouseArea {
         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -130,6 +132,36 @@ Glass {
                     delegate: Rectangle { required property var modelData; width: at.implicitWidth + 24; height: 28; radius: 14; color: am.containsMouse ? Theme.acc : is.t.surf
                         Txt { id: at; anchors.centerIn: parent; text: modelData.text; font.pixelSize: 12; font.weight: Font.Bold; color: am.containsMouse ? is.t.af : is.t.tx }
                         MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: is.press(modelData) } } } } } }
+    // ---- survol pendant la musique : pochette, morceau, avancement qui ondule, animation, ciel du jour
+    Pulse { id: beat; running: hear.visible; playing: is.playing; live: audio.live; levels: audio.levels }
+    property real pos: 0
+    readonly property real len: Media.player && Media.player.lengthSupported ? Media.player.length : 0
+    function readPos() { const p = Media.player; if (!p || !p.positionSupported) { pos = 0; return } p.positionChanged(); pos = p.position }     // les lecteurs ne l'envoient pas : on la relit
+    Timer { interval: 1000; repeat: true; triggeredOnStart: true; running: hear.visible; onTriggered: is.readPos() }
+    Connections { target: beat; function onFrame() { if (is.playing && is.len > 0) is.pos = Math.min(is.len, is.pos + beat.dt) } }
+    function mmss(s) { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s % 60).padStart(2, "0") }
+    View { id: hear; k: "hear"
+        CoverTint { id: tint; source: hear.visible ? art.source : "" }
+        ClippingRectangle { x: (is.width - width) / 2; width: is.sizes.hear[0]; height: is.sizes.hear[1]; radius: is.radius; color: "transparent"
+            MusicFx { anchors.fill: parent; pulse: beat; mode: Config.hearFx; cols: tint.cols; cx: 126; r: 47; on: hear.visible } }
+        Item { x: (is.width - width) / 2; width: is.sizes.hear[0]; height: is.sizes.hear[1]
+            RoundArt { id: art3; x: 19; y: 19; width: 102; height: 102; radius: 15; source: art.source; scale: 1 + beat.kick * 0.035
+                Rectangle { anchors.fill: parent; z: -1; color: is.t.soft }
+                Icon { anchors.centerIn: parent; visible: !art3.ready; name: "music"; size: 38; color: is.t.at } }
+            Column { x: Config.hearFx === "vinyle" ? 185 : 141; width: 466 - x; anchors.verticalCenter: parent.verticalCenter; spacing: 3
+                Behavior on x { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
+                Txt { width: parent.width; text: is.track || (Media.player ? Media.player.identity : ""); font.pixelSize: 19; font.weight: Font.Bold }
+                Txt { width: parent.width; visible: text !== ""; text: Media.player ? (Media.player.trackArtist || (is.track ? Media.player.identity : "") || "") : ""; font.pixelSize: 14; opacity: 0.82 }
+                Item { width: parent.width; height: 32
+                    Txt { id: p0; visible: is.len > 0; anchors.verticalCenter: wb.verticalCenter; text: is.mmss(is.pos); font.pixelSize: 12; font.weight: Font.DemiBold; font.features: ({ "tnum": 1 }) }
+                    WaveBar { id: wb; x: is.len > 0 ? p1.width + 10 : -8; y: 6; width: parent.width - x - (is.len > 0 ? p1.width + 10 : 0); pulse: beat; on: hear.visible; color: is.t.tx; value: is.len > 0 ? is.pos / is.len : -1 }
+                    Txt { id: p1; visible: is.len > 0; anchors.right: parent.right; anchors.verticalCenter: wb.verticalCenter; text: is.mmss(is.len); font.pixelSize: 12; font.weight: Font.DemiBold; font.features: ({ "tnum": 1 }) } } }
+            ClippingRectangle { x: 484; y: 16; width: 200; height: 108; radius: 16; color: "transparent"
+                SkyScene { anchors.fill: parent; pulse: beat; on: hear.visible }
+                Text { x: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 28; text: is.hhmm; color: "white"; style: Text.Raised; styleColor: "#50000000"; font.family: is.t.fontDisplay; font.pixelSize: Config.use12h ? 32 : 42; font.weight: Font.Bold }
+                Txt { x: 15; anchors.bottom: parent.bottom; anchors.bottomMargin: 10; color: "white"; text: is.now.toLocaleDateString(is.loc, "ddd d MMM"); font.weight: Font.Bold }
+                Txt { anchors.right: parent.right; anchors.rightMargin: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 10; color: "white"; text: Info.cur ? Info.cur.t + " °C" : ""; font.weight: Font.Bold } }
+        } }
     View { k: "peek"
         Column { x: 22; anchors.verticalCenter: parent.verticalCenter; spacing: 4; width: parent.width * 0.52
             Text { text: is.hhmm; color: is.t.tx; font.family: is.t.fontDisplay; font.pixelSize: 34; font.weight: Font.Bold }

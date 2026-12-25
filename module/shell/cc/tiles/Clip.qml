@@ -15,6 +15,7 @@ Item {
                 required property string modelData
                 width: r.width; height: 26; radius: 8; color: ma.containsMouse ? r.cc.t.track : r.cc.t.surf
                 Label { x: 8; anchors.verticalCenter: parent.verticalCenter; cc: r.cc; px: 13.5; text: modelData.replace(/\s+/g, " "); width: parent.width - 16 }
+                Hint { text: r.cc.tr("Copier", "Copy"); sub: modelData.replace(/\s+/g, " ").slice(0, 90) }
                 MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: r.cc.sh("printf %s " + r.cc.q(modelData) + " | wl-copy") }
             }

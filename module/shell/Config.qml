@@ -35,6 +35,7 @@ Singleton {
     property alias fxPower: a.fxPower
     property alias fxGlow: a.fxGlow
     property alias fxSparks: a.fxSparks
+    property alias hearFx: a.hearFx
     property alias notifPlace: a.notifPlace
     property alias notifTime: a.notifTime
     property alias notifSound: a.notifSound
@@ -130,6 +131,7 @@ Singleton {
             property int fxPower: 70   // intensité de l'effet sonore
             property bool fxGlow: true   // lueur derrière l'heure
             property bool fxSparks: true   // étincelles
+            property string hearFx: "deux"   // musique, au survol de la pastille du milieu : deux | halo | vagues | vinyle | lucioles
             property string notifPlace: "pastille"   // pastille | coin
             property int notifTime: 5   // secondes d'affichage d'une notification
             property bool notifSound: false   // petit son à l'arrivée
@@ -178,6 +180,7 @@ Singleton {
         function onFxPowerChanged() { cfg.save() }
         function onFxGlowChanged() { cfg.save() }
         function onFxSparksChanged() { cfg.save() }
+        function onHearFxChanged() { cfg.save() }
         function onNotifPlaceChanged() { cfg.save() }
         function onNotifTimeChanged() { cfg.save() }
         function onNotifSoundChanged() { cfg.save() }

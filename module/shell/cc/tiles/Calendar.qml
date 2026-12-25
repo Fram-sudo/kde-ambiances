@@ -43,6 +43,9 @@ Item {
                 readonly property bool today: inM && r.off === 0 && d.getDate() === r.now.getDate()
                 width: g.width / 7; height: g.ch
                 opacity: inM ? (index % 7 > 4 ? 0.65 : 1) : 0.25
+                readonly property var evs: inM ? (r.cc.events || []).filter(e => new Date(e.start).toDateString() === d.toDateString()) : []
+                Hint { text: { if (!inM) return ""; const s = d.toLocaleDateString(Qt.locale(r.cc.fr ? "fr_FR" : "en_GB"), "dddd d MMMM"); return s.charAt(0).toUpperCase() + s.slice(1) }
+                    sub: evs.length ? evs.slice(0, 2).map(e => e.title).join(", ") + (evs.length > 2 ? " +" + (evs.length - 2) : "") : today ? r.cc.tr("Aujourd'hui, rien de prévu", "Today, nothing planned") : r.cc.tr("Rien de prévu", "Nothing planned") }
                 Rectangle { anchors.centerIn: parent; width: Math.min(26, parent.height - 2); height: width; radius: width / 2
                     color: today ? r.cc.t.acc : "transparent"; border.width: today ? 3 : 0; border.color: r.cc.t.track
                     Label { anchors.centerIn: parent; cc: r.cc; px: 13.5; bold: today; color: today ? r.cc.t.af : r.cc.t.tx; text: d.getDate() } }

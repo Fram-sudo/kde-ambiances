@@ -51,6 +51,7 @@ Item {
         Row { id: top; spacing: 15; width: parent.width - (r.small ? ctl.width + 12 : 0); anchors.verticalCenter: r.small ? parent.verticalCenter : undefined
             anchors.verticalCenterOffset: r.small && bar.visible ? -9 : 0
             RoundArt { id: cover; width: r.video ? r.side * 1.5 : r.side; height: r.side; radius: 13; source: r.art
+                tip: r.has ? (r.p.trackTitle || r.cc.tr("Sans titre", "Untitled")) : ""; tipSub: r.has ? [r.p.trackArtist, r.source].filter(x => x).join(", ") : ""
                 Rectangle { anchors.fill: parent; z: -1; color: "#26ffffff" }
                 Icon { anchors.centerIn: parent; visible: !cover.ready; name: r.video ? "video" : "music"; size: 26; color: "white" } }
             Column { width: parent.width - cover.width - 15; anchors.verticalCenter: parent.verticalCenter; spacing: 3
@@ -65,13 +66,15 @@ Item {
                     width: (parent.width - 33 * 3.5) / 34; radius: width / 2.4; height: Math.max(3, parent.height * mg.value); anchors.bottom: parent.bottom; color: "#8cffffff" } } }
         Row { id: bar; visible: r.len > 0 && r.tile.ch > 2; anchors.bottom: r.small ? parent.bottom : ctl.top; anchors.bottomMargin: r.small ? -4 : 10; width: parent.width; spacing: 11
             White { id: t0; font.pixelSize: 12; font.features: ({ "tnum": 1 }); text: r.mmss(r.pos) }
-            Rectangle { width: parent.width - t0.width - t1.width - 22; height: 6; radius: 3; color: "#40ffffff"; anchors.verticalCenter: parent.verticalCenter
+            Rectangle { Item { x: 0; y: -7; width: parent.width; height: 20; Hint { text: r.cc.tr("Avancer ou reculer", "Jump in the track"); sub: r.mmss(r.pos) + r.cc.tr(" sur ", " of ") + r.mmss(r.len) } }
+                width: parent.width - t0.width - t1.width - 22; height: 6; radius: 3; color: "#40ffffff"; anchors.verticalCenter: parent.verticalCenter
                 Rectangle { height: 6; radius: 3; color: "white"; width: parent.width * Math.min(1, r.pos / Math.max(1, r.len)) }
                 MouseArea { anchors.fill: parent; anchors.margins: -7; cursorShape: Qt.PointingHandCursor; enabled: r.has && r.p.canSeek; onClicked: (m) => { const v = (m.x - 7) / parent.width * r.len; r.p.position = v; r.pos = v } } }
             White { id: t1; font.pixelSize: 12; font.features: ({ "tnum": 1 }); text: r.mmss(r.len) } }
         Row { id: ctl; spacing: r.small ? 6 : 18; x: r.small ? parent.width - width : (parent.width - width) / 2; y: r.small ? top.y + (top.height - height) / 2 : parent.height - height
             Repeater { model: [["left", r.cc.tr("Précédent", "Previous")], ["play", ""], ["right", r.cc.tr("Suivant", "Next")]]
                 delegate: Rectangle { required property var modelData; required property int index; readonly property bool main: index === 1
+                    readonly property string tip: main ? (r.playing ? "Pause" : r.cc.tr("Lecture", "Play")) : modelData[1]
                     width: main ? (r.small ? 42 : 50) : 36; height: width; radius: width / 2; anchors.verticalCenter: parent.verticalCenter; color: main ? "white" : bm.containsMouse ? "#30ffffff" : "transparent"; scale: main && bm.containsMouse ? 1.06 : 1
                     Behavior on scale { NumberAnimation { duration: Motion.fast } }
                     Icon { anchors.centerIn: parent; name: main ? (r.playing ? "pause" : "playi") : modelData[0]; size: 20; color: main ? "#111111" : "white" }

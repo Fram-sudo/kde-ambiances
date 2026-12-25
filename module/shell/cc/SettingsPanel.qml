@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Dialogs
 import QtCore
 import Quickshell
+import Quickshell.Widgets
 import "../components"
 import "../Ambiances.js" as Amb
 import ".."
@@ -212,6 +213,23 @@ Item {
                 Row2 {
                     title: st.cc.tr("Étincelles sur les temps forts", "Sparks on strong beats")
                     Switch { cc: st.cc; checked: Config.fxSparks; onToggled: (on) => Config.fxSparks = on; anchors.verticalCenter: parent.verticalCenter }
+                }
+                Card {   // musique, au survol de la pastille du milieu
+                    height: 210; visible: !st.query || st.words("musique pastille survol halo vagues vinyle lucioles animation pochette music pill hover vinyl fireflies cover")
+                    Pulse { id: hp; running: parent.visible && st.visible && st.tab === "son" && st.cc.expanded; levels: hpl.levels; live: hpl.live && Media.playing }
+                    AudioLevels { id: hpl; enabled: hp.running && Media.playing }
+                    CoverTint { id: hpt; source: hp.running && Media.player ? String(Media.player.trackArtUrl || "") : "" }
+                    Label { x: 16; y: 15; cc: st.cc; px: 15; bold: true; text: st.cc.tr("Quand tu survoles la pastille du milieu", "When you hover the middle pill") }
+                    Label { anchors.right: parent.right; anchors.rightMargin: 16; y: 16; cc: st.cc; px: 12.5; muted: true; text: st.cc.tr("Aux couleurs de la pochette", "In the cover's colours") }
+                    Row { x: 16; y: 46; spacing: 10; width: parent.width - 32
+                        Repeater { model: [["deux", "Les deux", "Both", "Halo et vagues ensemble", "Glow and waves together"], ["halo", "Halo", "Glow", "Des lueurs qui gonflent", "Lights that swell"], ["vagues", "Vagues", "Waves", "Montent et descendent", "Rise and fall"], ["vinyle", "Vinyle", "Vinyl", "Un disque sort de la pochette", "A record slides out"], ["lucioles", "Lucioles", "Fireflies", "S'envolent sur les temps forts", "Fly up on strong beats"]]
+                            delegate: Rectangle { id: hx; required property var modelData; readonly property bool on: Config.hearFx === modelData[0]; width: (parent.width - 40) / 5; height: 148; radius: st.cc.t.radiusTile; color: hma.containsMouse ? st.cc.t.surf : st.cc.t.tl; border.width: on ? 2 : 0; border.color: st.cc.t.acc
+                                ClippingRectangle { x: 6; y: 6; width: parent.width - 12; height: 72; radius: Math.max(4, hx.radius - 5); color: "transparent"
+                                    MusicFx { anchors.fill: parent; pulse: hp; mode: hx.modelData[0]; cols: hpt.cols; cx: width * 0.56; r: height * 0.36; on: hp.running }
+                                    Rectangle { visible: hx.modelData[0] === "vinyle"; width: 47; height: 47; radius: 7; x: parent.width * 0.56 - 48; y: 12; color: Qt.rgba(hpt.cols[1][0] / 255, hpt.cols[1][1] / 255, hpt.cols[1][2] / 255, 1) } }
+                                Label { x: 12; y: 84; cc: st.cc; px: 14; bold: true; text: st.cc.fr ? hx.modelData[1] : hx.modelData[2] }
+                                Label { x: 12; y: 104; width: parent.width - 18; cc: st.cc; px: 12; muted: true; wrapMode: Text.Wrap; maximumLineCount: 2; text: st.cc.fr ? hx.modelData[3] : hx.modelData[4] }
+                                MouseArea { id: hma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Config.hearFx = hx.modelData[0] } } } }
                 }
             }
             Column {   // ---- cap

@@ -87,6 +87,7 @@ Grid {
             height: (r.height - (r.rowsN - 1) * 9) / r.rowsN
             icon: modelData.icon; text: modelData.name; sub: r.sub(modelData)
             on: !!modelData.on
+            tipSub: modelData.k === "phone" ? r.tt("Clique pour ouvrir KDE Connect", "Click to open KDE Connect") : (on ? r.tt("Clique pour couper", "Click to turn off") : r.tt("Clique pour activer", "Click to turn on")) + r.tt(". Clic droit : options", ". Right-click: options")
             menu: modelData.menu
             onClicked: modelData.flip()
         }

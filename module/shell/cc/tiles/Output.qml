@@ -29,7 +29,8 @@ Item {
                 width: 44; height: 40; radius: r.cc.t.radiusTile * 0.7; color: on ? r.cc.t.acc : r.cc.t.surf
                 Icon { anchors.centerIn: parent; name: Audio.deviceIcon(modelData); size: 16; color: parent.on ? r.cc.t.af : r.cc.t.tx }
                 MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Audio.setDefaultSink(modelData)
-                    onEntered: r.cc.showTip(parent, Audio.prettyName(modelData)); onExited: r.cc.hideTip(parent) }
+                }
+                Hint { text: Audio.prettyName(modelData); sub: parent.on ? r.cc.tr("Utilisée en ce moment", "In use") : r.cc.tr("Clique pour l'utiliser", "Click to use it") }
             }
         }
     }
@@ -54,6 +55,7 @@ Item {
                 Label { cc: r.cc; bold: true; px: 13.5; width: parent.width; color: on ? r.cc.t.af : r.cc.t.tx; text: Audio.prettyName(modelData) }
                 Label { cc: r.cc; px: 11.5; width: parent.width; color: on ? r.cc.t.af : r.cc.t.mu; opacity: 0.85; text: Audio.kindText(modelData) + (on ? r.cc.tr(" · en cours", " · active") : "") }
             }
+            Hint { text: Audio.prettyName(modelData); sub: parent.on ? r.cc.tr("Utilisée en ce moment", "In use") : r.cc.tr("Clique pour l'utiliser", "Click to use it") }
             Icon { visible: parent.on; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; name: "check"; size: 16; color: r.cc.t.af }
             MouseArea { id: dma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Audio.setDefaultSink(modelData) }
         }

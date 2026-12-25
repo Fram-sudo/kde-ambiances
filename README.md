@@ -209,7 +209,7 @@ Déconnecte-toi puis reconnecte-toi pour finir.
 
 - **En haut**, garde la souris un instant sur le bord : seule la pastille au-dessus descend.
   - À gauche : les bureaux virtuels. Clic pour changer, « + » pour en ajouter, molette pour passer au suivant, clic droit pour renommer ou supprimer.
-  - Au centre : l'heure et le mode en cours. Clic : le centre de contrôle. Clic droit : l'agenda.
+  - Au centre : l'heure et le mode en cours. Reste dessus pendant la musique : la pochette, le morceau, une barre qui ondule avec le son, et le ciel du jour avec la vraie météo de ta ville. L'animation se choisit dans Réglages > Effet sonore (halo, vagues, les deux, vinyle, lucioles). Clic : le centre de contrôle. Clic droit : l'agenda.
   - À droite : musique, réseau, son, écran, notifications et applis de fond.
 - **En bas**, le dock monte quand la souris reste sur le bord. Les icônes grossissent sous le curseur. Un point sous une appli ouverte, une bulle avec le nombre de fenêtres à partir de 2. Avec plusieurs fenêtres, un clic montre la liste, la molette passe de l'une à l'autre. Clic droit pour épingler ou retirer.
 - En jeu plein écran, rien ne descend tout seul.
@@ -229,7 +229,7 @@ Les pages de départ, à arranger comme tu veux :
 | Système | jauges CPU, GPU, RAM, VRAM, graphiques, températures, ventilateurs, disques, processus, mises à jour |
 | Applis | Steam, OBS, GameMode, Discord, Firefox, captures d'écran |
 
-Le crayon passe en mode édition : déplacer, redimensionner, retirer, ajouter depuis le catalogue. Ctrl+Z annule, et un bandeau « Annuler » apparaît après chaque suppression. Les **modes** (Normal, Jeu, Vidéo, Travail, Custom) règlent plusieurs choses d'un coup : ne pas déranger, dock caché, profil Performances, pas de mise en veille, lumière de nuit…
+Laisse le curseur sur un élément : une bulle dit ce que c'est et ce qu'il fait. Le crayon passe en mode édition : déplacer, redimensionner, retirer, ajouter depuis le catalogue. Ctrl+Z annule, et un bandeau « Annuler » apparaît après chaque suppression. Les **modes** (Normal, Jeu, Vidéo, Travail, Custom) règlent plusieurs choses d'un coup : ne pas déranger, dock caché, profil Performances, pas de mise en veille, lumière de nuit…
 
 </details>
 

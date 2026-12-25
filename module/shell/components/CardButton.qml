@@ -11,7 +11,8 @@ Rectangle {
     property bool on: false
     property bool stacked: false        // icône au-dessus du texte
     property bool strong: false         // posé sur une tuile : un ton plus marqué
-    property string tip: ""
+    property string tip: text + (sub ? (cc && cc.fr ? " : " : ": ") + sub : "")
+    property string tipSub: ""
     property var menu: null
     signal clicked()
     radius: Theme.rc; color: ma.containsMouse ? cc.t.track : strong ? cc.t.surf : cc.t.tl
@@ -28,7 +29,5 @@ Rectangle {
         Label { cc: b.cc; px: 14; bold: true; text: b.text; width: parent.width; horizontalAlignment: b.stacked ? Text.AlignHCenter : Text.AlignLeft }
         Label { visible: b.sub !== "" && !b.stacked; cc: b.cc; px: 12; muted: true; text: b.sub; width: parent.width } }
     MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onEntered: if (b.tip) b.cc.showTip(b, b.tip)
-        onExited: b.cc.hideTip(b)
-        onClicked: (m) => { b.cc.hideTip(b); if (m.button === Qt.RightButton) { if (b.menu) b.cc.openMenu(b.menu(), b, m.x, m.y) } else b.clicked() } }
+        onClicked: (m) => { if (m.button === Qt.RightButton) { if (b.menu) b.cc.openMenu(b.menu(), b, m.x, m.y) } else b.clicked() } }
 }

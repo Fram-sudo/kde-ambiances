@@ -195,27 +195,62 @@ Item {
     }
     function setClocks(list) { store.clocks = list.slice(0, 6); saveData(); refreshTz() }
 
-    // --------------------------------------------------------------- infobulles (0,6 s, puis immédiates d'un bouton à l'autre)
-    property var tipItem: null
-    property string tipText: ""
-    property real lastTipHide: 0
-    function showTip(item, text) {
-        tipItem = item; tipText = text
-        if (tip.visible || Date.now() - lastTipHide < 350) { tip.place(); tip.visible = true } else tipTimer.restart()
+    // --------------------------------------------------------------- bulles
+    // Le curseur reste posé 0,8 s sur un élément : une bulle dit ce que c'est et ce qu'il fait. On cherche sous
+    // le curseur l'élément le plus précis qui a une étiquette : un « tip » (boutons), un Hint, ou showTip().
+    property var tipSrc: null            // d'où vient le texte : { tip, tipSub } ou un Hint
+    property rect tipBox                 // l'élément montré, en coordonnées du centre
+    property rect tipMute                // on vient d'y cliquer : pas de bulle tant qu'on y reste
+    property point tipAt
+    property var named: null             // showTip : { item, tip }
+    function showTip(item, text) { named = { item: item, tip: text } }
+    function hideTip(item) { if (named && named.item === item) named = null }
+    readonly property bool tipsOff: menu.visible || confirmBox.visible || dragging || clocksOpen || press.active
+    onTipsOffChanged: if (tipsOff) tipClose()
+    function tipClose() { tipTimer.stop(); tip.visible = false; tipSrc = null }
+    function inBox(p, r, m) { return r.width > 0 && p.x >= r.x - m && p.y >= r.y - m && p.x <= r.x + r.width + m && p.y <= r.y + r.height + m }
+    function hintAt(it, x, y) {
+        const k = it.children
+        for (let i = k.length - 1; i >= 0; i--) {
+            const c = k[i]
+            if (!c.visible || c.opacity < 0.05 || c === tip || c.noHints === true) continue
+            const cx = x - c.x, cy = y - c.y
+            if (c.width > 0 && c.height > 0 && (cx < -8 || cy < -8 || cx > c.width + 8 || cy > c.height + 8)) continue
+            const h = hintAt(c, cx, cy); if (h) return h
+        }
+        if (x < 0 || y < 0 || x > it.width || y > it.height) return null
+        if (named && named.item === it) return { item: it, src: named }
+        if (typeof it.tip === "string" && it.tip) return { item: it, src: it }
+        for (let i = 0; i < k.length; i++) if (k[i].isHint === true && k[i].text) return { item: it, src: k[i] }
+        return null
     }
-    function hideTip(item) { if (tipItem === item) { tipTimer.stop(); if (tip.visible) lastTipHide = Date.now(); tip.visible = false; tipItem = null } }
-    Timer { id: tipTimer; interval: 600; onTriggered: { if (ctl.tipItem) { tip.place(); tip.visible = true } } }
+    function boxOf(it) { const p = it.mapToItem(ctl, 0, 0); return Qt.rect(p.x, p.y, it.width, it.height) }
+    function tipMove(p) {
+        if (Math.abs(p.x - tipAt.x) < 1 && Math.abs(p.y - tipAt.y) < 1) return
+        if (tip.visible) { const far = tipSrc && tipSrc.whole && Math.hypot(p.x - tip.fromX, p.y - tip.fromY) > 40; if (inBox(p, tipBox, 2) && !far) { tipAt = p; return } tip.visible = false; tipSrc = null }
+        tipAt = p
+        if (tipMute.width > 0) { if (inBox(p, tipMute, 0)) return; tipMute = Qt.rect(0, 0, 0, 0) }
+        if (!tipsOff) tipTimer.restart()
+    }
+    HoverHandler { id: over; onPointChanged: ctl.tipMove(point.position); onHoveredChanged: if (!hovered) { ctl.tipClose(); ctl.tipAt = Qt.point(-99, -99) } }
+    Timer { id: tipTimer; interval: 800; onTriggered: {
+        if (ctl.tipsOff || !over.hovered) return
+        const h = ctl.hintAt(ctl, ctl.tipAt.x, ctl.tipAt.y); if (!h) return
+        ctl.tipBox = ctl.boxOf(h.item); ctl.tipSrc = h.src; tip.place(); tip.visible = true } }
+    Item { anchors.fill: parent; z: 300     // voit passer les clics sans les prendre
+        PointHandler { id: press; acceptedButtons: Qt.AllButtons
+            onActiveChanged: if (active) { const p = point.position, h = ctl.hintAt(ctl, p.x, p.y); ctl.tipMute = h ? ctl.boxOf(h.item) : Qt.rect(p.x - 6, p.y - 6, 12, 12) } } }
 
     // --------------------------------------------------------------- menus contextuels
     function openMenu(items, item, x, y) {
         if (!items || !items.length) return
-        tip.visible = false
+        tipClose()
         const p = item.mapToItem(ctl, x, y)
         menu.items = items
         menu.open(p.x, p.y)
     }
     // à la fermeture du centre : rien ne doit rester ouvert pour la fois suivante
-    function dismissPopups() { menu.visible = false; tipTimer.stop(); tip.visible = false; tipItem = null; confirmBox.visible = false }
+    function dismissPopups() { menu.visible = false; tipClose(); named = null; confirmBox.visible = false }
     function confirm(text, action) { confirmBox.ask = false; confirmBox.text = text; confirmBox.action = action; confirmBox.visible = true }
     // demande un mot de passe (Wi-Fi...) : action(motDePasse)
     function askPassword(text, action) { confirmBox.ask = true; pwField.text = ""; confirmBox.text = text; confirmBox.action = action; confirmBox.visible = true; pwField.forceActiveFocus() }
@@ -235,6 +270,8 @@ Item {
         property string icon
         property string text
         property bool on: false
+        property string tip: ""
+        property string tipSub: ""
         signal clicked(var m)
         width: 74; height: 57; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
         Rectangle { anchors.fill: parent; radius: ctl.t.radiusTile; color: rb.on ? ctl.t.soft : rma.containsMouse ? ctl.t.surf : "transparent"; Behavior on color { ColorAnimation { duration: Motion.fast } } }
@@ -251,8 +288,9 @@ Item {
             y: 16; width: parent.width; spacing: 6
             Repeater {
                 id: pageTabs
-                model: [["home", "home", "Accueil", "Home"], ["agenda", "calendar", "Agenda", "Agenda"], ["audio", "headphones", "Son", "Sound"], ["sys", "gauge", "Système", "System"], ["apps", "apps", "Applis", "Apps"]]
+                model: [["home", "home", "Accueil", "Home", "Tes réglages de tous les jours", "Your everyday controls"], ["agenda", "calendar", "Agenda", "Agenda", "Notifications, tâches et calendrier", "Notifications, tasks and calendar"], ["audio", "headphones", "Son", "Sound", "Volumes, sorties et micro", "Volumes, outputs and microphone"], ["sys", "gauge", "Système", "System", "Processeur, mémoire, températures", "Processor, memory, temperatures"], ["apps", "apps", "Applis", "Apps", "Jeux, OBS et captures", "Games, OBS and captures"]]
                 delegate: RailButton { required property var modelData
+                    tip: text; tipSub: ctl.tr(modelData[4], modelData[5])
                     icon: modelData[1]; text: ctl.tr(modelData[2], modelData[3]); on: ctl.page === modelData[0] && !ctl.settingsOpen
                     onClicked: { ctl.page = modelData[0]; ctl.settingsOpen = false; gridArea.contentY = 0 } }
             }
@@ -260,8 +298,9 @@ Item {
         Column {
             anchors.bottom: parent.bottom; anchors.bottomMargin: 16; width: parent.width; spacing: 6
             RailButton { icon: ctl.edit ? "check" : "edit"; text: ctl.edit ? ctl.tr("Terminé", "Done") : ctl.tr("Modifier", "Edit"); on: ctl.edit
+                tip: text; tipSub: ctl.edit ? ctl.tr("Garde ta disposition", "Keep your layout") : ctl.tr("Déplacer, agrandir, ajouter. Clic droit : dispositions", "Move, resize, add. Right-click: layouts")
                 onClicked: (m) => { if (m.button === Qt.RightButton) { ctl.openMenu(ctl.layMenu(), rail, m.x + 20, rail.height - 130); return } ctl.settingsOpen = false; ctl.edit = !ctl.edit; ctl.catalogOpen = ctl.edit } }
-            RailButton { icon: "gear"; text: ctl.tr("Réglages", "Settings"); on: ctl.settingsOpen; onClicked: { ctl.edit = false; ctl.catalogOpen = false; ctl.settingsOpen = !ctl.settingsOpen } }
+            RailButton { icon: "gear"; text: ctl.tr("Réglages", "Settings"); tip: text; tipSub: ctl.tr("Tout ce qui se règle dans le thème", "Everything you can tune"); on: ctl.settingsOpen; onClicked: { ctl.edit = false; ctl.catalogOpen = false; ctl.settingsOpen = !ctl.settingsOpen } }
         }
     }
     function layMenu() { return [{ sec: tr("Dispositions", "Layouts") }].concat((store.lays || []).map(l => ({ label: l.name, icon: "grid", checked: layoutId === l.id, action: () => { store.laySel = l.id; saveData() } }))) }
@@ -590,25 +629,28 @@ Item {
         id: tip
         visible: false
         z: 100
-        function place() {
-            if (!ctl.tipItem) return
-            const p = ctl.tipItem.mapToItem(ctl, ctl.tipItem.width / 2, 0)
-            const below = p.y < 60
-            const q = ctl.tipItem.mapToItem(ctl, 0, ctl.tipItem.height)
-            x = Math.max(6, Math.min(ctl.width - width - 6, p.x - width / 2))
-            y = below ? q.y + 8 : p.y - height - 8
+        property real fromX; property real fromY
+        function place() {      // sous l'élément, au-dessus s'il n'y a pas la place ; près du curseur pour une tuile
+            const b = ctl.tipBox, whole = !!(ctl.tipSrc && ctl.tipSrc.whole); fromX = ctl.tipAt.x; fromY = ctl.tipAt.y
+            const cx = whole ? fromX : b.x + b.width / 2, under = whole ? fromY + 22 : b.y + b.height + 8
+            x = Math.max(6, Math.min(ctl.width - width - 6, cx - width / 2))
+            y = under + height > ctl.height - 6 ? (whole ? fromY - height - 12 : b.y - height - 8) : under
         }
-        readonly property var parts: { const m = /^(.*) \(([^()]*(?:\+|Print|Entrée|Enter|F\d+)[^()]*)\)$/.exec(ctl.tipText); return m ? [m[1], m[2].split(" + ")] : [ctl.tipText, []] }
-        width: tipRow.width + 24; height: 32; radius: 12
-        color: Qt.tint(ctl.t.bg, Qt.rgba(Qt.color(ctl.t.surf).r, Qt.color(ctl.t.surf).g, Qt.color(ctl.t.surf).b, 0.7))
+        readonly property string main: { const s = ctl.tipSrc; return !s ? "" : s.isHint === true ? s.text : s.tip || "" }
+        readonly property string sub: { const s = ctl.tipSrc; return !s ? "" : s.isHint === true ? s.sub : s.tipSub || "" }
+        onWidthChanged: if (visible) place()
+        readonly property var parts: { const m = /^(.*) \(([^()]*(?:\+|Print|Entrée|Enter|F\d+)[^()]*)\)$/.exec(main); return m ? [m[1], m[2].split(" + ")] : [main, []] }
+        width: Math.max(tipRow.width, subL.visible ? subL.width : 0) + 24; height: subL.visible ? 48 : 32; radius: 12
+        border.width: 1; border.color: Theme.edge
+        color: Theme.solid
         onVisibleChanged: if (visible) { opacity = 0; tipIn.restart() }
         NumberAnimation { id: tipIn; target: tip; property: "opacity"; from: 0; to: 1; duration: Motion.fast }
+        Label { id: subL; visible: tip.sub !== ""; x: 12; y: 25; cc: ctl; px: 12; muted: true; text: tip.sub; width: Math.min(implicitWidth, 420) }
         Row {
             id: tipRow
-            anchors.centerIn: parent
+            x: 12; y: subL.visible ? 7 : (parent.height - height) / 2; height: 18
             spacing: 8
-            Rectangle { width: 6; height: 6; radius: 3; color: ctl.t.acc; anchors.verticalCenter: parent.verticalCenter }
-            Label { cc: ctl; text: tip.parts[0]; px: 12; bold: true; anchors.verticalCenter: parent.verticalCenter }
+            Label { cc: ctl; text: tip.parts[0]; px: 13; bold: true; width: Math.min(implicitWidth, 380); anchors.verticalCenter: parent.verticalCenter }
             Repeater {
                 model: tip.parts[1]
                 delegate: Rectangle {

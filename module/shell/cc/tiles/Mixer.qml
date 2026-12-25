@@ -36,7 +36,7 @@ Item {
                 Column { width: 100; anchors.verticalCenter: parent.verticalCenter
                     Label { cc: r.cc; bold: true; px: 13.5; text: Audio.appName(modelData); width: parent.width }
                     Label { cc: r.cc; muted: true; px: 11.5; text: (modelData.properties || {})["media.name"] || ""; width: parent.width } }
-                Slider { cc: r.cc; width: r.width - 196; value: a ? a.volume * 100 : 0; anchors.verticalCenter: parent.verticalCenter
+                Slider { cc: r.cc; label: r.cc.tr("Volume de ", "Volume of ") + Audio.appName(modelData); width: r.width - 196; value: a ? a.volume * 100 : 0; anchors.verticalCenter: parent.verticalCenter
                     onMoved: (v) => { if (a) a.volume = v / 100 } }
                 IconButton { cc: r.cc; size: 26; round: true; icon: a && a.muted ? "volx" : "vol"; active: !!(a && a.muted); anchors.verticalCenter: parent.verticalCenter
                     tip: (a && a.muted ? r.cc.tr("Rétablir ", "Unmute ") : r.cc.tr("Couper ", "Mute ")) + Audio.appName(modelData)

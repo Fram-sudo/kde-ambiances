@@ -14,6 +14,6 @@ Item {
     Label { visible: r.width > 420; anchors.right: parent.right; cc: r.cc; muted: true; px: 13; text: r.cc.tr("Se mélangent à ta musique", "Mix with your music") }
     Grid { id: g; y: 32; width: parent.width; height: parent.height - y; columns: r.cols; spacing: 9
         Repeater { model: [["pluie", "Pluie", "Rain"], ["feu", "Cheminée", "Fireplace"], ["foret", "Forêt", "Forest"], ["vagues", "Vagues", "Waves"]]
-            delegate: CardButton { required property var modelData; cc: r.cc; strong: true; on: !!r.st[modelData[0]]; icon: on ? "pause" : "playi"; text: r.cc.fr ? modelData[1] : modelData[2]
+            delegate: CardButton { required property var modelData; cc: r.cc; strong: true; on: !!r.st[modelData[0]]; icon: on ? "pause" : "playi"; text: r.cc.fr ? modelData[1] : modelData[2]; tipSub: on ? r.cc.tr("Clique pour arrêter", "Click to stop") : r.cc.tr("Clique pour écouter", "Click to listen")
                 width: (g.width - (g.columns - 1) * 9) / g.columns; height: r.cols === 4 ? g.height : (g.height - 9) / 2; onClicked: r.flip(modelData[0]) } } }
 }

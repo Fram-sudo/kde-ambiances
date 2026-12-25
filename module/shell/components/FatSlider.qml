@@ -12,6 +12,9 @@ Rectangle {
     property real step: 5
     property bool vertical: false
     property string suffix: vertical ? "" : " %"
+    property string label: !cc ? "" : icon === "vol" ? "Volume" : icon === "volx" ? cc.tr("Volume, son coupé", "Volume, muted") : icon === "sun" ? cc.tr("Luminosité", "Brightness") : ""
+    property string tip: label ? label + (cc.fr ? " : " : ": ") + Math.round(shown) + " %" : ""
+    property string tipSub: cc ? (icon === "vol" || icon === "volx" ? cc.tr("Glisse, ou tourne la molette. Clic sur l'icône : couper", "Drag, or scroll. Click the icon: mute") : cc.tr("Glisse, ou tourne la molette", "Drag, or scroll")) : ""
     signal moved(real v)
     signal iconClicked()
     implicitHeight: 44

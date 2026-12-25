@@ -24,8 +24,8 @@ Item {
                 Label { visible: !modelData.cover; anchors.centerIn: parent; width: parent.width - 10; wrapMode: Text.WordWrap; maximumLineCount: 3; horizontalAlignment: Text.AlignHCenter; cc: r.cc; px: 11.5; bold: true; text: modelData.name }
                 Rectangle { anchors.fill: parent; radius: parent.radius; color: "#000"; opacity: ma.containsMouse ? 0.35 : 0
                     Icon { anchors.centerIn: parent; name: "playi"; size: 26; color: "white"; visible: ma.containsMouse } }
+                Hint { text: modelData.name; sub: r.cc.tr("Clique pour jouer", "Click to play") }
                 MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                    onEntered: r.cc.showTip(parent, r.cc.tr("Jouer à ", "Play ") + modelData.name); onExited: r.cc.hideTip(parent)
                     onClicked: { r.cc.open("steam steam://rungameid/" + modelData.id) } }
             }
         }

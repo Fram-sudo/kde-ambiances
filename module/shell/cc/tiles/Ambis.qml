@@ -14,5 +14,5 @@ Item {
         Repeater { model: Theme.list
             delegate: AmbThumb { id: th; required property var modelData; amb: modelData; ring: r.cc.t.acc; radius: 11; on: Theme.id === modelData.id
                 width: (g.width - (g.columns - 1) * 8) / g.columns; height: (g.height - (g.rowsN - 1) * 8) / g.rowsN
-                onClicked: r.cc.setAmbiance(modelData.id); onHovered: (o) => { if (o) r.cc.showTip(th, modelData.name); else r.cc.hideTip(th) } } } }
+                onClicked: r.cc.setAmbiance(modelData.id); tip: modelData.name; tipSub: Theme.id === modelData.id ? r.cc.tr("Ambiance en cours", "Current ambiance") : r.cc.tr("Clique pour changer", "Click to switch") } } }
 }

@@ -7,7 +7,8 @@ Rectangle {
     property string icon: ""
     property bool active: false
     property real h: 28
-    property string tip: ""
+    property string tip: ""             // bulle du centre de contrôle
+    property string tipSub: ""
     signal clicked()
     implicitHeight: h
     implicitWidth: row.implicitWidth + h * 0.8
@@ -23,7 +24,5 @@ Rectangle {
     MouseArea {
         anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
         onClicked: c.clicked()
-        onEntered: if (c.tip) c.cc.showTip(c, c.tip)
-        onExited: c.cc.hideTip(c)
     }
 }

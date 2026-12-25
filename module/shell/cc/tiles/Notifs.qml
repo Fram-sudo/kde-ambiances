@@ -41,6 +41,7 @@ Item {
                 id: hov; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                 onClicked: { const e = row.modelData; r.cc.requestClose(); Notifs.openEntry(e) }
             }
+            Hint { text: row.modelData.app || row.modelData.summary; sub: r.cc.tr("Clique pour ouvrir", "Click to open") }
             AppBadge { x: 10; y: 10; size: 30; icon: row.modelData.icon; image: row.modelData.image || ""
                 bg: r.cc.t.tl; fallback: r.cc.t.acc; ring: r.cc.t.surf }
             Column {

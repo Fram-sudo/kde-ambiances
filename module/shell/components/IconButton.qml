@@ -1,4 +1,4 @@
-// Bouton à icône seule, infobulle au survol (nom + raccourci), clic droit = menu.
+// Bouton à icône seule, avec une bulle (nom + raccourci), clic droit = menu.
 import QtQuick
 import ".."
 
@@ -6,7 +6,8 @@ Rectangle {
     id: b
     property var cc
     property string icon: "circle"
-    property string tip: ""
+    property string tip: ""             // bulle du centre de contrôle
+    property string tipSub: ""
     property bool active: false
     property bool danger: false
     property real size: 34
@@ -30,8 +31,6 @@ Rectangle {
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
-        onEntered: if (b.tip) b.cc.showTip(b, b.tip)
-        onExited: b.cc.hideTip(b)
         onClicked: (m) => {
             if (m.button === Qt.RightButton) { if (b.menu) b.cc.openMenu(b.menu(), b, m.x, m.y) }
             else b.clicked()

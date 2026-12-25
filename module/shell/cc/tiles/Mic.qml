@@ -32,6 +32,7 @@ Item {
                 width: (devs.width - (devs.n - 1) * 6) / devs.n; height: 32
                 radius: 16; color: on ? r.cc.t.acc : r.cc.t.surf
                 Label { anchors.centerIn: parent; width: parent.width - 20; horizontalAlignment: Text.AlignHCenter; cc: r.cc; bold: true; px: 12.5; color: on ? r.cc.t.af : r.cc.t.tx; text: Audio.label(modelData) }
+                Hint { text: Audio.label(modelData); sub: parent.on ? r.cc.tr("Utilisé en ce moment", "In use") : r.cc.tr("Clique pour l'utiliser", "Click to use it") }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Audio.setDefaultSource(modelData) }
             }
         }

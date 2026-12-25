@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Shapes
 import "../components"
 import "Tiles.js" as Tiles
+import "TileHints.js" as Says
 import ".."
 
 Rectangle {
@@ -22,8 +23,10 @@ Rectangle {
     onTileIdChanged: loader.load()
     Connections { target: tile.cc; function onEverOpenedChanged() { loader.load() } }
 
+    Hint { whole: true; text: tile.cc.edit || tile.bare ? "" : tile.cc.tileName(tile.tileId); sub: { const h = Says.text[tile.tileId]; return h ? tile.cc.tr(h[0], h[1]) : "" } }
     Loader {
         id: loader
+        property bool noHints: tile.cc.edit
         anchors.fill: parent
         anchors.margins: tile.bare || tile.tileId === "hero" || tile.tileId === "photo" || tile.tileId === "media" ? 0 : 15
         asynchronous: false

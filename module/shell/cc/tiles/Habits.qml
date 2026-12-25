@@ -24,5 +24,6 @@ Item {
                         delegate: Rectangle { required property string modelData; required property int index; readonly property bool on: !!hr.modelData.d[r.key(index)]; width: 25; height: 25; radius: 8; color: on ? r.cc.t.acc : hm.containsMouse ? r.cc.t.track : r.cc.t.surf
                             border.width: index === (Info.now.getDay() + 6) % 7 && !on ? 1.5 : 0; border.color: r.cc.t.line
                             Label { anchors.centerIn: parent; cc: r.cc; px: 11; bold: true; text: modelData; color: parent.on ? r.cc.t.af : r.cc.t.mu }
+                            Hint { text: hr.modelData.n + (r.cc.fr ? " : " : ": ") + new Date(r.mon.getFullYear(), r.mon.getMonth(), r.mon.getDate() + parent.index).toLocaleDateString(Qt.locale(r.cc.fr ? "fr_FR" : "en_GB"), "dddd"); sub: parent.on ? r.cc.tr("Réussi, clique pour annuler", "Done, click to undo") : r.cc.tr("Clique si c'est fait", "Click if it's done") }
                             MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { const l = r.copy(), k = r.key(parent.index); if (l[hr.index].d[k]) delete l[hr.index].d[k]; else l[hr.index].d[k] = 1; r.put(l) } } } } } } } }
 }

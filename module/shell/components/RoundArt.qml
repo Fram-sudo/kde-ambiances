@@ -6,6 +6,8 @@ import Quickshell.Widgets
 ClippingRectangle {
     id: ra
     property string source: ""
+    property string tip: ""             // bulle du centre de contrôle
+    property string tipSub: ""
     readonly property bool ready: img.status === Image.Ready
     color: "transparent"
     radius: width / 2

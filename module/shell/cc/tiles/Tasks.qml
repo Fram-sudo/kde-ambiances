@@ -12,7 +12,7 @@ Item {
         delegate: Row {
             required property var modelData; required property int index
             spacing: 8; height: 22
-            Check { cc: r.cc; checked: modelData.done; anchors.verticalCenter: parent.verticalCenter
+            Check { cc: r.cc; tip: modelData.done ? r.cc.tr("C'est fait", "Done") : r.cc.tr("À faire", "To do"); tipSub: modelData.done ? r.cc.tr("Clique pour décocher", "Click to untick") : r.cc.tr("Clique quand c'est fini", "Click when it's done"); checked: modelData.done; anchors.verticalCenter: parent.verticalCenter
                 onToggled: (on) => { r.cc.store.tasks[index].done = on; r.cc.saveData() } }
             Label { cc: r.cc; px: 13.5; text: modelData.text; opacity: modelData.done ? 0.5 : 1; font.strikeout: modelData.done; width: r.width - 60; anchors.verticalCenter: parent.verticalCenter }
             IconButton { cc: r.cc; size: 20; round: true; icon: "x"; bg: "transparent"; tip: r.cc.tr("Supprimer", "Delete"); anchors.verticalCenter: parent.verticalCenter

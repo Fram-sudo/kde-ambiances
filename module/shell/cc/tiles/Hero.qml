@@ -20,7 +20,8 @@ Item {
             delegate: Rectangle { id: pb; required property var modelData; width: 40; height: 40; radius: 20; color: pm.containsMouse ? "#66ffffff" : "#33ffffff"
                 Behavior on color { ColorAnimation { duration: Motion.fast } }
                 Icon { anchors.centerIn: parent; name: modelData[0]; size: 18; color: "white" }
-                MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onEntered: r.cc.showTip(pb, modelData[1]); onExited: r.cc.hideTip(pb); onClicked: ShellState.leave(modelData[2]) } } } }
+                Hint { text: modelData[1] }
+                MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ShellState.leave(modelData[2]) } } } }
     Row { x: 22; anchors.bottom: parent.bottom; anchors.bottomMargin: 18; spacing: 12
         Icon { visible: !!Info.cur; name: Info.cur ? Info.icon(Info.cur.code, Info.night(Info.now.getHours())) : "sun"; size: 30; color: "white"; anchors.verticalCenter: parent.verticalCenter }
         White { visible: !!Info.cur; text: Info.cur ? Info.cur.t + " °C" : ""; font.pixelSize: 26; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
@@ -30,8 +31,9 @@ Item {
         Rectangle { visible: Theme.hasDark; width: dl.width + 48; height: 32; radius: 16; color: dm.containsMouse ? "#66ffffff" : "#33ffffff"
             Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; name: Theme.isDark ? "sun" : "moon"; size: 16; color: "white" }
             White { id: dl; x: 36; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 13; font.weight: Font.Bold; text: Theme.isDark ? r.cc.tr("Clair", "Light") : r.cc.tr("Sombre", "Dark") }
+            Hint { text: Theme.isDark ? r.cc.tr("Passer en clair", "Switch to light") : r.cc.tr("Passer en sombre", "Switch to dark"); sub: r.cc.tr("Le fond d'écran ne change pas", "The wallpaper stays the same") }
             MouseArea { id: dm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Theme.setDark(!Theme.isDark) } }
         Repeater { model: Theme.list
             delegate: AmbThumb { id: th; required property var modelData; amb: modelData; width: 42; height: 32; on: Theme.id === modelData.id
-                onClicked: r.cc.setAmbiance(modelData.id); onHovered: (o) => { if (o) r.cc.showTip(th, modelData.name); else r.cc.hideTip(th) } } } }
+                onClicked: r.cc.setAmbiance(modelData.id); tip: modelData.name; tipSub: Theme.id === modelData.id ? r.cc.tr("Ambiance en cours", "Current ambiance") : r.cc.tr("Clique pour changer", "Click to switch") } } }
 }
