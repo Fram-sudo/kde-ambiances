@@ -211,7 +211,7 @@ Log out and back in to finish.
 
 - **At the top**, rest the mouse on the edge for a moment: only the pill above it comes down.
   - Left: virtual desktops. Click to switch, "+" to add one, scroll for the next one, right-click to rename or delete.
-  - Centre: the time and the current mode. Rest on it while music plays: the cover, the track, a bar that ripples with the sound, and today's sky with your city's real weather. Pick the animation in Settings > Sound effect (glow, waves, both, vinyl, fireflies). Click: the control centre. Right-click: the agenda.
+  - Centre: the time and the current mode. Rest on it: today's sky fills the pill, with your city's weather and your next appointment. While music plays: the cover, the track, a bar that ripples with the sound, and today's sky with your city's real weather. Pick the animation in Settings > Sound effect (glow, waves, both, vinyl, fireflies). Click: the control centre. Right-click: the agenda.
   - Right: music, network, sound, screen, notifications and background apps.
 - **At the bottom**, the dock rises when the mouse stays on the edge. Icons grow under the cursor. A dot under an open app, a badge with the number of windows from 2. With several windows, a click shows the list and scrolling switches between them. Right-click to pin or unpin.
 - In fullscreen games, nothing slides in on its own.

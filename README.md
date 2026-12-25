@@ -209,7 +209,7 @@ Déconnecte-toi puis reconnecte-toi pour finir.
 
 - **En haut**, garde la souris un instant sur le bord : seule la pastille au-dessus descend.
   - À gauche : les bureaux virtuels. Clic pour changer, « + » pour en ajouter, molette pour passer au suivant, clic droit pour renommer ou supprimer.
-  - Au centre : l'heure et le mode en cours. Reste dessus pendant la musique : la pochette, le morceau, une barre qui ondule avec le son, et le ciel du jour avec la vraie météo de ta ville. L'animation se choisit dans Réglages > Effet sonore (halo, vagues, les deux, vinyle, lucioles). Clic : le centre de contrôle. Clic droit : l'agenda.
+  - Au centre : l'heure et le mode en cours. Reste dessus : le ciel du jour remplit la pastille, avec la météo de ta ville et ton prochain rendez-vous. Pendant la musique : la pochette, le morceau, une barre qui ondule avec le son, et le ciel du jour avec la vraie météo de ta ville. L'animation se choisit dans Réglages > Effet sonore (halo, vagues, les deux, vinyle, lucioles). Clic : le centre de contrôle. Clic droit : l'agenda.
   - À droite : musique, réseau, son, écran, notifications et applis de fond.
 - **En bas**, le dock monte quand la souris reste sur le bord. Les icônes grossissent sous le curseur. Un point sous une appli ouverte, une bulle avec le nombre de fenêtres à partir de 2. Avec plusieurs fenêtres, un clic montre la liste, la molette passe de l'une à l'autre. Clic droit pour épingler ou retirer.
 - En jeu plein écran, rien ne descend tout seul.

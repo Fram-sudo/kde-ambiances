@@ -1,6 +1,6 @@
 // La pastille du milieu, vivante : l'heure au repos ; elle grandit pour la musique, le volume, une
 // notification, un nouveau morceau, le minuteur. Quand on reste dessus : la musique en cours et le ciel du
-// jour, ou l'heure et la météo si rien ne joue.
+// jour ; si rien ne joue, le ciel prend toute la pastille.
 import QtQuick
 import Quickshell
 import Quickshell.Widgets
@@ -21,7 +21,7 @@ Glass {
     // tant qu'un évènement s'affiche, la pastille reste sortie (sauf pendant un jeu)
     readonly property bool wants: ev !== "" && !over
     readonly property bool over: ev === "peek" || ev === "hear"       // ouverte par la souris
-    readonly property var sizes: ({ idle: [Math.max(200, hm.implicitWidth + dd.implicitWidth + md.width + 58), 46], music: [Math.max(290, hm.implicitWidth + dd.implicitWidth + md.width + 150), 46], timer: [270, 46], vol: [320, 46], notif: [440, acts.count ? 118 : 78], track: [400, 92], pray: [460, 96], peek: [460, 112], hear: [700, 140] })
+    readonly property var sizes: ({ idle: [Math.max(200, hm.implicitWidth + dd.implicitWidth + md.width + 58), 46], music: [Math.max(290, hm.implicitWidth + dd.implicitWidth + md.width + 150), 46], timer: [270, 46], vol: [320, 46], notif: [440, acts.count ? 118 : 78], track: [400, 92], pray: [460, 96], peek: [500, 140], hear: [700, 140] })
     width: sizes[mode][0]; height: sizes[mode][1]
     radius: height > 50 ? Theme.t.radius : Theme.rp
     clip: true
@@ -141,7 +141,7 @@ Glass {
                         Txt { id: at; anchors.centerIn: parent; text: modelData.text; font.pixelSize: 12; font.weight: Font.Bold; color: am.containsMouse ? is.t.af : is.t.tx }
                         MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: is.press(modelData) } } } } } }
     // ---- survol pendant la musique : pochette, morceau, avancement qui ondule, animation, ciel du jour
-    Pulse { id: beat; running: hear.visible || prayV.visible; playing: is.playing; live: audio.live; levels: audio.levels }
+    Pulse { id: beat; running: hear.visible || prayV.visible || peekV.visible; playing: is.playing; live: audio.live; levels: audio.levels }
     property real pos: 0
     readonly property real len: Media.player && Media.player.lengthSupported ? Media.player.length : 0
     function readPos() { const p = Media.player; if (!p || !p.positionSupported) { pos = 0; return } p.positionChanged(); pos = p.position }     // les lecteurs ne l'envoient pas : on la relit
@@ -185,15 +185,18 @@ Glass {
             Txt { width: parent.width; color: "white"; style: Text.Raised; styleColor: "#50000000"; font.pixelSize: 20; font.weight: Font.ExtraBold; text: !prayV.n ? "" : prayV.n.name + (prayV.n.before ? Config.tr(" dans ", " in ") + prayV.n.before + " min" : "") }
             Txt { width: parent.width; color: "white"; style: Text.Raised; styleColor: "#50000000"; font.weight: Font.DemiBold; text: !prayV.n ? "" : Pray.playing ? Config.tr("Clique pour couper l'adhan", "Click to stop the adhan") : prayV.n.before ? Config.tr("À ", "At ") + prayV.n.time + ", " + prayV.n.city : Config.tr("C'est l'heure, à ", "It's time, in ") + prayV.n.city } }
         Text { id: pt; anchors.right: parent.right; anchors.rightMargin: 21; anchors.verticalCenter: parent.verticalCenter; color: "white"; style: Text.Raised; styleColor: "#50000000"; text: prayV.n ? prayV.n.time : ""; font.family: is.t.fontDisplay; font.pixelSize: Config.use12h ? 24 : 33; font.weight: Font.Bold } }
-    View { k: "peek"
-        Column { x: 22; anchors.verticalCenter: parent.verticalCenter; spacing: 4; width: parent.width * 0.52
-            Text { text: is.hhmm; color: is.t.tx; font.family: is.t.fontDisplay; font.pixelSize: 34; font.weight: Font.Bold }
-            Txt { text: { const s = is.now.toLocaleDateString(is.loc, "dddd d MMMM"); return s.charAt(0).toUpperCase() + s.slice(1) } font.pixelSize: 13; color: is.t.mu; width: parent.width } }
-        Column { anchors.right: parent.right; anchors.rightMargin: 22; anchors.verticalCenter: parent.verticalCenter; spacing: 4; width: parent.width * 0.4
-            Row { visible: !!Info.cur; anchors.right: parent.right; spacing: 7
-                Icon { name: Info.cur ? Info.icon(Info.cur.code, Info.night(Info.now.getHours())) : "sun"; size: 20; color: is.t.at; anchors.verticalCenter: parent.verticalCenter }
-                Txt { text: Info.cur ? Info.cur.t + " °C" : ""; font.pixelSize: 15; font.weight: Font.Bold } }
-            Txt { visible: !!Info.next; width: parent.width; horizontalAlignment: Text.AlignRight; text: Info.when(Info.next); font.pixelSize: 12; color: is.t.mu }
-            Txt { visible: !!Info.next; width: parent.width; horizontalAlignment: Text.AlignRight; text: Info.next ? Info.next.title : ""; font.pixelSize: 13; font.weight: Font.DemiBold }
-            Txt { visible: !Info.next && !Info.cur; width: parent.width; horizontalAlignment: Text.AlignRight; text: Config.tr("Clic : centre de contrôle", "Click: control centre"); font.pixelSize: 12; color: is.t.mu } } }
+    // ---- survol sans musique : le ciel du jour prend toute la pastille
+    View { id: peekV; k: "peek"
+        component Sky: Txt { color: "white"; style: Text.Raised; styleColor: "#50000000"; font.weight: Font.DemiBold }
+        ClippingRectangle { anchors.fill: parent; radius: is.radius; color: "transparent"
+            SkyScene { width: is.sizes.peek[0]; height: is.sizes.peek[1]; anchors.centerIn: parent; q: 13; pulse: beat; on: peekV.visible } }
+        Item { x: (is.width - width) / 2; width: is.sizes.peek[0]; height: is.sizes.peek[1]
+            Column { x: 22; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; width: parent.width * 0.52; spacing: 0
+                Text { text: is.hhmm; color: "white"; style: Text.Raised; styleColor: "#50000000"; font.family: is.t.fontDisplay; font.pixelSize: Config.use12h ? 42 : 54; font.weight: Font.Bold }
+                Sky { width: parent.width; font.pixelSize: 15; font.weight: Font.Bold; text: { const s = is.now.toLocaleDateString(is.loc, "dddd d MMMM"); return s.charAt(0).toUpperCase() + s.slice(1) } } }
+            Column { anchors.right: parent.right; anchors.rightMargin: 22; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; width: parent.width * 0.4; spacing: 2
+                Sky { visible: !!Info.cur; width: parent.width; horizontalAlignment: Text.AlignRight; font.pixelSize: 26; font.weight: Font.Bold; text: Info.cur ? Info.cur.t + " °C" : "" }
+                Sky { visible: !!Info.cur; width: parent.width; horizontalAlignment: Text.AlignRight; text: Info.cur ? Info.city + ", " + Info.sky(Info.cur.code) : "" }
+                Sky { visible: !!Info.next; width: parent.width; horizontalAlignment: Text.AlignRight; font.pixelSize: 13; text: Info.next ? Info.when(Info.next) + " : " + Info.next.title : "" } } }
+    }
 }
