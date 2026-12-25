@@ -17,4 +17,7 @@ rm -rf "$HOME"/.local/share/plasma/look-and-feel/com.framana.ambiances.*
 rm -rf "$HOME"/.local/share/plasma/wallpapers/com.framana.ambiances.wallpaper
 rm -rf "$HOME"/.local/share/fonts/ambiances "$HOME"/.local/share/wallpapers/Ambiances
 kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin --delete >/dev/null 2>&1 || true
+# l'écran verrouillé de KDE pointait vers une de nos images : il reprend la sienne
+for k in Image PreviewImage; do kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key "$k" --delete >/dev/null 2>&1 || true; done
+kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.kde.breeze.desktop >/dev/null 2>&1 || true
 echo "OK : Ambiances retiré, Breeze sombre remis."

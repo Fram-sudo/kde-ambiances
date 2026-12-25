@@ -1,9 +1,37 @@
 #!/usr/bin/env bash
-# ambiance set <id> | next | current | default [<id>] | police | verrou | diag | update | dossier | uninstall | version
+# La commande du thème. « ambiance aide » montre tout ce qu'elle sait faire, « ambiance infos » où sont les fichiers.
 # « default » lit l'ambiance de démarrage, « default <id> » l'enregistre (sans changer l'ambiance en cours)
 set -euo pipefail
 L=(sakura foret neon encre lofi golden course abysses aurore kiku hanabi chocolat)
 CUR="$HOME/.config/ambiances/current"
+SRC=$(cat "$HOME/.config/ambiances/source" 2>/dev/null || echo "$HOME/.local/share/ambiances-src")   # le dépôt, là d'où le thème a été installé
+captures() { local d; d=$(python3 -c 'import json,os;print(json.load(open(os.path.expanduser("~/.config/ambiances/settings.json"))).get("capDir") or "")' 2>/dev/null || true)
+  [ -n "$d" ] || d="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Images")/Captures"; echo "${d/#\~/$HOME}"; }
+aide() { cat <<'AIDE'
+La commande « ambiance » :
+
+  Voir
+    ambiance infos               version, ambiance en cours, état du thème, emplacement de chaque dossier
+    ambiance ouvrir              ouvre le dossier du thème (ou : ambiance ouvrir reglages, ambiance ouvrir captures)
+    ambiance dossier             affiche seulement le chemin du dossier du thème
+    ambiance version             affiche la version
+    ambiance diag                processeur et mémoire utilisés par le thème
+    ambiance journal             les derniers messages du thème, en cas de souci
+
+  Changer
+    ambiance set lofi            sakura foret neon encre lofi golden course abysses aurore kiku hanabi chocolat
+    ambiance next                ambiance suivante
+    ambiance current             ambiance en cours
+    ambiance default chocolat    ambiance au démarrage
+    ambiance police Inter        police du système (« ambiance police » seul : celle de l'ambiance)
+    ambiance verrou essai        écran verrouillé des ambiances (essai, activer, desactiver, etat)
+
+  Entretenir
+    ambiance update              met à jour
+    ambiance uninstall           retire le thème, garde tes réglages
+    ambiance uninstall tout      retire le thème, tes réglages et le dossier téléchargé
+AIDE
+}
 cur() { cat "$CUR" 2>/dev/null || echo sakura; }
 case "${1:-current}" in
   set) "$HOME/.local/share/ambiances/appliquer.sh" "${2:?nom de lambiance manquant}" ;;
@@ -19,7 +47,7 @@ case "${1:-current}" in
              mkdir -p "$HOME/.config/ambiances"; echo "$2" > "$HOME/.config/ambiances/default"
            else cat "$HOME/.config/ambiances/default" 2>/dev/null || echo sakura; fi ;;
   # mise à jour : récupère la dernière version du dépôt d'où le thème a été installé, et réinstalle
-  update) src=$(cat "$HOME/.config/ambiances/source" 2>/dev/null || echo "$HOME/.local/share/ambiances-src")
+  update) src="$SRC"
           [ -d "$src/.git" ] || { echo "Dépôt introuvable ($src). Réinstalle avec la commande du README."; exit 1; }
           old=$(cat "$src/VERSION" 2>/dev/null); br=$(git -C "$src" rev-parse --abbrev-ref HEAD)
           # sur une branche de test (version/x.y.z) déjà fusionnée : on repasse sur main
@@ -33,12 +61,35 @@ case "${1:-current}" in
           new=$(cat "$src/VERSION" 2>/dev/null)
           bash "$src/install.sh"
           [ "$old" = "$new" ] && echo "Déjà en version $new (réinstallée)." || echo "Version $old → $new." ;;
-  uninstall) src=$(cat "$HOME/.config/ambiances/source" 2>/dev/null || echo "$HOME/.local/share/ambiances-src")
-             [ -x "$src/uninstall.sh" ] || { echo "Dépôt introuvable ($src)."; exit 1; }
-             exec bash "$src/uninstall.sh" ;;
+  uninstall) [ -f "$SRC/uninstall.sh" ] || { echo "Dépôt introuvable ($SRC). Réinstalle avec la commande du README, puis relance."; exit 1; }
+             exec bash "$SRC/uninstall.sh" "${2:-}" ;;
   # où est le dépôt sur ce PC
-  dossier) cat "$HOME/.config/ambiances/source" 2>/dev/null || echo "$HOME/.local/share/ambiances-src"; echo ;;
-  version) cat "$(cat "$HOME/.config/ambiances/source" 2>/dev/null || echo "$HOME/.local/share/ambiances-src")/VERSION" 2>/dev/null || echo inconnue ;;
+  dossier) echo "$SRC" ;;
+  version) cat "$SRC/VERSION" 2>/dev/null || echo inconnue ;;
+  ouvrir) case "${2:-theme}" in
+            theme) d="$SRC" ;; reglages|réglages) d="$HOME/.config/ambiances" ;; captures) d=$(captures) ;;
+            *) echo "usage : ambiance ouvrir [theme|reglages|captures]"; exit 1 ;; esac
+          [ -d "$d" ] || { echo "Ce dossier n'existe pas encore : $d"; exit 1; }
+          echo "$d"; setsid -f xdg-open "$d" >/dev/null 2>&1 ;;
+  journal) exec journalctl --user -b -u ambiances-shell -u ambiances-bridge -u ambiances-audio -u ambiances-clip -u ambiances-usb -n "${2:-40}" --no-pager ;;
+  infos) v=$(cat "$SRC/VERSION" 2>/dev/null || echo inconnue); m=""
+         if [ -d "$SRC/.git" ] && timeout 6 git -C "$SRC" fetch -q origin main 2>/dev/null; then m=$(git -C "$SRC" show FETCH_HEAD:VERSION 2>/dev/null || true); fi
+         if [ -z "$m" ]; then e="impossible de vérifier s'il y en a une plus récente"
+         elif [ "$m" = "$v" ]; then e="à jour"
+         elif [ "$(printf '%s\n%s\n' "$v" "$m" | sort -V | tail -1)" = "$m" ]; then e="la $m est sortie : ambiance update"
+         else e="version de test, plus récente que main ($m)"; fi
+         ligne() { printf '  %s%*s%s\n' "$1" $((26 - ${#1})) "" "$2"; }     # compte les lettres, pas les octets (accents)
+         lieu() { local p="$2"; [ -e "$p" ] || p="$p  (pas encore créé)"; ligne "$1" "${p/#$HOME/\~}"; }
+         printf '\nAmbiances %s (%s)\n\n' "$v" "$e"
+         ligne "Ambiance en cours" "$(cur)"; ligne "Ambiance au démarrage" "$(cat "$HOME/.config/ambiances/default" 2>/dev/null || echo sakura)"
+         printf '\nÇa tourne ?\n'
+         for s in "shell|Dock, pastilles, centre" "bridge|Lien avec les fenêtres" "audio|Effet sonore" "clip|Presse-papiers" "usb|Clés USB"; do
+           systemctl --user is-active --quiet "ambiances-${s%%|*}.service" 2>/dev/null && o=oui || o="non  (systemctl --user restart ambiances-${s%%|*})"; ligne "${s#*|}" "$o"; done
+         printf '\nOù sont les fichiers\n'
+         lieu "Le thème complet" "$SRC"; lieu "Tes réglages" "$HOME/.config/ambiances"; lieu "Ce qui est installé" "$HOME/.local/share/ambiances"
+         lieu "Fonds d'écran" "$HOME/.local/share/wallpapers/Ambiances"; lieu "Tes captures" "$(captures)"; lieu "Fichiers temporaires" "$HOME/.cache/ambiances"
+         printf '\nToutes les commandes : ambiance aide\n\n' ;;
+  aide|help|-h|--help) aide ;;
   # écran verrouillé des ambiances : essai (dans une fenêtre) | activer | desactiver | etat
   verrou) exec "$HOME/.local/share/ambiances/verrou.sh" "${2:-etat}" ;;
   # ce que consomme chaque morceau du thème, mesuré sur 3 secondes
@@ -89,5 +140,5 @@ try:
 except Exception: pass
 PY
 ;;
-  *) echo "usage : ambiance set <nom> | next | current | default [<nom>] | police [<nom>] | verrou [essai|activer|desactiver] | diag [secondes] | update | dossier | uninstall | version"; exit 1 ;;
+  *) echo "Je ne connais pas « $1 »."; echo; aide; exit 1 ;;
 esac

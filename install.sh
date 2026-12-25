@@ -35,4 +35,10 @@ echo "Module : dock, pilules du haut, centre de contrôle (demande le mot de pas
 mkdir -p "$HOME/.config/ambiances"; printf '%s' "$here" > "$HOME/.config/ambiances/source"
 etape "C'est installé."
 echo "Déconnecte-toi puis reconnecte-toi pour que tout soit actif."
-echo "Ensuite : Meta + / affiche tous les raccourcis. Mise à jour : ambiance update. Tout retirer : ambiance uninstall."
+echo
+echo "Le thème est ici : $here"
+echo "  Meta + /             tous les raccourcis"
+echo "  ambiance infos       la version et l'emplacement de chaque dossier"
+echo "  ambiance aide        toutes les commandes"
+echo "  ambiance update      mettre à jour"
+echo "  ambiance uninstall   tout retirer"
