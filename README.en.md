@@ -129,13 +129,80 @@ You need an Arch-based distribution (CachyOS, EndeavourOS, Manjaro…) with **KD
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Fram-sudo/kde-ambiances/main/install.sh)"
 ```
 
-The script checks your setup before touching anything, asks for your password once for a few packages, then installs the rest in your home folder. Log out and back in: you're done.
+1. The script checks your setup before touching anything.
+2. It downloads the theme to `~/.local/share/ambiances-src`.
+3. It asks for your password for a few packages, the cursors and the login screen.
+4. Log out and back in: you're done.
 
-| To | Command |
+Then Meta+/ shows every shortcut, and `ambiance infos` shows that everything is running. The command's messages are in French.
+
+> **Want to pick the folder?** Clone the repo wherever you like and install from there. `ambiance update` will follow that folder.
+> ```
+> git clone https://github.com/Fram-sudo/kde-ambiances.git ~/Projects/kde-ambiances
+> bash ~/Projects/kde-ambiances/install.sh
+> ```
+
+### Update
+
+```
+ambiance update
+```
+
+Your settings, tiles and shortcuts stay as they are. To check for a new version: `ambiance infos`.
+
+### Where the files are
+
+`ambiance infos` shows the version, what is running and all these paths. `ambiance ouvrir` opens the theme's folder.
+
+| What | Where | Open it |
+|---|---|---|
+| The whole theme (this repo) | `~/.local/share/ambiances-src` | `ambiance ouvrir` |
+| Your settings, tiles and pinned items | `~/.config/ambiances` | `ambiance ouvrir reglages` |
+| Your screenshots | `Captures` in your Pictures folder (can be changed in the settings) | `ambiance ouvrir captures` |
+| The installed dock, pills and control centre | `~/.local/share/ambiances` | |
+| Wallpaper images | `~/.local/share/wallpapers/Ambiances` | |
+| Temporary files | `~/.cache/ambiances` | |
+
+- `~` is your home folder. Folders starting with a dot are hidden: Ctrl+H shows them in Dolphin.
+- Don't move the theme's folder by hand, `ambiance update` would lose track of it. To relocate it, clone it elsewhere and run `install.sh` from there, as shown above.
+- Don't edit the installed files in `~/.local/share/ambiances`: the next update replaces them.
+
+### Remove
+
+| Command | What goes | What stays |
+|---|---|---|
+| `ambiance uninstall` | The theme. Breeze Dark, your taskbar and the original login screen come back | Your settings and the theme's folder, so you can reinstall |
+| `ambiance uninstall tout` | All of the above, plus your settings, the clipboard history and the theme's folder. It asks for confirmation (type `oui` or `yes`) | Your screenshots |
+
+Log out and back in to finish.
+
+- To reinstall after a plain `uninstall`: `bash ~/.local/share/ambiances-src/install.sh`
+- A repo cloned elsewhere is never deleted.
+- The packages installed with the theme stay, other apps may use them. The list is at the top of `module-installer.sh`.
+
+### Every command
+
+`ambiance aide` prints this list in the terminal (in French).
+
+| Command | Effect |
 |---|---|
-| Update | `ambiance update` |
-| Remove everything | `ambiance uninstall` (Breeze and your previous taskbar come back) |
-| Show the version | `ambiance version` |
+| **Look** | |
+| `ambiance infos` | Version, current ambiance, what is running, where the folders are |
+| `ambiance ouvrir` | Opens the theme's folder (or `ambiance ouvrir reglages` for settings, `ambiance ouvrir captures` for screenshots) |
+| `ambiance dossier` | Prints only the path of the theme's folder |
+| `ambiance version` | Prints the version |
+| `ambiance diag` | CPU and memory used by each part of the theme |
+| `ambiance journal` | The theme's latest log messages, if something goes wrong |
+| **Change** | |
+| `ambiance set lofi` | Switch ambiance (sakura, foret, neon, encre, lofi, golden, course, abysses, aurore, kiku, hanabi, chocolat) |
+| `ambiance next` | Next ambiance |
+| `ambiance default chocolat` | Ambiance at startup |
+| `ambiance police Inter` | System font (`ambiance police` alone: the ambiance's) |
+| `ambiance verrou essai` | Try the ambiances lock screen in a window |
+| `ambiance verrou activer` / `desactiver` | Turn it on, or go back to KDE's |
+| **Maintain** | |
+| `ambiance update` | Update |
+| `ambiance uninstall` / `uninstall tout` | Remove the theme, or absolutely everything |
 
 ## In detail
 
@@ -169,7 +236,7 @@ The pencil enters edit mode: move, resize, remove, add from the catalog. Ctrl+Z 
 <details>
 <summary><b>Light on resources</b></summary>
 
-- The animated wallpaper runs whenever the desktop can be seen and pauses when it's invisible (fullscreen, locked screen). After a minute paused, it frees its memory.
+- The animated wallpaper runs whenever the desktop can be seen and pauses when it's invisible (fullscreen, locked screen). After five minutes paused, it frees its memory.
 - On a laptop on battery, it switches to Saver (configurable).
 - The sound effect only runs when sound is playing.
 - `ambiance diag` shows what each part of the theme uses.
@@ -197,31 +264,18 @@ The pencil enters edit mode: move, resize, remove, add from the catalog. Ctrl+Z 
 </details>
 
 <details>
-<summary><b>The <code>ambiance</code> command</b></summary>
-
-| Command | Effect |
-|---|---|
-| `ambiance set lofi` | Switch ambiance (sakura, foret, neon, encre, lofi, golden, course, abysses, aurore, kiku, hanabi, chocolat) |
-| `ambiance next` | Next ambiance |
-| `ambiance default chocolat` | Ambiance at startup |
-| `ambiance police Inter` | System font (`ambiance police` alone: the ambiance's) |
-| `ambiance verrou essai` / `activer` / `desactiver` | Ambiances lock screen: try it in a window, turn it on, go back to KDE's |
-| `ambiance diag` | CPU and RAM of each part of the theme |
-| `ambiance update` / `dossier` / `uninstall` / `version` | Update, where the repo is on your PC, uninstall, version |
-
-</details>
-
-<details>
 <summary><b>Troubleshooting</b></summary>
 
 | Problem | Fix |
 |---|---|
+| You can't find the theme's folder | `ambiance ouvrir` |
+| `ambiance`: command not found | `~/.local/bin/ambiance infos`. If that fails too, run the install command again |
 | You don't like the theme | `ambiance uninstall`, then log out |
 | Empty desktop, no bar or dock | Alt+F2, type `konsole`, then `ambiance uninstall` |
 | Lock screen refuses your password | Ctrl+Alt+F3, log in, `loginctl unlock-sessions`, then Ctrl+Alt+F1 (or F2) |
 | Broken graphical session | Ctrl+Alt+F3, log in, `ambiance uninstall`, then `sudo reboot` |
 
-To report a problem, open an issue with the output of `ambiance version` and `journalctl --user -u ambiances-shell -n 30 --no-pager`.
+To report a problem, open an issue with the output of `ambiance infos` and `ambiance journal`.
 
 </details>
 

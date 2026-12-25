@@ -49,7 +49,7 @@ echo "3/6 Copie des fichiers"
 rm -rf "$S/shell" "$S/bridge"; cp -r module/shell module/bridge "$S/"
 cp -f appliquer.sh "$S/appliquer.sh"
 cp -f polices.sh "$S/polices.sh"
-find module/bin -maxdepth 1 -type f -exec cp -f {} "$B/" \;
+find module/bin -maxdepth 1 -type f -exec cp --remove-destination {} "$B/" \;   # fichier neuf : « ambiance update » est en train de tourner, on ne réécrit pas dessous
 ln -sf "$S/bridge/ambiance-bridge" "$B/ambiance-bridge"
 # écran verrouillé : posé mais pas activé ; « ambiance verrou essai » puis « ambiance verrou activer »
 cp -f verrou.sh "$S/verrou.sh"; ./verrou.sh poser

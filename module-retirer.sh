@@ -35,5 +35,11 @@ if [ -f "$SAVE/plasma-org.kde.plasma.desktop-appletsrc" ]; then
   systemctl --user start plasma-plasmashell.service
 fi
 sudo rm -f /etc/sudoers.d/ambiances /usr/local/bin/ambiance-connexion; sudo rm -rf /usr/share/icons/Ambiance-*
-rm -rf "$S/shell" "$S/bridge" "$SAVE"
+# écran de connexion : il reprend son image, ses couleurs et sa police d'origine (seulement si c'est bien nous qui les avions mises)
+I=(--file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key Image)
+if [ -f /etc/plasmalogin.conf ] && [[ "$(kreadconfig6 "${I[@]}" 2>/dev/null)" == */usr/local/share/ambiances/* ]]; then sudo kwriteconfig6 "${I[@]}" --delete; fi
+H=$(getent passwd plasmalogin | cut -d: -f6)
+if [ -n "$H" ] && sudo grep -qs '^name=ambiance-' "$H/.config/plasmarc"; then sudo rm -f "$H/.config/plasmarc" "$H/.config/kdeglobals"; fi
+sudo rm -rf /usr/local/share/ambiances /usr/local/share/fonts/ambiances /usr/local/share/plasma/desktoptheme/ambiance-*
+rm -rf "$S/shell" "$S/bridge" "$SAVE"; rm -f "$S/appliquer.sh" "$S/polices.sh"
 echo "OK : module retiré, barre des tâches remise. Reconnecte-toi pour remettre les raccourcis d'origine."

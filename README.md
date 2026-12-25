@@ -127,13 +127,80 @@ Il faut une distribution basée sur Arch (CachyOS, EndeavourOS, Manjaro…) avec
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Fram-sudo/kde-ambiances/main/install.sh)"
 ```
 
-Le script vérifie ta configuration avant de toucher à quoi que ce soit, demande ton mot de passe une fois pour quelques paquets, puis installe le reste dans ton dossier personnel. Déconnecte-toi et reconnecte-toi : c'est prêt.
+1. Le script vérifie ta configuration avant de toucher à quoi que ce soit.
+2. Il télécharge le thème dans `~/.local/share/ambiances-src`.
+3. Il demande ton mot de passe pour quelques paquets, les curseurs et l'écran de connexion.
+4. Déconnecte-toi, reconnecte-toi : c'est prêt.
 
-| Pour | Commande |
+Ensuite, Meta+/ affiche tous les raccourcis, et `ambiance infos` montre que tout tourne.
+
+> **Tu préfères choisir le dossier ?** Clone le dépôt où tu veux et lance l'installation de là. `ambiance update` suivra ce dossier.
+> ```
+> git clone https://github.com/Fram-sudo/kde-ambiances.git ~/Projets/kde-ambiances
+> bash ~/Projets/kde-ambiances/install.sh
+> ```
+
+### Mettre à jour
+
+```
+ambiance update
+```
+
+Tes réglages, tes tuiles et tes raccourcis ne bougent pas. Pour savoir s'il y a une nouvelle version : `ambiance infos`.
+
+### Où sont les fichiers
+
+`ambiance infos` affiche la version, l'état du thème et tous ces chemins. `ambiance ouvrir` ouvre directement le dossier du thème.
+
+| Quoi | Où | L'ouvrir |
+|---|---|---|
+| Le thème complet (ce dépôt) | `~/.local/share/ambiances-src` | `ambiance ouvrir` |
+| Tes réglages, tuiles et épinglés | `~/.config/ambiances` | `ambiance ouvrir reglages` |
+| Tes captures d'écran | `~/Images/Captures` (se change dans les réglages) | `ambiance ouvrir captures` |
+| Le dock, les pastilles et le centre installés | `~/.local/share/ambiances` | |
+| Les images des fonds | `~/.local/share/wallpapers/Ambiances` | |
+| Fichiers temporaires | `~/.cache/ambiances` | |
+
+- `~` est ton dossier personnel. Les dossiers qui commencent par un point sont cachés : dans Dolphin, Ctrl+H les affiche.
+- Ne déplace pas le dossier du thème à la main, `ambiance update` ne le retrouverait plus. Pour le changer de place, clone-le ailleurs et lance `install.sh` de là, comme plus haut.
+- Ne modifie pas les fichiers installés dans `~/.local/share/ambiances` : la mise à jour suivante les remplace.
+
+### Retirer
+
+| Commande | Ce qui part | Ce qui reste |
+|---|---|---|
+| `ambiance uninstall` | Le thème. Breeze sombre, ta barre des tâches et l'écran de connexion d'origine reviennent | Tes réglages et le dossier du thème, pour pouvoir réinstaller |
+| `ambiance uninstall tout` | Tout ce qui précède, plus tes réglages, l'historique du presse-papiers et le dossier du thème. Une confirmation est demandée | Tes captures d'écran |
+
+Déconnecte-toi puis reconnecte-toi pour finir.
+
+- Pour réinstaller après un simple `uninstall` : `bash ~/.local/share/ambiances-src/install.sh`
+- Un dépôt cloné ailleurs n'est jamais supprimé.
+- Les paquets installés avec le thème restent, d'autres applis peuvent s'en servir. La liste est au début de `module-installer.sh`.
+
+### Toutes les commandes
+
+`ambiance aide` affiche cette liste dans le terminal.
+
+| Commande | Effet |
 |---|---|
-| Mettre à jour | `ambiance update` |
-| Tout retirer | `ambiance uninstall` (Breeze et ta barre d'avant reviennent) |
-| Voir la version | `ambiance version` |
+| **Voir** | |
+| `ambiance infos` | Version, ambiance en cours, état du thème, emplacement des dossiers |
+| `ambiance ouvrir` | Ouvre le dossier du thème (ou `ambiance ouvrir reglages`, `ambiance ouvrir captures`) |
+| `ambiance dossier` | Affiche seulement le chemin du dossier du thème |
+| `ambiance version` | Affiche la version |
+| `ambiance diag` | Processeur et mémoire utilisés par chaque morceau du thème |
+| `ambiance journal` | Les derniers messages du thème, en cas de souci |
+| **Changer** | |
+| `ambiance set lofi` | Change d'ambiance (sakura, foret, neon, encre, lofi, golden, course, abysses, aurore, kiku, hanabi, chocolat) |
+| `ambiance next` | Ambiance suivante |
+| `ambiance default chocolat` | Ambiance au démarrage |
+| `ambiance police Inter` | Police du système (`ambiance police` seul : celle de l'ambiance) |
+| `ambiance verrou essai` | Essaie l'écran verrouillé des ambiances dans une fenêtre |
+| `ambiance verrou activer` / `desactiver` | L'active, ou remet celui de KDE |
+| **Entretenir** | |
+| `ambiance update` | Met à jour |
+| `ambiance uninstall` / `uninstall tout` | Retire le thème, ou absolument tout |
 
 ## En détail
 
@@ -169,7 +236,7 @@ Le crayon passe en mode édition : déplacer, redimensionner, retirer, ajouter d
 <details>
 <summary><b>Léger sur les ressources</b></summary>
 
-- Le fond animé tourne dès que le bureau peut se voir, et se met en pause quand il est invisible (plein écran, écran verrouillé). Après une minute de pause, il libère sa mémoire.
+- Le fond animé tourne dès que le bureau peut se voir, et se met en pause quand il est invisible (plein écran, écran verrouillé). Après cinq minutes de pause, il libère sa mémoire.
 - Sur un portable sur batterie, il passe en Économe (réglable).
 - L'effet sonore ne tourne que quand du son joue.
 - `ambiance diag` montre ce que consomme chaque morceau du thème.
@@ -197,31 +264,18 @@ Le crayon passe en mode édition : déplacer, redimensionner, retirer, ajouter d
 </details>
 
 <details>
-<summary><b>La commande <code>ambiance</code></b></summary>
-
-| Commande | Effet |
-|---|---|
-| `ambiance set lofi` | Change d'ambiance (sakura, foret, neon, encre, lofi, golden, course, abysses, aurore, kiku, hanabi, chocolat) |
-| `ambiance next` | Ambiance suivante |
-| `ambiance default chocolat` | Ambiance au démarrage |
-| `ambiance police Inter` | Police du système (`ambiance police` seul : celle de l'ambiance) |
-| `ambiance verrou essai` / `activer` / `desactiver` | Écran verrouillé des ambiances : l'essayer dans une fenêtre, l'activer, remettre celui de KDE |
-| `ambiance diag` | CPU et RAM de chaque morceau du thème |
-| `ambiance update` / `dossier` / `uninstall` / `version` | Mise à jour, emplacement du dépôt sur ton PC, désinstallation, version |
-
-</details>
-
-<details>
 <summary><b>En cas de souci</b></summary>
 
 | Problème | Solution |
 |---|---|
+| Tu ne trouves pas le dossier du thème | `ambiance ouvrir` |
+| `ambiance` : commande introuvable | `~/.local/bin/ambiance infos`. Si ça ne marche pas non plus, relance la commande d'installation |
 | Le thème ne te plaît pas | `ambiance uninstall`, puis déconnexion |
 | Bureau vide, plus de barre ni de dock | Alt+F2, tape `konsole`, puis `ambiance uninstall` |
 | Écran verrouillé qui refuse le mot de passe | Ctrl+Alt+F3, connecte-toi, `loginctl unlock-sessions`, puis Ctrl+Alt+F1 (ou F2) |
 | Session graphique cassée | Ctrl+Alt+F3, connecte-toi, `ambiance uninstall`, puis `sudo reboot` |
 
-Pour signaler un problème, ouvre une issue avec la sortie de `ambiance version` et de `journalctl --user -u ambiances-shell -n 30 --no-pager`.
+Pour signaler un problème, ouvre une issue avec la sortie de `ambiance infos` et de `ambiance journal`.
 
 </details>
 
