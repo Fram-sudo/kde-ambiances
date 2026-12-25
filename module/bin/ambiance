@@ -32,6 +32,16 @@ La commande « ambiance » :
     ambiance uninstall tout      retire le thème, tes réglages et le dossier téléchargé
 AIDE
 }
+# récupère la dernière version. Si l'historique du dépôt a été réécrit (mêmes fichiers, commits différents), on se recale dessus ;
+# jamais s'il y a des fichiers modifiés ou un commit que le dépôt ne connaît pas
+recuperer() { local d="$1" b t
+  git -C "$d" pull --ff-only 2>/dev/null && return 0
+  b=$(git -C "$d" rev-parse --abbrev-ref HEAD); git -C "$d" fetch -q origin "$b" || { echo "Pas de connexion à GitHub, réessaie plus tard."; return 1; }
+  t=$(git -C "$d" rev-parse 'HEAD^{tree}')
+  if [ -z "$(git -C "$d" status --porcelain --untracked-files=no)" ] && [[ $'\n'"$(git -C "$d" log FETCH_HEAD --format=%T)"$'\n' == *$'\n'"$t"$'\n'* ]]; then
+    git -C "$d" reset -q --hard FETCH_HEAD; echo "Dépôt recalé sur la dernière version."
+  else echo "Il y a des changements à toi dans $d : je n'y touche pas. Regarde avec : git -C \"$d\" status"; return 1; fi
+}
 cur() { cat "$CUR" 2>/dev/null || echo sakura; }
 case "${1:-current}" in
   set) "$HOME/.local/share/ambiances/appliquer.sh" "${2:?nom de lambiance manquant}" ;;
@@ -57,7 +67,7 @@ case "${1:-current}" in
             if git -C "$src" show-ref --verify --quiet refs/heads/main; then git -C "$src" checkout -q main; else git -C "$src" checkout -q -b main --track origin/main; fi
             echo "La version de test est dans main : ton dépôt suit main de nouveau."
           fi
-          git -C "$src" pull --ff-only
+          recuperer "$src"
           new=$(cat "$src/VERSION" 2>/dev/null)
           bash "$src/install.sh"
           [ "$old" = "$new" ] && echo "Déjà en version $new (réinstallée)." || echo "Version $old → $new." ;;

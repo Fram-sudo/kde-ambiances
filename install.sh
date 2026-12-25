@@ -9,6 +9,17 @@ SRC="$HOME/.local/share/ambiances-src"
 rouge() { printf '\033[31m%s\033[0m\n' "$*"; }
 etape() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 
+# récupère la dernière version. Si l'historique du dépôt a été réécrit (mêmes fichiers, commits différents), on se recale dessus ;
+# jamais s'il y a des fichiers modifiés ou un commit que le dépôt ne connaît pas
+recuperer() { local d="$1" b t
+  git -C "$d" pull --ff-only 2>/dev/null && return 0
+  b=$(git -C "$d" rev-parse --abbrev-ref HEAD); git -C "$d" fetch -q origin "$b" || { echo "Pas de connexion à GitHub, réessaie plus tard."; return 1; }
+  t=$(git -C "$d" rev-parse 'HEAD^{tree}')
+  if [ -z "$(git -C "$d" status --porcelain --untracked-files=no)" ] && [[ $'\n'"$(git -C "$d" log FETCH_HEAD --format=%T)"$'\n' == *$'\n'"$t"$'\n'* ]]; then
+    git -C "$d" reset -q --hard FETCH_HEAD; echo "Dépôt recalé sur la dernière version."
+  else echo "Il y a des changements à toi dans $d : je n'y touche pas. Regarde avec : git -C \"$d\" status"; return 1; fi
+}
+
 # ---------------------------------------------------------------- vérifications
 [ "$(id -u)" -ne 0 ] || { rouge "Lance-le avec ton compte, pas avec sudo : il demandera le mot de passe quand il le faut."; exit 1; }
 command -v pacman >/dev/null || { rouge "Ambiances s'installe sur Arch et ses dérivées (CachyOS, EndeavourOS, Manjaro…). pacman est introuvable ici."; exit 1; }
@@ -20,7 +31,7 @@ v=$(plasmashell --version 2>/dev/null | grep -oE '[0-9]+' | head -1 || true)
 here="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
 if [ -z "$here" ] || [ ! -f "$here/installer.sh" ] || [ ! -f "$here/module-installer.sh" ]; then
   command -v git >/dev/null || sudo pacman -S --needed --noconfirm git
-  if [ -d "$SRC/.git" ]; then etape "Mise à jour du dépôt"; git -C "$SRC" pull --ff-only
+  if [ -d "$SRC/.git" ]; then etape "Mise à jour du dépôt"; recuperer "$SRC"
   else etape "Téléchargement du dépôt"; git clone --depth 1 -b "$BRANCH" "$REPO" "$SRC"; fi
   exec bash "$SRC/install.sh"
 fi
