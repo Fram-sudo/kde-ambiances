@@ -60,6 +60,10 @@ WallpaperItem {
         color: wp.t.clockHalo || Qt.rgba(Qt.color(wp.t.bg).r, Qt.color(wp.t.bg).g, Qt.color(wp.t.bg).b, 0.6)
     }
 
+    // réglages reçus en direct ; ceux gardés par KDE servent en attendant (démarrage, service arrêté)
+    Loader { id: direct; source: "SettingsSocket.qml" }
+    readonly property var live: direct.item ? direct.item.values : null
+
     DesktopClock {
         id: clock
         anchors.horizontalCenter: parent.horizontalCenter
@@ -67,8 +71,8 @@ WallpaperItem {
         visible: wp.configuration.ShowClock
         t: wp.t
         k: wp.height / 900
-        use12h: wp.configuration.Use12h
-        lang: wp.configuration.Lang || ""   // vide = langue du système
+        use12h: wp.live ? wp.live.h12 : wp.configuration.Use12h
+        lang: (wp.live ? wp.live.lang : wp.configuration.Lang) || ""   // vide = langue du système
         shift: wp.configuration.TzShift || 0
         zoneLabel: wp.configuration.TzLabel || ""
     }

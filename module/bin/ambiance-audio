@@ -6,15 +6,20 @@ l'écoute (fond d'écran, centre de contrôle, barre du haut) ET que du son est 
 (un flux PipeWire actif, vérifié toutes les 2 s) ; il l'arrête 3 s après, sinon. Quand la sortie audio
 change (casque, enceinte Bluetooth...), cava est relancé pour écouter la nouvelle.
 Chaque message : 48 valeurs de 0 à 1000 séparées par des « ; ».
+
+Sur ws://127.0.0.1:47800/reglages, il donne au fond d'écran la langue et le format de l'heure, dès la
+connexion puis à chaque changement. Passer par KDE seul ne suffisait pas : un ordre pouvait se perdre.
 """
-import asyncio, base64, hashlib, os, shutil, struct, sys, time
+import asyncio, base64, hashlib, json, os, shutil, struct, sys, time
 
 HOST, PORT = "127.0.0.1", 47800
 BARS = 48
 CONF = os.path.expanduser("~/.config/ambiances/cava.conf")
+SETTINGS = os.path.expanduser("~/.config/ambiances/settings.json")
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 clients = set()
+watchers = set()     # fonds d'écran qui suivent les réglages
 cava = None
 starting = False
 heard = 0.0          # dernier niveau non nul reçu de cava
@@ -94,7 +99,6 @@ async def sound_playing():
         p = await asyncio.create_subprocess_exec("pactl", "-f", "json", "list", "sink-inputs",
                                                  stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
         out, _ = await asyncio.wait_for(p.communicate(), 3)
-        import json
         return any(not x.get("corked", False) for x in json.loads(out or b"[]"))
     except Exception:
         return True     # dans le doute, on garde l'analyse
@@ -145,6 +149,43 @@ async def supervise():
                         clients.discard(w)
 
 
+def clock_settings():
+    """La langue et le format de l'heure choisis, prêts à envoyer (None si le fichier est illisible)."""
+    try:
+        with open(SETTINGS, encoding="utf-8") as f:
+            o = json.load(f)
+        lang = str(o.get("lang") or "")
+        return json.dumps({"lang": {"fr": "fr_FR", "en": "en_GB"}.get(lang, ""), "h12": bool(o.get("use12h"))})
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+async def watch_settings():
+    stamp, sent = None, None
+    while True:
+        await asyncio.sleep(0.5)
+        if not watchers:
+            stamp = None
+            continue
+        try:
+            st = os.stat(SETTINGS)
+        except OSError:
+            continue
+        if (st.st_mtime_ns, st.st_size) == stamp:
+            continue
+        now = clock_settings()
+        if now is None:      # en cours d'écriture : on relit au prochain tour
+            continue
+        stamp = (st.st_mtime_ns, st.st_size)
+        if now != sent:
+            sent = now
+            for w in list(watchers):
+                try:
+                    w.write(frame(now))
+                except Exception:
+                    watchers.discard(w)
+
+
 async def handle(reader, writer):
     global stop_task
     try:
@@ -162,6 +203,19 @@ async def handle(reader, writer):
     acc = base64.b64encode(hashlib.sha1((key + GUID).encode()).digest()).decode()
     writer.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                   f"Sec-WebSocket-Accept: {acc}\r\n\r\n").encode())
+    if req.split(b" ", 2)[1:2] == [b"/reglages"]:
+        watchers.add(writer)
+        first = clock_settings()
+        if first:
+            writer.write(frame(first))
+        try:
+            while await reader.read(1024):
+                pass
+        except Exception:
+            pass
+        watchers.discard(writer)
+        writer.close()
+        return
     clients.add(writer)
     if stop_task:
         stop_task.cancel()
@@ -186,7 +240,7 @@ async def handle(reader, writer):
 
 async def main():
     server = await asyncio.start_server(handle, HOST, PORT)
-    asyncio.create_task(supervise())
+    tasks = [asyncio.create_task(supervise()), asyncio.create_task(watch_settings())]   # gardées : sinon Python peut les ramasser
     async with server:
         await server.serve_forever()
 
