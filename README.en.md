@@ -11,15 +11,13 @@
 
 [Français](README.md) · **English**
 
-![The 12 ambiances](docs/media/tour-des-ambiances.webp)
+[![The 12 ambiances, on video](docs/media/film.webp)](https://fram-sudo.github.io/kde-ambiances/docs/media/ambiances.mp4)
 
-### [▶ Try the live demo](https://fram-sudo.github.io/kde-ambiances/demo/?lang=en) &nbsp;·&nbsp; [⬇ Install](#install)
+### [▶ Watch the video (2 min)](https://fram-sudo.github.io/kde-ambiances/docs/media/ambiances.mp4) &nbsp;·&nbsp; [Try the demo](https://fram-sudo.github.io/kde-ambiances/demo/?lang=en) &nbsp;·&nbsp; [⬇ Install](#install)
 
 </div>
 
-The demo runs in your browser with the real animated wallpapers. Switch ambiance, open the control centre, bring up the dock: see what to expect before installing anything.
-
-> The videos below show the interface in French. It follows your system language (French or English).
+The demo runs in your browser, with a small guide next to it. Change the ambiance, open the control centre, click anywhere: you see what to expect before installing anything.
 
 ## The 12 ambiances
 
@@ -54,70 +52,110 @@ Each ambiance changes everything together: KDE and app colors, a 60 fps animated
 <tr>
 <td width="50%" valign="top">
 
-### A clean desktop
-![Desktop](docs/media/bureau.webp)
-Three pills at the top, a dock at the bottom. Everything stays hidden and slides in when the mouse reaches the edge. The dock shows how many windows each app has open.
+### A living sky
+![A living sky](docs/media/ciel.webp)
+Stay on the middle pill: your city's time and weather turn into an animated sky. When music plays, the pill takes on its colours.
 
 </td>
 <td width="50%" valign="top">
 
-### Switching ambiance
-![Switching ambiance](docs/media/ambiance.webp)
-One click on a color dot: a veil covers the screen, everything changes underneath, the veil lifts. Or Meta+Shift+A for the next one.
+### One pill for everything
+![One pill for everything](docs/media/pastille.webp)
+Messages, volume, current track, timer, prayers: it all goes through the same pill, which grows then closes.
 
 </td>
 </tr>
 <tr>
-<td valign="top">
+<td width="50%" valign="top">
 
 ### The control centre (Meta+C)
-![Tile editor](docs/media/editeur.webp)
-Pages of tiles: music, sound, Wi-Fi, weather, agenda, PC gauges, Steam, OBS… Move and resize them as you like in edit mode.
+![The control centre (Meta+C)](docs/media/centre.webp)
+Five pages and 62 tiles: music, sound, Wi-Fi, weather, agenda, PC gauges, Steam, OBS… Move and resize them as you like.
 
 </td>
-<td valign="top">
+<td width="50%" valign="top">
 
-### Simple settings
-![Settings](docs/media/reglages.webp)
-Startup ambiance, Animated, Saver or Still wallpaper, reduced animations, system font, clock time zone… With a search bar.
+### Modes
+![Modes](docs/media/modes.webp)
+Game, Video, Work: one click changes notifications, power and screen at once.
 
 </td>
 </tr>
 <tr>
-<td valign="top">
+<td width="50%" valign="top">
 
-### The launcher (Meta)
-![Launcher](docs/media/lanceur.webp)
-Your apps, search, and even calculations (`12*7`, then Enter to copy the result).
+### Desktops and windows
+![Desktops and windows](docs/media/bureaux.webp)
+Switch desktops from the left pill. Everything hides by default and slides down when the mouse touches the edge.
 
 </td>
-<td valign="top">
+<td width="50%" valign="top">
+
+### A dock that follows
+![A dock that follows](docs/media/dock.webp)
+Icons grow as you pass, a dot marks open apps, a bubble their number of windows.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### Search (Meta)
+![Search (Meta)](docs/media/recherche.webp)
+Your apps, files, settings, and even sums (`12*7`, then Enter to copy the result).
+
+</td>
+<td width="50%" valign="top">
 
 ### The clipboard (Meta+V)
-![Clipboard](docs/media/presse-papiers.webp)
-Everything you copied: text, links, images, colours. With search, a preview, and pinned items that stay.
+![The clipboard (Meta+V)](docs/media/presse-papiers.webp)
+Text, links, images, colours: everything you copied, with a search and pinned items that stay.
 
 </td>
 </tr>
 <tr>
-<td valign="top">
+<td width="50%" valign="top">
 
-### A greeting with your name
-![Greeting](docs/media/accueil.webp)
-"Bonjour" or "Bonsoir" with your first name while KDE loads, then the desktop fades in.
+### Light or dark
+![Light or dark](docs/media/sombre.webp)
+The five light ambiances have a dark version, chosen one by one.
 
 </td>
-<td valign="top">
+<td width="50%" valign="top">
 
-### Logging out safely
-![Logging out](docs/media/fermeture.webp)
-Before shutting down, the theme checks that no update is running and no document is left unsaved.
+### Simple settings
+![Simple settings](docs/media/reglages.webp)
+Everything is set with the mouse, with a search. In English or French.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### The ambiance follows the day
+![The ambiance follows the day](docs/media/journee.webp)
+One ambiance in the morning, another in the evening, following your city's sun. Off by default.
+
+</td>
+<td width="50%" valign="top">
+
+### Updates when you want
+![Updates when you want](docs/media/mises-a-jour.webp)
+The pill tells you, you click, it's installed. The last 3 versions stay on your PC so you can go back.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### Prayers and Ramadan
+![Prayers and Ramadan](docs/media/ramadan.webp)
+Reminders computed on your PC, for your city. During Ramadan, a countdown to iftar. Off by default.
 
 </td>
 </tr>
 </table>
 
-> The pictures, videos and demo still show the version 3 interface. The ones for version 4 are coming.
 
 Also: notifications with the app's icon, a shortcut cheat sheet (Meta+/), Game, Video and Work modes (Meta+J), a desktop effect that follows the music (waves, bars or crown), screenshots you can annotate, a Leave screen, a wallpaper that pauses itself when it can't be seen.
 
@@ -290,14 +328,6 @@ To report a problem, open an issue with the output of `ambiance infos` and `ambi
 
 </details>
 
-<details>
-<summary><b>HD videos</b></summary>
-
-[Desktop](docs/media/bureau.mp4) · [Switching ambiance](docs/media/ambiance.mp4) · [Editor](docs/media/editeur.mp4) · [Settings](docs/media/reglages.mp4) · [Launcher](docs/media/lanceur.mp4) · [Clipboard](docs/media/presse-papiers.mp4) · [Greeting](docs/media/accueil.mp4) · [Logging out](docs/media/fermeture.mp4) · [Cheat sheet](docs/media/aide.mp4) · [Tour of the ambiances](docs/media/tour-des-ambiances.mp4)
-
-Each wallpaper: [Sakura](docs/media/fonds/sakura.mp4) · [Forêt](docs/media/fonds/foret.mp4) · [Néon](docs/media/fonds/neon.mp4) · [Encre](docs/media/fonds/encre.mp4) · [Lo-fi](docs/media/fonds/lofi.mp4) · [Golden hour](docs/media/fonds/golden.mp4) · [Course de rue](docs/media/fonds/course.mp4) · [Abysses](docs/media/fonds/abysses.mp4) · [Aurore](docs/media/fonds/aurore.mp4) · [Kiku](docs/media/fonds/kiku.mp4) · [Hanabi](docs/media/fonds/hanabi.mp4) · [Chocolat](docs/media/fonds/chocolat.mp4)
-
-</details>
 
 ## Credits
 

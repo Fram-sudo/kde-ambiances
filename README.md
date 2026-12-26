@@ -11,13 +11,13 @@
 
 **Français** · [English](README.en.md)
 
-![Les 12 ambiances](docs/media/tour-des-ambiances.webp)
+[![Les 12 ambiances, en vidéo](docs/media/film.webp)](https://fram-sudo.github.io/kde-ambiances/docs/media/ambiances.mp4)
 
-### [▶ Essayer la démo en direct](https://fram-sudo.github.io/kde-ambiances/demo/) &nbsp;·&nbsp; [⬇ Installer](#installer)
+### [▶ Voir la vidéo (2 min)](https://fram-sudo.github.io/kde-ambiances/docs/media/ambiances.mp4) &nbsp;·&nbsp; [Essayer la démo](https://fram-sudo.github.io/kde-ambiances/demo/?lang=fr) &nbsp;·&nbsp; [⬇ Installer](#installer)
 
 </div>
 
-La démo tourne dans ton navigateur, avec les vrais fonds animés. Change d'ambiance, ouvre le centre de contrôle, fais monter le dock : tu vois à quoi t'attendre avant d'installer quoi que ce soit.
+La démo tourne dans ton navigateur, avec un petit guide à côté. Change d'ambiance, ouvre le centre de contrôle, clique partout : tu vois à quoi t'attendre avant d'installer quoi que ce soit.
 
 ## Les 12 ambiances
 
@@ -52,70 +52,110 @@ Chaque ambiance change tout en même temps : couleurs de KDE et des applis, fond
 <tr>
 <td width="50%" valign="top">
 
-### Un bureau épuré
-![Bureau](docs/media/bureau.webp)
-Trois pastilles en haut, un dock en bas. Tout reste caché et descend quand la souris s'approche du bord. Le dock montre combien de fenêtres chaque appli a ouvertes.
+### Un ciel qui vit
+![Un ciel qui vit](docs/media/ciel.webp)
+Reste sur la pastille du milieu : l'heure et la météo de ta ville deviennent un ciel animé. Quand une musique joue, la pastille prend ses couleurs.
 
 </td>
 <td width="50%" valign="top">
 
-### Changer d'ambiance
-![Changer d'ambiance](docs/media/ambiance.webp)
-Un clic sur une pastille de couleur : un voile couvre l'écran, tout change dessous, le voile se lève. Ou Meta+Maj+A pour la suivante.
+### Une pastille pour tout
+![Une pastille pour tout](docs/media/pastille.webp)
+Messages, volume, morceau en cours, minuteur, prières : tout passe par la même pastille, qui s'agrandit puis se referme.
 
 </td>
 </tr>
 <tr>
-<td valign="top">
+<td width="50%" valign="top">
 
 ### Le centre de contrôle (Meta+C)
-![Éditeur de tuiles](docs/media/editeur.webp)
-Des pages de tuiles : musique, son, Wi-Fi, météo, agenda, jauges du PC, Steam, OBS… Tu les déplaces et les redimensionnes comme tu veux en mode édition.
+![Le centre de contrôle (Meta+C)](docs/media/centre.webp)
+Cinq pages et 62 tuiles : musique, son, Wi-Fi, météo, agenda, jauges du PC, Steam, OBS… Tu les déplaces et les redimensionnes comme tu veux.
 
 </td>
-<td valign="top">
+<td width="50%" valign="top">
 
-### Des réglages simples
-![Réglages](docs/media/reglages.webp)
-Ambiance au démarrage, fond Animé, Économe ou Fixe, animations réduites, police du système, fuseau de l'horloge… Avec une recherche.
+### Des modes
+![Des modes](docs/media/modes.webp)
+Jeu, Vidéo, Travail : un clic change les notifications, l'énergie et l'écran d'un coup.
 
 </td>
 </tr>
 <tr>
-<td valign="top">
+<td width="50%" valign="top">
 
-### Le lanceur (Meta)
-![Lanceur](docs/media/lanceur.webp)
-Tes applis, la recherche, et même les calculs (`12*7`, puis Entrée pour copier le résultat).
+### Bureaux et fenêtres
+![Bureaux et fenêtres](docs/media/bureaux.webp)
+Passe d'un bureau à l'autre depuis la pastille de gauche. Tout se cache par défaut et descend quand la souris touche le bord.
 
 </td>
-<td valign="top">
+<td width="50%" valign="top">
+
+### Un dock qui suit
+![Un dock qui suit](docs/media/dock.webp)
+Les icônes grossissent au passage, un point marque les applis ouvertes, une bulle leur nombre de fenêtres.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### La recherche (Meta)
+![La recherche (Meta)](docs/media/recherche.webp)
+Tes applis, tes fichiers, les réglages, et même les calculs (`12*7`, puis Entrée pour copier le résultat).
+
+</td>
+<td width="50%" valign="top">
 
 ### Le presse-papiers (Meta+V)
-![Presse-papiers](docs/media/presse-papiers.webp)
-Tout ce que tu as copié : textes, liens, images, couleurs. Avec une recherche, un aperçu, et des épinglés qui restent.
+![Le presse-papiers (Meta+V)](docs/media/presse-papiers.webp)
+Textes, liens, images, couleurs : tout ce que tu as copié, avec une recherche et des épinglés qui restent.
 
 </td>
 </tr>
 <tr>
-<td valign="top">
+<td width="50%" valign="top">
 
-### Un accueil à ton nom
-![Accueil](docs/media/accueil.webp)
-« Bonjour » ou « Bonsoir » avec ton prénom pendant le chargement de KDE, puis le bureau en fondu.
+### Clair ou sombre
+![Clair ou sombre](docs/media/sombre.webp)
+Les cinq ambiances claires ont une version sombre, au choix pour chacune.
 
 </td>
-<td valign="top">
+<td width="50%" valign="top">
 
-### Une sortie qui prévient
-![Fermeture](docs/media/fermeture.webp)
-Avant d'éteindre, le thème vérifie qu'aucune mise à jour ne tourne et qu'aucun document n'est resté sans être enregistré.
+### Des réglages simples
+![Des réglages simples](docs/media/reglages.webp)
+Tout se règle à la souris, avec une recherche. En français ou en anglais.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### L'ambiance suit la journée
+![L'ambiance suit la journée](docs/media/journee.webp)
+Une ambiance le matin, une autre le soir, selon le soleil de ta ville. Éteint au départ.
+
+</td>
+<td width="50%" valign="top">
+
+### Des mises à jour quand tu veux
+![Des mises à jour quand tu veux](docs/media/mises-a-jour.webp)
+La pastille te prévient, tu cliques, c'est installé. Les 3 dernières versions restent sur ton PC pour revenir en arrière.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### Prières et ramadan
+![Prières et ramadan](docs/media/ramadan.webp)
+Des rappels calculés sur ton PC, pour ta ville. Pendant le ramadan, un compte à rebours jusqu'à l'iftar. Éteint au départ.
 
 </td>
 </tr>
 </table>
 
-> Les images, les vidéos et la démo montrent encore l'interface de la version 3. Celles de la 4 arrivent.
 
 Et aussi : notifications avec l'icône de l'appli, aide-mémoire des raccourcis (Meta+/), modes Jeu, Vidéo et Travail (Meta+J), effet sur le bureau qui suit la musique (vagues, barres ou couronne), captures à annoter, écran Quitter, fond en pause tout seul quand il ne se voit pas.
 
@@ -290,14 +330,6 @@ Pour signaler un problème, ouvre une issue avec la sortie de `ambiance infos` e
 
 </details>
 
-<details>
-<summary><b>Vidéos en haute définition</b></summary>
-
-[Bureau](docs/media/bureau.mp4) · [Changer d'ambiance](docs/media/ambiance.mp4) · [Éditeur](docs/media/editeur.mp4) · [Réglages](docs/media/reglages.mp4) · [Lanceur](docs/media/lanceur.mp4) · [Presse-papiers](docs/media/presse-papiers.mp4) · [Accueil](docs/media/accueil.mp4) · [Fermeture](docs/media/fermeture.mp4) · [Aide-mémoire](docs/media/aide.mp4) · [Tour des ambiances](docs/media/tour-des-ambiances.mp4)
-
-Chaque fond animé : [Sakura](docs/media/fonds/sakura.mp4) · [Forêt](docs/media/fonds/foret.mp4) · [Néon](docs/media/fonds/neon.mp4) · [Encre](docs/media/fonds/encre.mp4) · [Lo-fi](docs/media/fonds/lofi.mp4) · [Golden hour](docs/media/fonds/golden.mp4) · [Course de rue](docs/media/fonds/course.mp4) · [Abysses](docs/media/fonds/abysses.mp4) · [Aurore](docs/media/fonds/aurore.mp4) · [Kiku](docs/media/fonds/kiku.mp4) · [Hanabi](docs/media/fonds/hanabi.mp4) · [Chocolat](docs/media/fonds/chocolat.mp4)
-
-</details>
 
 ## Crédits
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Captures du vrai centre de contrôle pour la démo en ligne (demo/cc/*.webp + meta.json).
+# Images du centre de contrôle, rendu par Qt hors écran (captures/*.webp + meta.json).
 # Le QML de module/shell tourne hors écran avec PySide6, sur des modules Quickshell de remplacement
 # (qs/) et des réponses toutes prêtes (replies.js). Une image par ambiance, langue et page, plus
 # l'accueil avec la musique en pause. Voir README.md.
@@ -104,7 +104,7 @@ def main():
     ap.add_argument("--build", default="/tmp/demo-cc")
     ap.add_argument("--worker", help=argparse.SUPPRESS)
     a = ap.parse_args()
-    out = REPO + "/demo/cc"
+    out = os.environ.get("SORTIE", os.getcwd() + "/captures")
     if a.worker: worker(a.build, out, a.worker); return
     ids = a.ambiances or re.findall(r'^  "id": "([^"]+)"', open(REPO + "/module/shell/Ambiances.js", encoding="utf-8").read(), re.M)
     prep(a.build); os.makedirs(out, exist_ok=True)
