@@ -31,7 +31,7 @@ Item {
     property bool catalogOpen: false
     property bool settingsOpen: false
     property bool clocksOpen: false
-    property string settingsTab: "ecran"
+    property string settingsTab: "gen"
     property var store: ({})
     property int dataRev: 0
 

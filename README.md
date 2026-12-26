@@ -227,7 +227,7 @@ Déconnecte-toi puis reconnecte-toi pour finir.
 
 - **En haut**, garde la souris un instant sur le bord : seule la pastille au-dessus descend.
   - À gauche : les bureaux virtuels. Clic pour changer, « + » pour en ajouter, molette pour passer au suivant, clic droit pour renommer ou supprimer.
-  - Au centre : l'heure et le mode en cours. Reste dessus : le ciel du jour remplit la pastille, avec la météo de ta ville et ton prochain rendez-vous. Pendant la musique : la pochette, le morceau, une barre qui ondule avec le son, et le ciel du jour avec la vraie météo de ta ville. L'animation se choisit dans Réglages > Effet sonore (halo, vagues, les deux, vinyle, lucioles). Clic : le centre de contrôle. Clic droit : l'agenda.
+  - Au centre : l'heure et le mode en cours. Reste dessus : le ciel du jour remplit la pastille, avec la météo de ta ville et ton prochain rendez-vous. Pendant la musique : la pochette, le morceau, une barre qui ondule avec le son, et le ciel du jour avec la vraie météo de ta ville. L'animation se choisit dans Réglages > Pastilles et dock (halo, vagues, les deux, vinyle, lucioles). Clic : le centre de contrôle. Clic droit : l'agenda.
   - À droite : musique, réseau, son, écran, notifications et applis de fond.
 - **En bas**, le dock monte quand la souris reste sur le bord. Les icônes grossissent sous le curseur. Un point sous une appli ouverte, une bulle avec le nombre de fenêtres à partir de 2. Avec plusieurs fenêtres, un clic montre la liste, la molette passe de l'une à l'autre. Clic droit pour épingler ou retirer.
 - En jeu plein écran, rien ne descend tout seul.
@@ -254,7 +254,7 @@ Laisse le curseur sur un élément : une bulle dit ce que c'est et ce qu'il fait
 
 **Ramadan** : il s'allume seul le premier jour si les rappels de prière sont activés. La pastille compte la dernière heure avant l'iftar (ou toute la journée, au choix), un rappel arrive avant la fin du suhoor. Pour la date, le thème suit ce qui est annoncé dans ton pays quand c'est connu, sinon le calendrier Umm al-Qura ou l'habitude du pays, et il te demande de confirmer la veille. Tu peux aussi suivre l'Arabie saoudite, ou décaler d'un jour.
 
-**L'ambiance suit la journée** (Réglages > Apparence, éteint au départ) : une ambiance pour le matin, l'après-midi, la fin de journée et la nuit, selon le soleil de ta ville ou tes propres heures.
+**L'ambiance suit la journée** (Réglages > Ambiances, éteint au départ) : une ambiance pour le matin, l'après-midi, la fin de journée et la nuit, selon le soleil de ta ville ou tes propres heures.
 
 **Mises à jour** (Réglages > Mises à jour) : la pastille te prévient quand une version sort, et rien ne s'installe sans ton clic. Les 3 dernières versions restent sur ton PC pour revenir en arrière, et tes réglages sont sauvegardés avant chaque installation.
 

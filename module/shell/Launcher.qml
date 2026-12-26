@@ -74,9 +74,9 @@ PanelWindow {
     function setTab(t) { ShellState.openSettings(t) }
     readonly property var acts: {
         const T = Config.tr
-        return [["monitor", T("Écran, dock et pastilles", "Screen, dock and pills"), T("Ce qui reste affiché, ce qui se cache", "What stays, what hides"), "cacher garder fond animé hide keep", () => setTab("ecran")],
-            ["palette", T("Apparence", "Appearance"), T("Version sombre, verre, police, accent", "Dark version, glass, font, accent"), "sombre dark theme", () => setTab("look")],
-            ["wave", T("Effet sonore", "Sound effect"), T("Vagues, barres ou couronne sur le bureau", "Waves, bars or crown on the desktop"), "musique visualiseur music", () => setTab("son")],
+        return [["monitor", T("Pastilles et dock", "Pills and dock"), T("Ce qui reste affiché, ce qui se cache", "What stays, what hides"), "écran cacher garder verre animations hide keep glass", () => setTab("barre")],
+            ["palette", T("Ambiances", "Ambiances"), T("Au démarrage, selon l'heure, version sombre", "At startup, by time of day, dark version"), "apparence sombre dark theme police accent appearance", () => setTab("look")],
+            ["image", T("Fond d'écran", "Wallpaper"), T("Animé ou fixe, effet avec la musique", "Animated or still, effect with music"), "effet sonore musique visualiseur animé music sound", () => setTab("fond")],
             ["scan", T("Captures", "Captures"), T("Dossier, format, délai", "Folder, format, delay"), "screenshot", () => setTab("cap")],
             ["bell", "Notifications", T("Où elles arrivent, combien de temps", "Where and how long"), "", () => setTab("notif")],
             ["lock", T("Écran verrouillé et veille", "Lock screen and sleep"), T("Musique, notifications, délais", "Music, notifications, delays"), "verrouillage inactivité idle", () => setTab("lock")],

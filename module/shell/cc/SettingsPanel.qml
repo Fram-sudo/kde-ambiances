@@ -13,24 +13,59 @@ Item {
     property var cc
     readonly property string home: StandardPaths.writableLocation(StandardPaths.HomeLocation).toString().replace("file://", "")
     property int avatarRev: 0
-    readonly property string tab: cc.settingsTab === "gen" || tabs.some(t => t[0] === cc.settingsTab) ? cc.settingsTab : "ecran"
+    readonly property string tab: tabs.some(t => t[0] === cc.settingsTab) ? cc.settingsTab : alias[cc.settingsTab] || "gen"
     readonly property real wanted: Math.max(nav.height, body.height) + 34
-    onTabChanged: setFlick.contentY = 0
+    onTabChanged: { q.text = ""; setFlick.contentY = 0 }
     property alias scroll: setFlick.contentY
-    readonly property var tabs: [["ecran", "Écran", "Screen", "monitor"], ["look", "Apparence", "Appearance", "palette"], ["son", "Effet sonore", "Sound effect", "wave"], ["cap", "Captures", "Captures", "scan"], ["notif", "Notifications", "Notifications", "bell"], ["pray", "Prières", "Prayers", "mosque"], ["lock", "Verrouillage", "Lock and power", "lock"], ["gen", "Général", "General", "gear"], ["maj", "Mises à jour", "Updates", "up"], ["lays", "Dispositions", "Layouts", "grid"], ["modes", "Modes", "Modes", "layers"], ["keys", "Raccourcis", "Shortcuts", "kbd"], ["hw", "Matériel", "Hardware", "cpu"]]
+    // le menu, par groupes : [groupe fr, en, [[page, fr, en, icône]]]
+    readonly property var groups: [["", "", [["gen", "Général", "General", "gear"]]],
+        ["Ton bureau", "Your desktop", [["look", "Ambiances", "Ambiances", "palette"], ["fond", "Fond d'écran", "Wallpaper", "image"], ["barre", "Pastilles et dock", "Pills and dock", "monitor"], ["lays", "Centre de contrôle", "Control centre", "grid"]]],
+        ["Au quotidien", "Every day", [["notif", "Notifications", "Notifications", "bell"], ["pray", "Prières", "Prayers", "mosque"], ["cap", "Captures", "Captures", "scan"], ["modes", "Modes", "Modes", "layers"], ["keys", "Raccourcis", "Shortcuts", "kbd"]]],
+        ["Ton PC", "Your PC", [["lock", "Verrouillage et veille", "Lock and sleep", "lock"], ["maj", "Mises à jour", "Updates", "up"], ["hw", "Matériel", "Hardware", "cpu"]]]]
+    readonly property var tabs: groups.reduce((l, g) => l.concat(g[2]), [])
+    readonly property var alias: ({ ecran: "barre", son: "fond" })      // noms d'avant le rangement
 
-    component Card: Rectangle { width: body.width; radius: Theme.rc; color: st.cc.t.tl }
+    component Card: Rectangle { width: parent ? parent.width : body.width; radius: Theme.rc; color: st.cc.t.tl }
     component Row2: Rectangle {
         property alias title: tl.text
         property alias hint: hl.text
         default property alias content: right.data
-        readonly property bool hit: !st.query || (tl.text + " " + hl.text).toLowerCase().indexOf(st.query.toLowerCase()) >= 0
-        width: body.width; height: Math.max(62, right.height + 24, txt.height + 24); radius: Theme.rc; color: st.cc.t.tl
+        readonly property bool hit: !st.query || st.match(tl.text + " " + hl.text)
+        width: parent ? parent.width : body.width; height: Math.max(62, right.height + 24, txt.height + 24); radius: Theme.rc; color: st.cc.t.tl
         visible: hit
         Column { id: txt; x: 16; anchors.verticalCenter: parent.verticalCenter; width: Math.max(180, parent.width - right.width - 50); spacing: 2
             Label { id: tl; cc: st.cc; px: 14; bold: true; width: parent.width }
             Label { id: hl; cc: st.cc; px: 12.5; muted: true; visible: text !== ""; width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3 } }
         Row { id: right; anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; spacing: 6 }
+    }
+    // titre d'une partie de la page, et nom de la page au-dessus des résultats d'une recherche
+    component Sec: Label { property bool when: true; cc: st.cc; px: 15; bold: true; leftPadding: 4; topPadding: 8; bottomPadding: 1; width: parent ? parent.width : 0; visible: when && !st.query }
+    component PageHead: Label { id: ph; property string page; cc: st.cc; px: 15; bold: true; leftPadding: 4; topPadding: 6; bottomPadding: 1; width: parent ? parent.width : 0
+        text: { const t = st.tabs.find(t => t[0] === page); return t ? (st.cc.fr ? t[1] : t[2]) : "" }
+        visible: !!st.query && st.any(parent, ph) }
+    // une page : pendant une recherche, elle ne garde que ce qui correspond, et disparaît s'il n'y a rien
+    component Page: Column { id: pg; property string page
+        visible: !!st.query || st.tab === page; width: parent ? parent.width : 0; spacing: 10; height: st.query && !pgh.visible ? 0 : implicitHeight
+        PageHead { id: pgh; page: pg.page } }
+    // réglages moins courants, repliés ; une recherche les montre directement
+    component Fold: Column {
+        id: fo
+        property alias title: ft.text
+        property alias hint: fh.text
+        property bool open: false
+        default property alias items: inner.data
+        readonly property bool shown: open || st.query !== ""
+        width: parent ? parent.width : 0; spacing: st.query ? 0 : box.height > 0 ? 10 : 0
+        Rectangle { visible: !st.query; width: parent.width; height: 62; radius: Theme.rc; color: fm.containsMouse ? st.cc.t.surf : st.cc.t.tl
+            Column { x: 16; width: parent.width - 60; anchors.verticalCenter: parent.verticalCenter; spacing: 2
+                Label { id: ft; cc: st.cc; px: 14; bold: true; width: parent.width }
+                Label { id: fh; cc: st.cc; px: 12.5; muted: true; width: parent.width } }
+            Icon { name: "left"; size: 18; color: st.cc.t.mu; anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter; rotation: fo.open ? 90 : -90; Behavior on rotation { NumberAnimation { duration: Motion.normal } } }
+            MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: fo.open = !fo.open } }
+        Item { id: box; width: parent.width; height: !fo.shown || (st.query && !st.any(inner, null)) ? 0 : inner.implicitHeight; clip: true
+            Behavior on height { enabled: !st.query; NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
+            Rectangle { visible: !st.query; width: 3; height: parent.height; radius: 1.5; color: st.cc.t.soft }
+            Column { id: inner; x: st.query ? 0 : 16; width: parent.width - x; spacing: 10; visible: fo.shown || box.height > 0 } }
     }
     component PlusMinus: Rectangle {      // une minute de plus ou de moins pour une prière
         property int sign: 1
@@ -74,12 +109,15 @@ Item {
                 Label { cc: st.cc; muted: true; px: 13.5; text: st.cc.tr("Chercher un réglage", "Find a setting"); visible: !parent.text; anchors.verticalCenter: parent.verticalCenter } }
         }
         Item { width: 1; height: 5 }
-        Repeater { model: st.tabs
-            delegate: Rectangle { id: nb; required property var modelData; readonly property bool on: !st.query && st.tab === modelData[0]; width: nav.width; height: 40; radius: st.cc.t.radiusTile; color: on ? st.cc.t.soft : nm.containsMouse ? st.cc.t.surf : "transparent"
-                Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; name: nb.modelData[3]; size: 18; color: nb.on ? st.cc.t.at : st.cc.t.mu }
-                Label { x: 43; width: parent.width - 50; anchors.verticalCenter: parent.verticalCenter; cc: st.cc; px: 14; font.weight: Font.DemiBold; color: nb.on ? st.cc.t.at : st.cc.t.mu; text: st.cc.fr ? nb.modelData[1] : nb.modelData[2] }
-                Rectangle { visible: nb.modelData[0] === "maj" && Upd.dot; width: 8; height: 8; radius: 4; color: st.cc.t.acc; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter }
-                MouseArea { id: nm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { q.text = ""; st.cc.settingsTab = nb.modelData[0] } } } }
+        Repeater { model: st.groups
+            delegate: Column { id: gr; required property var modelData; width: nav.width; spacing: 3
+                Label { visible: gr.modelData[0] !== ""; leftPadding: 13; topPadding: 9; bottomPadding: 2; cc: st.cc; px: 12.5; bold: true; text: st.cc.fr ? gr.modelData[0] : gr.modelData[1] }
+                Repeater { model: gr.modelData[2]
+                    delegate: Rectangle { id: nb; required property var modelData; readonly property bool on: !st.query && st.tab === modelData[0]; width: nav.width; height: 38; radius: st.cc.t.radiusTile; color: on ? st.cc.t.soft : nm.containsMouse ? st.cc.t.surf : "transparent"
+                        Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; name: nb.modelData[3]; size: 18; color: nb.on ? st.cc.t.at : st.cc.t.mu }
+                        Label { x: 43; width: parent.width - 50; anchors.verticalCenter: parent.verticalCenter; cc: st.cc; px: 13.5; font.weight: Font.DemiBold; color: nb.on ? st.cc.t.at : st.cc.t.mu; text: st.cc.fr ? nb.modelData[1] : nb.modelData[2] }
+                        Rectangle { visible: nb.modelData[0] === "maj" && Upd.dot; width: 8; height: 8; radius: 4; color: st.cc.t.acc; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter }
+                        MouseArea { id: nm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { q.text = ""; st.cc.settingsTab = nb.modelData[0] } } } } } }
     }
 
     // ------------------------------------------------------------------ réglages
@@ -91,9 +129,186 @@ Item {
             id: body
             width: parent.width; spacing: 10
 
-            Column {   // ---- ecran
-                visible: st.query ? st.anyHit(this) : st.tab === "ecran"
-                width: parent.width; spacing: 10
+            Page {   // ---- gen
+                page: "gen"
+                Sec { text: st.cc.tr("Toi", "You") }
+                Row2 {
+                    title: st.cc.tr("Photo de profil", "Profile picture")
+                    hint: st.cc.tr("Centre de contrôle, écran de verrouillage et session KDE", "Control centre, lock screen and KDE session")
+                    Rectangle {
+                        width: 40; height: 40; radius: 20; color: st.cc.t.acc
+                        RoundArt { id: face; anchors.fill: parent; source: ShellState.avatarUrl }
+                        Label { anchors.centerIn: parent; visible: !face.ready; cc: st.cc; display: true; bold: true; px: 17; color: st.cc.t.af; text: ((st.cc.hw.user || {}).firstName || "?").charAt(0) }
+                    }
+                    Chip { anchors.verticalCenter: parent.verticalCenter; cc: st.cc; h: 36; active: true; icon: "image"; text: st.cc.tr("Choisir une image", "Choose an image"); onClicked: avatarDlg.open() }
+                }
+                Row2 {
+                    title: st.cc.tr("Langue", "Language")
+                    Seg { cc: st.cc; value: st.cc.fr ? "fr" : "en"; options: [["fr", "Français"], ["en", "English"]]; onPicked: (v) => st.cc.backend.saveConfig("lang", v) }
+                }
+                Row2 {
+                    title: st.cc.tr("Format de l'heure", "Time format")
+                    Seg { cc: st.cc; value: st.cc.h12; options: [[false, st.cc.tr("24 heures", "24 hours")], [true, "AM / PM"]]; onPicked: (v) => st.setH12(v) }
+                }
+                Row2 {
+                    title: st.cc.tr("Ville de la météo", "Weather city")
+                    hint: st.cc.tr("Données Open-Meteo, sans compte", "Open-Meteo data, no account")
+                    Column {
+                        spacing: 6
+                        Field { placeholder: Config.cityLabel || Config.tr("Ta ville", "Your city"); onDone: (v) => st.searchCity(v) }
+                        Flow {   // villes trouvées : on choisit la bonne
+                            width: 300; spacing: 6; visible: st.cityResults.length > 0
+                            Repeater {
+                                model: st.cityResults
+                                delegate: Chip { required property var modelData; cc: st.cc; h: 26; text: modelData.label; onClicked: st.pickCity(modelData) }
+                            }
+                        }
+                        Status { ok: st.cityOk; text: st.cityStatus }
+                    }
+                }
+                Sec { text: st.cc.tr("Comptes", "Accounts") }
+                Row2 {
+                    title: st.cc.tr("Agenda Google", "Google Calendar")
+                    hint: st.cc.tr("Colle l'« adresse secrète au format iCal » (Google Agenda > Paramètres de l'agenda)", "Paste the \"secret address in iCal format\"")
+                    Column {
+                        spacing: 6
+                        Field { placeholder: st.cc.agendaConfigured ? st.cc.tr("Adresse enregistrée (colle pour remplacer)", "Saved (paste to replace)") : "https://calendar.google.com/…/basic.ics"
+                            onDone: (v) => { if (v) st.checkAgenda(v) } }
+                        Status { ok: st.agendaOk; text: st.agendaStatus }
+                    }
+                }
+                Row2 {
+                    title: st.cc.tr("Flux RSS", "RSS feed")
+                    Column {
+                        spacing: 6
+                        Field { text: st.cc.store.rss || ""; onDone: (v) => st.checkRss(v) }
+                        Status { ok: st.rssOk; text: st.rssStatus }
+                    }
+                }
+            }
+            Page {   // ---- look
+                page: "look"
+                Card {
+                    height: 178; visible: !st.query || st.words("ambiance démarrage défaut session default start")
+                    Label { x: 16; y: 15; cc: st.cc; px: 15; bold: true; text: st.cc.tr("Ambiance au démarrage", "Startup ambiance") }
+                    Label { anchors.right: parent.right; anchors.rightMargin: 16; y: 16; cc: st.cc; px: 12.5; muted: true; text: Config.dayOn ? st.cc.tr("En pause : l'ambiance suit la journée", "Paused: the ambiance follows the day") : st.cc.tr("Remise à chaque ouverture de session", "Restored at every login") }
+                    Grid { id: sg; x: 16; y: 46; width: parent.width - 32; columns: 6; spacing: 9
+                        Repeater { model: Amb.list
+                            delegate: AmbThumb { id: sth; required property var modelData; amb: modelData; width: (sg.width - 45) / 6; height: 54; radius: 11; ring: st.cc.t.acc; on: st.defaultAmb === modelData.id
+                                onClicked: { st.defaultAmb = modelData.id; st.cc.sh("ambiance default " + modelData.id) } onHovered: (o) => { if (o) st.cc.showTip(sth, modelData.name); else st.cc.hideTip(sth) } } } }
+                }
+                DayCard { cc: st.cc; width: parent.width; height: implicitHeight; visible: !st.query || st.words("ambiance suit journée matin après-midi soir nuit soleil automatique heure moment day night sun") }
+                Row2 {
+                    visible: Config.dayOn && hit
+                    title: st.cc.tr("Les heures suivent", "Times follow")
+                    hint: Config.dayMode === "heures" ? st.cc.tr("Fais glisser les poignées sur la bande", "Drag the handles on the band") : Day.sunOk ? st.cc.tr("Lever et coucher à " + Info.city + ", elles bougent avec les saisons", "Sunrise and sunset in " + Info.city + ", they move with the seasons") : st.cc.tr("Choisis ta ville dans Général pour suivre son soleil", "Pick your city in General to follow its sun")
+                    Seg { cc: st.cc; value: Config.dayMode; options: [["soleil", st.cc.tr("Le soleil", "The sun")], ["heures", st.cc.tr("Mes heures", "My hours")]]; onPicked: (v) => { if (v === "heures" && Day.sun) Config.dayHours = Day.hours.map(h => Math.round(h * 4) / 4); Config.dayMode = v; Day.redo() } }
+                }
+                Row2 {
+                    visible: Config.dayOn && hit
+                    title: st.cc.tr("Si je change d'ambiance moi-même", "If I change the ambiance myself"); hint: st.cc.tr("La tienne reste", "Yours stays")
+                    Seg { cc: st.cc; value: Config.dayKeep; options: [["suivant", st.cc.tr("Jusqu'au moment suivant", "Until the next part")], ["demain", st.cc.tr("Jusqu'à demain", "Until tomorrow")]]; onPicked: (v) => { Config.dayKeep = v; if (v === "suivant") Config.dayHold = "" } }
+                }
+                Card {
+                    height: 190; visible: !st.query || st.words("sombre clair version dark light ambiance")
+                    Label { x: 16; y: 15; cc: st.cc; px: 15; bold: true; text: st.cc.tr("Version sombre", "Dark version") }
+                    Label { anchors.right: parent.right; anchors.rightMargin: 16; y: 16; cc: st.cc; px: 12.5; muted: true; text: st.cc.tr("Pour les cinq ambiances claires", "For the five light ambiances") }
+                    Row { x: 16; y: 46; spacing: 10; width: parent.width - 32
+                        Repeater { model: Amb.list.filter(a => a.dark)
+                            delegate: Rectangle { id: dk; required property var modelData; readonly property bool on: (Config.darkLight || []).indexOf(modelData.id) >= 0; readonly property var va: on ? Object.assign({}, modelData, modelData.dark) : modelData
+                                width: (parent.width - 40) / 5; height: 128; radius: st.cc.t.radiusTile; color: dma.containsMouse ? st.cc.t.surf : st.cc.t.tl; border.width: on ? 2 : 0; border.color: st.cc.t.acc
+                                RoundArt { x: 3; y: 3; width: parent.width - 6; height: 82; radius: st.cc.t.radiusTile - 3; source: "file://" + st.home + "/.local/share/wallpapers/Ambiances/ambiance-" + dk.modelData.id + ".jpg"
+                                    Rectangle { x: 9; y: 42; width: parent.width - 18; height: 32; radius: 10; color: dk.va.bg; Behavior on color { ColorAnimation { duration: Motion.normal } }
+                                        Rectangle { x: 10; width: 14; height: 14; radius: 7; color: dk.va.acc; anchors.verticalCenter: parent.verticalCenter } Text { x: 32; text: "Aa"; color: dk.va.tx; font.family: dk.modelData.fontBody; font.pixelSize: 13; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter } } }
+                                Label { x: 11; y: 90; width: parent.width - 16; cc: st.cc; px: 13; bold: true; text: dk.modelData.name } Label { x: 11; y: 107; cc: st.cc; px: 12; muted: true; text: dk.on ? st.cc.tr("Sombre", "Dark") : st.cc.tr("Claire", "Light") }
+                                MouseArea { id: dma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (dk.modelData.id === Theme.id) { Theme.setDark(!dk.on); return } const l = (Config.darkLight || []).filter(x => x !== dk.modelData.id); if (!dk.on) l.push(dk.modelData.id); Config.darkLight = l } } } } }
+                }
+                Fold {
+                    title: st.cc.tr("Couleurs et police", "Colours and font"); hint: st.cc.tr("Accent, police du système", "Accent, system font")
+                    Row2 {
+                        title: st.cc.tr("Intensité de l'accent", "Accent intensity")
+                        FatSlider { cc: st.cc; width: 320; height: 42; icon: "sliders"; from: 20; to: 100; value: st.cc.accInt; onMoved: (v) => st.cc.backend.saveConfig("accentIntensity", Math.round(v)) }
+                    }
+                    Row2 {
+                        title: st.cc.tr("Police du système", "System font")
+                        hint: st.cc.tr("Applis, menus et textes du centre. Les titres et l'heure gardent la police de l'ambiance", "Apps, menus and panel text. Titles and the clock keep the ambiance font")
+                        Column {
+                            spacing: 6
+                            Flow { width: 300; spacing: 6
+                                Repeater {
+                                    model: [["", st.cc.tr("Celle de l'ambiance", "Ambiance's")], ["Inter", "Inter"], ["Noto Sans", "Noto Sans"], ["Nunito", "Nunito"]]
+                                    delegate: Chip { required property var modelData; cc: st.cc; h: 26; text: modelData[1]
+                                        active: (Config.sysFont || "") === modelData[0]; onClicked: Config.sysFont = modelData[0] } }
+                                Chip { visible: !!Config.sysFont && ["Inter", "Noto Sans", "Nunito"].indexOf(Config.sysFont) < 0; cc: st.cc; h: 26; active: true; text: Config.sysFont } }
+                            Field { placeholder: st.cc.tr("Ou le nom d'une police installée", "Or the name of an installed font"); onDone: (v) => { if (v.trim()) Config.sysFont = v.trim() } }
+                        }
+                    }
+                }
+            }
+            Page {   // ---- fond
+                page: "fond"
+                Sec { text: st.cc.tr("Le fond animé", "The living wallpaper") }
+                Row2 {
+                    title: st.cc.tr("Fond d'écran", "Wallpaper")
+                    hint: ({ anim: st.cc.tr("60 images par seconde", "60 frames per second"), eco: st.cc.tr("30 images par seconde", "30 frames per second"), fixe: st.cc.tr("Une image, plus rien ne bouge", "One picture, nothing moves") })[Config.wallMode || "anim"]
+                    Seg { cc: st.cc; value: Config.wallMode; options: [["anim", st.cc.tr("Animé", "Animated")], ["eco", st.cc.tr("Économe", "Saver")], ["fixe", st.cc.tr("Fixe", "Still")]]; onPicked: (v) => Config.wallMode = v }
+                }
+                Row2 {
+                    visible: !!st.cc.hw.battery && hit
+                    title: st.cc.tr("Sur batterie", "On battery"); hint: st.cc.tr("Portable débranché", "Unplugged laptop")
+                    Seg { cc: st.cc; value: Config.ecoOnBattery; options: [[true, st.cc.tr("Économe", "Saver")], [false, st.cc.tr("Comme réglé", "As set")]]; onPicked: (v) => Config.ecoOnBattery = v }
+                }
+                Row2 {
+                    title: st.cc.tr("Heure du bureau", "Desktop clock")
+                    hint: st.cc.tr("Fuseau de l'heure et de la date affichées sur le fond d'écran", "Time zone of the clock shown on the wallpaper")
+                    Column {
+                        spacing: 6
+                        Flow { width: 300; spacing: 6
+                            Chip { cc: st.cc; h: 26; text: st.cc.tr("Celle de l'ordinateur", "Computer's"); active: !Config.deskTz; onClicked: { Config.deskTzLabel = ""; Config.deskTz = "" } }
+                            Chip { visible: !!Config.deskTz; cc: st.cc; h: 26; active: true; text: Config.deskTzLabel || Config.deskTz } }
+                        Field { placeholder: st.cc.tr("Une ville (Tokyo, Bamako…)", "A city (Tokyo, Bamako…)"); onDone: (v) => st.searchTz(v) }
+                        Flow { width: 300; spacing: 6; visible: st.tzResults.length > 0
+                            Repeater { model: st.tzResults
+                                delegate: Chip { required property var modelData; cc: st.cc; h: 26; text: modelData.label
+                                    onClicked: { Config.deskTzLabel = modelData.name; Config.deskTz = modelData.tz; st.tzResults = [] } } } }
+                    }
+                }
+                Sec { text: st.cc.tr("Avec la musique", "With music") }
+                Card {
+                    height: 200; visible: !st.query || st.words("effet son musique vagues barres couronne visualiseur halo sound music")
+                    Label { x: 16; y: 15; cc: st.cc; px: 15; bold: true; text: st.cc.tr("Quand un son est joué", "When sound plays") }
+                    Label { anchors.right: parent.right; anchors.rightMargin: 16; y: 16; cc: st.cc; px: 12.5; muted: true; text: st.cc.tr("Sur le bureau", "On the desktop") }
+                    Row { x: 16; y: 46; spacing: 10; width: parent.width - 32
+                        Repeater { model: [["vagues", "Vagues", "Waves", "Des rubans de lumière", "Ribbons of light"], ["barres", "Barres", "Bars", "Comme avant, plus fines", "As before, thinner"], ["couronne", "Couronne", "Crown", "Autour de l'heure", "Around the clock"], ["aucun", "Aucun", "None", "Rien ne bouge", "Nothing moves"]]
+                            delegate: Rectangle { id: fx; required property var modelData; readonly property bool on: Config.fxStyle === modelData[0]; width: (parent.width - 30) / 4; height: 138; radius: st.cc.t.radiusTile; color: fma.containsMouse ? st.cc.t.surf : st.cc.t.tl; border.width: on ? 2 : 0; border.color: st.cc.t.acc
+                                FxPreview { x: 6; y: 6; width: parent.width - 12; height: 76; style: fx.modelData[0]; color: st.cc.t.at; running: st.visible && st.tab === "son" && st.cc.expanded }
+                                Label { x: 12; y: 88; cc: st.cc; px: 14; bold: true; text: st.cc.fr ? fx.modelData[1] : fx.modelData[2] } Label { x: 12; y: 108; width: parent.width - 18; cc: st.cc; px: 12; muted: true; text: st.cc.fr ? fx.modelData[3] : fx.modelData[4] }
+                                MouseArea { id: fma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Config.fxStyle = fx.modelData[0] } } } }
+                }
+                Fold {
+                    title: st.cc.tr("Régler l'effet", "Tune the effect"); hint: st.cc.tr("Place, intensité, lueur, étincelles", "Position, intensity, glow, sparks")
+                    Row2 {
+                        title: st.cc.tr("Place des vagues et des barres", "Where waves and bars go")
+                        Seg { cc: st.cc; value: Config.fxPlace; options: [["bas", st.cc.tr("En bas", "Bottom")], ["heure", st.cc.tr("Sous l'heure", "Under the clock")]]; onPicked: (v) => Config.fxPlace = v }
+                    }
+                    Row2 {
+                        title: st.cc.tr("Intensité", "Intensity")
+                        FatSlider { cc: st.cc; width: 320; height: 42; icon: "sliders"; from: 10; to: 100; value: Config.fxPower; onMoved: (v) => Config.fxPower = Math.round(v) }
+                    }
+                    Row2 {
+                        title: st.cc.tr("Lueur derrière l'heure", "Glow behind the clock")
+                        hint: st.cc.tr("Elle bat avec les basses", "It beats with the bass")
+                        Switch { cc: st.cc; checked: Config.fxGlow; onToggled: (on) => Config.fxGlow = on; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                    Row2 {
+                        title: st.cc.tr("Étincelles sur les temps forts", "Sparks on strong beats")
+                        Switch { cc: st.cc; checked: Config.fxSparks; onToggled: (on) => Config.fxSparks = on; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                }
+            }
+            Page {   // ---- barre
+                page: "barre"
+                Sec { text: st.cc.tr("Ce qui se voit", "What shows") }
                 Card {   // ce qui reste à l'écran, ou se cache
                     height: kc.height + 32; visible: !st.query || st.words("reste cache dock pastille bureau fixe écran keep hide pill")
                     Column { id: kc; x: 16; y: 16; width: parent.width - 32; spacing: 13
@@ -123,16 +338,7 @@ Item {
                                 Label { cc: st.cc; px: 12.5; muted: true; text: st.cc.tr("Une fenêtre agrandie s'arrête avant ce qui reste affiché.", "A maximized window stops before what stays on screen.") } }
                             Switch { cc: st.cc; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; checked: Config.keepRoom; onToggled: (on) => Config.keepRoom = on } } }
                 }
-                Row2 {
-                    title: st.cc.tr("Fond d'écran", "Wallpaper")
-                    hint: ({ anim: st.cc.tr("60 images par seconde", "60 frames per second"), eco: st.cc.tr("30 images par seconde", "30 frames per second"), fixe: st.cc.tr("Une image, plus rien ne bouge", "One picture, nothing moves") })[Config.wallMode || "anim"]
-                    Seg { cc: st.cc; value: Config.wallMode; options: [["anim", st.cc.tr("Animé", "Animated")], ["eco", st.cc.tr("Économe", "Saver")], ["fixe", st.cc.tr("Fixe", "Still")]]; onPicked: (v) => Config.wallMode = v }
-                }
-                Row2 {
-                    visible: !!st.cc.hw.battery && hit
-                    title: st.cc.tr("Sur batterie", "On battery"); hint: st.cc.tr("Portable débranché", "Unplugged laptop")
-                    Seg { cc: st.cc; value: Config.ecoOnBattery; options: [[true, st.cc.tr("Économe", "Saver")], [false, st.cc.tr("Comme réglé", "As set")]]; onPicked: (v) => Config.ecoOnBattery = v }
-                }
+                Sec { text: st.cc.tr("Ce qui bouge", "What moves") }
                 Row2 {
                     title: st.cc.tr("Grossir les icônes du dock au survol", "Magnify dock icons on hover")
                     Switch { cc: st.cc; checked: Config.dockMagnify; onToggled: (on) => Config.dockMagnify = on; anchors.verticalCenter: parent.verticalCenter }
@@ -141,105 +347,6 @@ Item {
                     title: st.cc.tr("Animations de l'interface", "Interface animations")
                     hint: st.cc.tr("Réduites : tout s'ouvre d'un coup", "Reduced: everything opens at once")
                     Seg { cc: st.cc; value: Config.reduceMotion; options: [[false, st.cc.tr("Normales", "Normal")], [true, st.cc.tr("Réduites", "Reduced")]]; onPicked: (v) => Config.reduceMotion = v }
-                }
-            }
-            Column {   // ---- look
-                visible: st.query ? st.anyHit(this) : st.tab === "look"
-                width: parent.width; spacing: 10
-                DayCard { cc: st.cc; width: parent.width; height: implicitHeight; visible: !st.query || st.words("ambiance suit journée matin après-midi soir nuit soleil automatique heure moment day night sun") }
-                Row2 {
-                    visible: Config.dayOn && hit
-                    title: st.cc.tr("Les heures suivent", "Times follow")
-                    hint: Config.dayMode === "heures" ? st.cc.tr("Fais glisser les poignées sur la bande", "Drag the handles on the band") : Day.sunOk ? st.cc.tr("Lever et coucher à " + Info.city + ", elles bougent avec les saisons", "Sunrise and sunset in " + Info.city + ", they move with the seasons") : st.cc.tr("Choisis ta ville dans Général pour suivre son soleil", "Pick your city in General to follow its sun")
-                    Seg { cc: st.cc; value: Config.dayMode; options: [["soleil", st.cc.tr("Le soleil", "The sun")], ["heures", st.cc.tr("Mes heures", "My hours")]]; onPicked: (v) => { if (v === "heures" && Day.sun) Config.dayHours = Day.hours.map(h => Math.round(h * 4) / 4); Config.dayMode = v; Day.redo() } }
-                }
-                Row2 {
-                    visible: Config.dayOn && hit
-                    title: st.cc.tr("Si je change d'ambiance moi-même", "If I change the ambiance myself"); hint: st.cc.tr("La tienne reste", "Yours stays")
-                    Seg { cc: st.cc; value: Config.dayKeep; options: [["suivant", st.cc.tr("Jusqu'au moment suivant", "Until the next part")], ["demain", st.cc.tr("Jusqu'à demain", "Until tomorrow")]]; onPicked: (v) => { Config.dayKeep = v; if (v === "suivant") Config.dayHold = "" } }
-                }
-                Card {
-                    height: 190; visible: !st.query || st.words("sombre clair version dark light ambiance")
-                    Label { x: 16; y: 15; cc: st.cc; px: 15; bold: true; text: st.cc.tr("Version sombre", "Dark version") }
-                    Label { anchors.right: parent.right; anchors.rightMargin: 16; y: 16; cc: st.cc; px: 12.5; muted: true; text: st.cc.tr("Pour les cinq ambiances claires", "For the five light ambiances") }
-                    Row { x: 16; y: 46; spacing: 10; width: parent.width - 32
-                        Repeater { model: Amb.list.filter(a => a.dark)
-                            delegate: Rectangle { id: dk; required property var modelData; readonly property bool on: (Config.darkLight || []).indexOf(modelData.id) >= 0; readonly property var va: on ? Object.assign({}, modelData, modelData.dark) : modelData
-                                width: (parent.width - 40) / 5; height: 128; radius: st.cc.t.radiusTile; color: dma.containsMouse ? st.cc.t.surf : st.cc.t.tl; border.width: on ? 2 : 0; border.color: st.cc.t.acc
-                                RoundArt { x: 3; y: 3; width: parent.width - 6; height: 82; radius: st.cc.t.radiusTile - 3; source: "file://" + st.home + "/.local/share/wallpapers/Ambiances/ambiance-" + dk.modelData.id + ".jpg"
-                                    Rectangle { x: 9; y: 42; width: parent.width - 18; height: 32; radius: 10; color: dk.va.bg; Behavior on color { ColorAnimation { duration: Motion.normal } }
-                                        Rectangle { x: 10; width: 14; height: 14; radius: 7; color: dk.va.acc; anchors.verticalCenter: parent.verticalCenter } Text { x: 32; text: "Aa"; color: dk.va.tx; font.family: dk.modelData.fontBody; font.pixelSize: 13; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter } } }
-                                Label { x: 11; y: 90; width: parent.width - 16; cc: st.cc; px: 13; bold: true; text: dk.modelData.name } Label { x: 11; y: 107; cc: st.cc; px: 12; muted: true; text: dk.on ? st.cc.tr("Sombre", "Dark") : st.cc.tr("Claire", "Light") }
-                                MouseArea { id: dma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (dk.modelData.id === Theme.id) { Theme.setDark(!dk.on); return } const l = (Config.darkLight || []).filter(x => x !== dk.modelData.id); if (!dk.on) l.push(dk.modelData.id); Config.darkLight = l } } } } }
-                }
-                Card {
-                    height: 178; visible: !st.query || st.words("ambiance démarrage défaut session default start")
-                    Label { x: 16; y: 15; cc: st.cc; px: 15; bold: true; text: st.cc.tr("Ambiance au démarrage", "Startup ambiance") }
-                    Label { anchors.right: parent.right; anchors.rightMargin: 16; y: 16; cc: st.cc; px: 12.5; muted: true; text: Config.dayOn ? st.cc.tr("En pause : l'ambiance suit la journée", "Paused: the ambiance follows the day") : st.cc.tr("Remise à chaque ouverture de session", "Restored at every login") }
-                    Grid { id: sg; x: 16; y: 46; width: parent.width - 32; columns: 6; spacing: 9
-                        Repeater { model: Amb.list
-                            delegate: AmbThumb { id: sth; required property var modelData; amb: modelData; width: (sg.width - 45) / 6; height: 54; radius: 11; ring: st.cc.t.acc; on: st.defaultAmb === modelData.id
-                                onClicked: { st.defaultAmb = modelData.id; st.cc.sh("ambiance default " + modelData.id) } onHovered: (o) => { if (o) st.cc.showTip(sth, modelData.name); else st.cc.hideTip(sth) } } } }
-                }
-                Row2 {
-                    title: st.cc.tr("Intensité de l'accent", "Accent intensity")
-                    FatSlider { cc: st.cc; width: 320; height: 42; icon: "sliders"; from: 20; to: 100; value: st.cc.accInt; onMoved: (v) => st.cc.backend.saveConfig("accentIntensity", Math.round(v)) }
-                }
-                Row2 {
-                    title: st.cc.tr("Panneaux", "Panels")
-                    hint: st.cc.tr("Verre : on devine ce qu'il y a derrière, flouté", "Glass: you see what is behind, blurred")
-                    Seg { cc: st.cc; value: Config.glass; options: [[true, st.cc.tr("Verre", "Glass")], [false, st.cc.tr("Pleins", "Solid")]]; onPicked: (v) => Config.glass = v }
-                }
-                Row2 {
-                    title: st.cc.tr("Contour", "Outline")
-                    hint: st.cc.tr("Le trait clair autour des pastilles, du dock et des panneaux", "The light line around the pills, the dock and the panels")
-                    Seg { cc: st.cc; value: Config.rim; options: [["brillant", st.cc.tr("Brillant", "Glossy")], ["adouci", st.cc.tr("Adouci", "Soft")], ["aucun", st.cc.tr("Aucun", "None")]]; onPicked: (v) => Config.rim = v }
-                }
-                Row2 {
-                    title: st.cc.tr("Police du système", "System font")
-                    hint: st.cc.tr("Applis, menus et textes du centre. Les titres et l'heure gardent la police de l'ambiance", "Apps, menus and panel text. Titles and the clock keep the ambiance font")
-                    Column {
-                        spacing: 6
-                        Flow { width: 300; spacing: 6
-                            Repeater {
-                                model: [["", st.cc.tr("Celle de l'ambiance", "Ambiance's")], ["Inter", "Inter"], ["Noto Sans", "Noto Sans"], ["Nunito", "Nunito"]]
-                                delegate: Chip { required property var modelData; cc: st.cc; h: 26; text: modelData[1]
-                                    active: (Config.sysFont || "") === modelData[0]; onClicked: Config.sysFont = modelData[0] } }
-                            Chip { visible: !!Config.sysFont && ["Inter", "Noto Sans", "Nunito"].indexOf(Config.sysFont) < 0; cc: st.cc; h: 26; active: true; text: Config.sysFont } }
-                        Field { placeholder: st.cc.tr("Ou le nom d'une police installée", "Or the name of an installed font"); onDone: (v) => { if (v.trim()) Config.sysFont = v.trim() } }
-                    }
-                }
-            }
-            Column {   // ---- son
-                visible: st.query ? st.anyHit(this) : st.tab === "son"
-                width: parent.width; spacing: 10
-                Card {
-                    height: 200; visible: !st.query || st.words("effet son musique vagues barres couronne visualiseur halo sound music")
-                    Label { x: 16; y: 15; cc: st.cc; px: 15; bold: true; text: st.cc.tr("Quand un son est joué", "When sound plays") }
-                    Label { anchors.right: parent.right; anchors.rightMargin: 16; y: 16; cc: st.cc; px: 12.5; muted: true; text: st.cc.tr("Sur le bureau", "On the desktop") }
-                    Row { x: 16; y: 46; spacing: 10; width: parent.width - 32
-                        Repeater { model: [["vagues", "Vagues", "Waves", "Des rubans de lumière", "Ribbons of light"], ["barres", "Barres", "Bars", "Comme avant, plus fines", "As before, thinner"], ["couronne", "Couronne", "Crown", "Autour de l'heure", "Around the clock"], ["aucun", "Aucun", "None", "Rien ne bouge", "Nothing moves"]]
-                            delegate: Rectangle { id: fx; required property var modelData; readonly property bool on: Config.fxStyle === modelData[0]; width: (parent.width - 30) / 4; height: 138; radius: st.cc.t.radiusTile; color: fma.containsMouse ? st.cc.t.surf : st.cc.t.tl; border.width: on ? 2 : 0; border.color: st.cc.t.acc
-                                FxPreview { x: 6; y: 6; width: parent.width - 12; height: 76; style: fx.modelData[0]; color: st.cc.t.at; running: st.visible && st.tab === "son" && st.cc.expanded }
-                                Label { x: 12; y: 88; cc: st.cc; px: 14; bold: true; text: st.cc.fr ? fx.modelData[1] : fx.modelData[2] } Label { x: 12; y: 108; width: parent.width - 18; cc: st.cc; px: 12; muted: true; text: st.cc.fr ? fx.modelData[3] : fx.modelData[4] }
-                                MouseArea { id: fma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Config.fxStyle = fx.modelData[0] } } } }
-                }
-                Row2 {
-                    title: st.cc.tr("Place des vagues et des barres", "Where waves and bars go")
-                    Seg { cc: st.cc; value: Config.fxPlace; options: [["bas", st.cc.tr("En bas", "Bottom")], ["heure", st.cc.tr("Sous l'heure", "Under the clock")]]; onPicked: (v) => Config.fxPlace = v }
-                }
-                Row2 {
-                    title: st.cc.tr("Intensité", "Intensity")
-                    FatSlider { cc: st.cc; width: 320; height: 42; icon: "sliders"; from: 10; to: 100; value: Config.fxPower; onMoved: (v) => Config.fxPower = Math.round(v) }
-                }
-                Row2 {
-                    title: st.cc.tr("Lueur derrière l'heure", "Glow behind the clock")
-                    hint: st.cc.tr("Elle bat avec les basses", "It beats with the bass")
-                    Switch { cc: st.cc; checked: Config.fxGlow; onToggled: (on) => Config.fxGlow = on; anchors.verticalCenter: parent.verticalCenter }
-                }
-                Row2 {
-                    title: st.cc.tr("Étincelles sur les temps forts", "Sparks on strong beats")
-                    Switch { cc: st.cc; checked: Config.fxSparks; onToggled: (on) => Config.fxSparks = on; anchors.verticalCenter: parent.verticalCenter }
                 }
                 Card {   // musique, au survol de la pastille du milieu
                     height: 210; visible: !st.query || st.words("musique pastille survol halo vagues vinyle lucioles animation pochette music pill hover vinyl fireflies cover")
@@ -258,338 +365,22 @@ Item {
                                 Label { x: 12; y: 104; width: parent.width - 18; cc: st.cc; px: 12; muted: true; wrapMode: Text.Wrap; maximumLineCount: 2; text: st.cc.fr ? hx.modelData[3] : hx.modelData[4] }
                                 MouseArea { id: hma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Config.hearFx = hx.modelData[0] } } } }
                 }
-            }
-            Column {   // ---- cap
-                visible: st.query ? st.anyHit(this) : st.tab === "cap"
-                width: parent.width; spacing: 10
-                Card { height: 92; visible: !st.query
-                    Item { x: 16; y: 14; width: parent.width - 32; height: 64
-                        Row { anchors.fill: parent; spacing: 9
-                            Repeater { model: [["scan", "Une zone", "A region", "zone"], ["window", "Une fenêtre", "A window", "fenetre"], ["monitor", "Tout l'écran", "Full screen", "ecran"], ["video", "Vidéo", "Video", "video"]]
-                                delegate: CardButton { required property var modelData; cc: st.cc; strong: true; icon: modelData[0]; text: st.cc.fr ? modelData[1] : modelData[2]; width: (parent.width - 27) / 4; height: 64; onClicked: ShellState.capture(modelData[3]) } } } } }
+                Sec { text: st.cc.tr("Le style", "Style") }
                 Row2 {
-                    title: st.cc.tr("Après une capture", "After a capture")
-                    Seg { cc: st.cc; value: Config.capAfter; options: [["montrer", st.cc.tr("Me montrer", "Show me")], ["annoter", st.cc.tr("Annoter", "Annotate")], ["rien", st.cc.tr("Rien", "Nothing")]]; onPicked: (v) => Config.capAfter = v }
+                    title: st.cc.tr("Panneaux", "Panels")
+                    hint: st.cc.tr("Verre : on devine ce qu'il y a derrière, flouté", "Glass: you see what is behind, blurred")
+                    Seg { cc: st.cc; value: Config.glass; options: [[true, st.cc.tr("Verre", "Glass")], [false, st.cc.tr("Pleins", "Solid")]]; onPicked: (v) => Config.glass = v }
                 }
                 Row2 {
-                    title: st.cc.tr("Copier automatiquement", "Copy automatically")
-                    hint: st.cc.tr("Tu peux coller juste après", "Paste right after")
-                    Switch { cc: st.cc; checked: Config.capCopy; onToggled: (on) => Config.capCopy = on; anchors.verticalCenter: parent.verticalCenter }
-                }
-                Row2 {
-                    title: st.cc.tr("Délai", "Delay")
-                    Seg { cc: st.cc; value: Config.capDelay; options: [[0, st.cc.tr("Aucun", "None")], [3, "3 s"], [5, "5 s"], [10, "10 s"]]; onPicked: (v) => Config.capDelay = v }
-                }
-                Row2 {
-                    title: st.cc.tr("Garder le pointeur de la souris", "Keep the mouse pointer")
-                    Switch { cc: st.cc; checked: Config.capPointer; onToggled: (on) => Config.capPointer = on; anchors.verticalCenter: parent.verticalCenter }
-                }
-                Row2 {
-                    title: st.cc.tr("Format", "Format")
-                    Seg { cc: st.cc; value: Config.capFormat; options: [["png", "PNG"], ["jpg", "JPG"], ["webp", "WebP"]]; onPicked: (v) => Config.capFormat = v }
-                }
-                Row2 {
-                    title: st.cc.tr("Dossier", "Folder")
-                    Field { text: Config.capDir; placeholder: st.cc.tr("Images / Captures", "Pictures / Captures"); onDone: (v) => Config.capDir = v.trim() }
+                    title: st.cc.tr("Contour", "Outline")
+                    hint: st.cc.tr("Le trait clair autour des pastilles, du dock et des panneaux", "The light line around the pills, the dock and the panels")
+                    Seg { cc: st.cc; value: Config.rim; options: [["brillant", st.cc.tr("Brillant", "Glossy")], ["adouci", st.cc.tr("Adouci", "Soft")], ["aucun", st.cc.tr("Aucun", "None")]]; onPicked: (v) => Config.rim = v }
                 }
             }
-            Column {   // ---- notif
-                visible: st.query ? st.anyHit(this) : st.tab === "notif"
-                width: parent.width; spacing: 10
-                Row2 {
-                    title: st.cc.tr("Où elles arrivent", "Where they show up")
-                    hint: st.cc.tr("Dans la pastille du milieu, ou en haut à droite", "In the middle pill, or top right")
-                    Seg { cc: st.cc; value: Config.notifPlace; options: [["pastille", st.cc.tr("Dans la pastille", "In the pill")], ["coin", st.cc.tr("En haut à droite", "Top right")]]; onPicked: (v) => Config.notifPlace = v }
-                }
-                Row2 {
-                    title: st.cc.tr("Combien de temps", "How long")
-                    Seg { cc: st.cc; value: Config.notifTime; options: [[3, "3 s"], [5, "5 s"], [10, "10 s"]]; onPicked: (v) => Config.notifTime = v }
-                }
-                Row2 {
-                    title: st.cc.tr("Petit son à l'arrivée", "Little sound on arrival")
-                    Switch { cc: st.cc; checked: Config.notifSound; onToggled: (on) => Config.notifSound = on; anchors.verticalCenter: parent.verticalCenter }
-                }
-                Row2 {
-                    title: st.cc.tr("Ne pas déranger", "Do not disturb"); hint: st.cc.tr("Tout arrive dans l'agenda, sans bulle", "Everything lands in the agenda, no pop-up")
-                    Switch { cc: st.cc; checked: Notifs.dnd; onToggled: (on) => Notifs.setDnd(on ? -1 : 0); anchors.verticalCenter: parent.verticalCenter }
-                }
-                Row2 {
-                    title: st.cc.tr("Appli par appli", "App by app"); hint: st.cc.tr("Les réglages de KDE", "KDE's own settings")
-                    Chip { cc: st.cc; h: 36; active: true; text: st.cc.tr("Ouvrir", "Open"); onClicked: st.cc.open("systemsettings kcm_notifications") }
-                }
-            }
-            Column {   // ---- pray
-                visible: st.query ? st.anyHit(this) : st.tab === "pray"
-                width: parent.width; spacing: 10
-                Row2 {
-                    title: st.cc.tr("Rappels de prière", "Prayer reminders")
-                    hint: st.cc.tr("Les cinq prières du jour, calculées sur ton PC, même sans Internet", "The five daily prayers, computed on your PC, even offline")
-                    Switch { cc: st.cc; checked: Config.prayOn; onToggled: (on) => Config.prayOn = on; anchors.verticalCenter: parent.verticalCenter }
-                }
-                Row2 {
-                    visible: Config.prayOn && hit
-                    title: st.cc.tr("Lieu", "Place")
-                    hint: st.prayPick || !Pray.auto ? st.cc.tr("Avec le fuseau horaire de cette ville", "With that city's time zone") : Pray.ready ? st.cc.tr("Suit la ville de la météo (", "Follows the weather city (") + Pray.city + st.cc.tr(") et son fuseau horaire", ") and its time zone") : st.cc.tr("Choisis d'abord la ville de la météo dans Général, ou une autre ville ici", "First pick the weather city in General, or another city here")
-                    Column { spacing: 8
-                        Seg { cc: st.cc; anchors.right: parent.right; value: !Pray.auto || st.prayPick; options: [[false, st.cc.tr("Automatique", "Automatic")], [true, st.cc.tr("Une autre ville", "Another city")]]; onPicked: (v) => { st.prayPick = v; st.prayResults = []; Config.prayAuto = !v } }
-                        Field { visible: !Pray.auto || st.prayPick; placeholder: Config.prayCity || st.cc.tr("Une ville (Bamako, Istanbul…)", "A city (Bamako, Istanbul…)"); onDone: (v) => { if (v.trim()) st.searchPray(v) } }
-                        Flow { width: 300; spacing: 6; visible: st.prayResults.length > 0
-                            Repeater { model: st.prayResults
-                                delegate: Chip { required property var modelData; cc: st.cc; h: 26; text: modelData.label
-                                    onClicked: { Config.prayTz = modelData.tz; Config.prayLat = modelData.lat; Config.prayLon = modelData.lon; Config.prayCity = modelData.label; Config.prayAuto = false; st.prayResults = []; st.prayPick = false } } } } }
-                }
-                Card {   // les horaires du jour
-                    height: 214; visible: Config.prayOn && Pray.ready && (!st.query || st.words("horaires prière mosquée ajuster fajr dhuhr asr maghrib isha prayer times"))
-                    Label { x: 16; y: 15; cc: st.cc; px: 15; bold: true; text: st.cc.tr("Aujourd'hui, ", "Today, ") + Pray.city }
-                    Label { anchors.right: parent.right; anchors.rightMargin: 16; y: 16; cc: st.cc; px: 12.5; muted: true; text: Pray.day ? st.cc.tr("Lever du soleil à ", "Sunrise at ") + Pray.hm(Pray.day.sun) : "" }
-                    Row { x: 16; y: 46; width: parent.width - 32; spacing: 10
-                        Repeater { model: 5
-                            delegate: Rectangle { id: pd; required property int index; readonly property bool on: !!Pray.next && Pray.next.i === index; readonly property bool rings: Pray.active(index); readonly property int sh: (Config.prayShift || [])[index] || 0
-                                width: (parent.width - 40) / 5; height: 116; radius: st.cc.t.radiusTile; color: on ? st.cc.t.soft : st.cc.t.surf; border.width: on ? 2 : 0; border.color: st.cc.t.acc
-                                IconButton { cc: st.cc; size: 28; round: true; bg: "transparent"; y: 5; anchors.horizontalCenter: parent.horizontalCenter; icon: pd.rings ? "bell" : "belloff"; tip: pd.rings ? st.cc.tr("Couper ce rappel", "Mute this reminder") : st.cc.tr("Remettre ce rappel", "Turn this reminder back on"); onClicked: Pray.toggle(pd.index) }
-                                Label { y: 35; anchors.horizontalCenter: parent.horizontalCenter; cc: st.cc; px: 13.5; bold: true; text: Pray.name(pd.index, Pray.day); opacity: pd.rings ? 1 : 0.55 }
-                                Label { y: 53; anchors.horizontalCenter: parent.horizontalCenter; cc: st.cc; px: Config.use12h ? 17 : 22; bold: true; display: true; text: Pray.day ? Pray.hm(Pray.day.t[pd.index]) : ""; opacity: pd.rings ? 1 : 0.55 }
-                                Row { y: 86; anchors.horizontalCenter: parent.horizontalCenter; spacing: 1
-                                    PlusMinus { sign: -1; i: pd.index }
-                                    Label { width: 50; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter; cc: st.cc; px: 11.5; muted: true; text: pd.sh ? (pd.sh > 0 ? "+" : "-") + Math.abs(pd.sh) + " min" : st.cc.tr("ajuster", "adjust") }
-                                    PlusMinus { sign: 1; i: pd.index } } } } }
-                    Label { x: 16; y: 175; width: parent.width - 32; cc: st.cc; px: 12.5; muted: true; wrapMode: Text.WordWrap; maximumLineCount: 2; text: st.cc.tr("Clique sur une cloche pour couper le rappel de cette prière. Avec + et -, cale les horaires sur ceux de ta mosquée.", "Click a bell to mute that prayer's reminder. Use + and - to match your mosque's times.") } }
-                RamCard { cc: st.cc; width: parent.width; height: implicitHeight; visible: Ramadan.able && !!Ramadan.info && (!st.query || st.words("ramadan iftar suhoor aïd jeûne date eid fasting")) }
-                Card {   // la méthode, expliquée
-                    height: mc.height + 32; visible: Config.prayOn && Pray.ready && (!st.query || st.words("méthode calcul angle degrés fajr isha mosquée aube nuit soleil horizon method"))
-                    Column { id: mc; x: 16; y: 16; width: parent.width - 32; spacing: 9
-                        Label { cc: st.cc; px: 15; bold: true; text: st.cc.tr("Méthode de calcul", "Calculation method") }
-                        Label { width: parent.width; cc: st.cc; px: 13; muted: true; wrapMode: Text.WordWrap; maximumLineCount: 6; text: st.cc.tr("Fajr commence quand le ciel s'éclaircit, avant le lever du soleil. Isha commence quand la nuit est vraiment tombée. Mais à partir de quand il fait « vraiment nuit » ? Ça se mesure à la profondeur du soleil sous l'horizon, en degrés, et toutes les mosquées n'ont pas choisi le même chiffre.", "Fajr starts when the sky begins to brighten, before sunrise. Isha starts once night has really fallen. But when is it \"really night\"? It is measured by how deep the sun is below the horizon, in degrees, and not every mosque picked the same number.") }
-                        ClippingRectangle { id: dr; width: parent.width; height: 176; radius: st.cc.t.radiusTile; color: "transparent"
-                            readonly property var m: Pr.method(Pray.methodId)
-                            component Ink: Text { color: "white"; font.family: st.cc.t.fontBody; font.pixelSize: 13; font.weight: Font.DemiBold; textFormat: Text.PlainText }
-                            Canvas { id: dc; anchors.fill: parent; onPaint: Pr.explain(getContext("2d"), width, height, dr.m); onWidthChanged: requestPaint()
-                                Connections { target: dr; function onMChanged() { dc.requestPaint() } } }
-                            Repeater { model: [0, 4]
-                                delegate: Column { required property int modelData; x: dr.width * (modelData ? 0.856 : 0.144) - width / 2; y: 9
-                                    Ink { text: Pray.names[modelData]; font.pixelSize: 14; font.weight: Font.Bold; anchors.horizontalCenter: parent.horizontalCenter }
-                                    Ink { text: Pray.day ? Pray.hm(Pray.day.t[modelData]) : ""; font.pixelSize: 17; font.weight: Font.ExtraBold; anchors.horizontalCenter: parent.horizontalCenter } } }
-                            Ink { text: st.cc.tr("Le jour", "Daytime"); anchors.horizontalCenter: parent.horizontalCenter; y: 38 }
-                            Ink { text: Pray.day ? st.cc.tr("Lever ", "Sunrise ") + Pray.hm(Pray.day.sun) : ""; x: dr.width * 0.3; y: 70 }
-                            Ink { text: Pray.day ? "Maghrib " + Pray.hm(Pray.day.t[3]) : ""; x: dr.width * 0.7 - width; y: 70 }
-                            Ink { text: String(dr.m.f).replace(".", st.cc.fr ? "," : ".") + st.cc.tr("° sous l'horizon", "° below the horizon"); x: dr.width * 0.144 + 22; y: Pr.depth(0, dr.m.f) - height / 2 }
-                            Ink { text: dr.m.m ? dr.m.m + st.cc.tr(" min après Maghrib", " min after Maghrib") : dr.m.i + st.cc.tr("° sous l'horizon", "° below the horizon"); x: dr.width * 0.856 - 22 - width; y: Pr.depth(0, dr.m.m ? 17 : dr.m.i) - height / 2 } }
-                        Repeater { model: [null].concat(Pr.METHODS)
-                            delegate: Rectangle { id: mt; required property var modelData; readonly property bool auto: !modelData; readonly property bool on: auto ? !Config.prayMethod : Config.prayMethod === modelData.id
-                                readonly property var d: { Pray.day; Config.prayAsr; return Pray.ready && Config.prayOn ? Pray.preview(auto ? Pr.usual(Pray.tz) : modelData.id) : null }
-                                width: mc.width; height: 52; radius: st.cc.t.radiusTile; color: on ? st.cc.t.soft : mtm.containsMouse ? st.cc.t.track : st.cc.t.surf; border.width: on ? 2 : 0; border.color: st.cc.t.acc
-                                Column { x: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 170; spacing: 1
-                                    Label { width: parent.width; cc: st.cc; px: 14; bold: true; text: mt.auto ? st.cc.tr("Automatique", "Automatic") : st.cc.fr ? mt.modelData.fr : mt.modelData.en }
-                                    Label { width: parent.width; cc: st.cc; px: 12; muted: true; text: mt.auto ? st.cc.tr("D'après ta ville : ", "Based on your city: ") + Pr.method(Pr.usual(Pray.tz))[st.cc.fr ? "fr" : "en"] : st.cc.fr ? mt.modelData.dfr : mt.modelData.den } }
-                                Row { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 16
-                                    Repeater { model: [0, 4]
-                                        delegate: Column { required property int modelData
-                                            Label { cc: st.cc; px: 11; muted: true; text: Pray.names[modelData]; anchors.horizontalCenter: parent.horizontalCenter }
-                                            Label { cc: st.cc; px: 14.5; bold: true; font.features: ({ "tnum": 1 }); text: mt.d ? Pray.hm(mt.d.t[modelData]) : ""; anchors.horizontalCenter: parent.horizontalCenter } } } }
-                                MouseArea { id: mtm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Config.prayMethod = mt.auto ? "" : mt.modelData.id } } }
-                        Label { width: parent.width; cc: st.cc; px: 13; muted: true; wrapMode: Text.WordWrap; maximumLineCount: 4; text: st.cc.tr("Plus le chiffre est grand, plus Fajr est tôt et Isha est tard. Dhuhr, Asr et Maghrib ne changent pas. Si tu hésites, prends celle qui donne les mêmes heures que ta mosquée.", "The bigger the number, the earlier Fajr and the later Isha. Dhuhr, Asr and Maghrib don't change. If in doubt, pick the one that matches your mosque.") } }
-                }
-                Row2 {
-                    visible: Config.prayOn && hit
-                    title: st.cc.tr("Calcul de l'Asr", "Asr calculation")
-                    hint: Config.prayAsr === "hanafite" ? st.cc.tr("Quand ton ombre s'est allongée de deux fois ta taille depuis midi", "When your shadow has grown by twice your height since noon") : st.cc.tr("Quand ton ombre s'est allongée d'une fois ta taille depuis midi", "When your shadow has grown by your height since noon")
-                    Seg { cc: st.cc; value: Config.prayAsr; options: [["standard", "Standard"], ["hanafite", st.cc.tr("Hanafite", "Hanafi")]]; onPicked: (v) => Config.prayAsr = v }
-                }
-                Row2 {
-                    visible: Config.prayOn && hit
-                    title: st.cc.tr("Prévenir avant", "Remind me before"); hint: st.cc.tr("En plus du rappel à l'heure", "On top of the reminder at prayer time")
-                    Seg { cc: st.cc; value: Config.prayBefore; options: [[0, st.cc.tr("Non", "No")], [5, "5 min"], [10, "10 min"], [15, "15 min"]]; onPicked: (v) => Config.prayBefore = v }
-                }
-                Row2 {
-                    visible: Config.prayOn && hit
-                    title: st.cc.tr("Son du rappel", "Reminder sound")
-                    hint: Config.prayTone === "adhan" ? (Config.prayFile ? Config.prayFile.split("/").pop() : st.cc.tr("Choisis ton fichier audio ; en attendant, le son « Doux »", "Pick your audio file; until then, the \"Soft\" sound"))
-                        : st.cc.tr("Ce que tu écoutes baisse un peu, puis remonte", "What you're listening to dips, then comes back")
-                    Chip { cc: st.cc; h: 34; visible: Config.prayTone === "adhan"; text: st.cc.tr("Choisir…", "Choose…"); onClicked: adhanDlg.open(); anchors.verticalCenter: parent.verticalCenter }
-                    Seg { cc: st.cc; value: Config.prayTone; options: [["aucun", st.cc.tr("Aucun", "None")], ["doux", st.cc.tr("Doux", "Soft")], ["souffle", st.cc.tr("Souffle", "Breath")], ["gouttes", st.cc.tr("Gouttes", "Drops")], ["adhan", "Adhan"]]
-                        onPicked: (v) => { Config.prayTone = v; if (v === "adhan") { if (!Config.prayFile) adhanDlg.open() } else Pray.hear(v, 0) } }
-                }
-                Row2 {
-                    visible: Config.prayOn && Pray.ready && hit
-                    title: st.cc.tr("Essayer", "Try it"); hint: st.cc.tr("Un exemple de rappel, ou la tuile dans la page Agenda", "A sample reminder, or the tile on the Agenda page")
-                    Chip { cc: st.cc; h: 34; text: st.cc.tr("Voir un rappel", "Show a reminder"); onClicked: Pray.sample() }
-                    Chip { cc: st.cc; h: 34; active: true; text: st.cc.tr("Ajouter la tuile", "Add the tile"); onClicked: st.prayTile() }
-                }
-                Row2 {
-                    visible: Config.prayOn && Pray.ready && hit
-                    title: "Ramadan"; hint: st.cc.tr("Il s'allume seul le premier jour, et s'éteint après l'Aïd", "It turns on by itself on the first day, and off after Eid")
-                    Switch { cc: st.cc; checked: Config.ramOn; onToggled: (on) => Config.ramOn = on; anchors.verticalCenter: parent.verticalCenter }
-                }
-                Row2 {
-                    visible: Ramadan.able && hit
-                    title: st.cc.tr("Dates du ramadan", "Ramadan dates"); hint: st.cc.tr("Selon les pays, il commence le même jour que l'Arabie saoudite ou le lendemain", "Depending on the country, it starts with Saudi Arabia or a day later")
-                    Seg { cc: st.cc; value: Config.ramFollow; options: [["pays", st.cc.tr("Mon pays", "My country")], ["saoudite", st.cc.tr("Arabie saoudite", "Saudi Arabia")]]; onPicked: (v) => Config.ramFollow = v }
-                }
-                Row2 {
-                    visible: Ramadan.able && !!Ramadan.info && hit
-                    title: st.cc.tr("Décaler d'un jour", "Shift by a day"); hint: st.cc.tr("Si ta mosquée annonce une autre date. Seulement pour cette année", "If your mosque announces another date. For this year only")
-                    Seg { cc: st.cc; value: Ramadan.info ? Ramadan.info.d : 0; options: [[-1, st.cc.tr("Un jour avant", "A day earlier")], [0, st.cc.tr("Non", "No")], [1, st.cc.tr("Un jour après", "A day later")]]; onPicked: (v) => Ramadan.set("d", v) }
-                }
-                Row2 {
-                    visible: Ramadan.able && hit
-                    title: st.cc.tr("Compte à rebours dans la pastille", "Countdown in the pill"); hint: st.cc.tr("Jusqu'à l'iftar, et avant la fin du suhoor", "Until iftar, and before suhoor ends")
-                    Seg { cc: st.cc; value: Config.ramPill; options: [["heure", st.cc.tr("La dernière heure", "The last hour")], ["jour", st.cc.tr("Toute la journée", "All day")], ["non", st.cc.tr("Non", "No")]]; onPicked: (v) => Config.ramPill = v }
-                }
-                Row2 {
-                    visible: Ramadan.able && hit
-                    title: st.cc.tr("Rappel pour le suhoor", "Suhoor reminder"); hint: st.cc.tr("Avant Fajr, si ton PC est allumé", "Before Fajr, if your PC is on")
-                    Seg { cc: st.cc; value: Config.ramSuhoor; options: [[0, st.cc.tr("Non", "No")], [30, "30 min"], [45, "45 min"], [60, "1 h"]]; onPicked: (v) => Config.ramSuhoor = v }
-                }
-            }
-            Column {   // ---- maj
-                visible: st.query ? st.anyHit(this) : st.tab === "maj"
-                onVisibleChanged: if (visible && !st.query) Upd.read()
-                width: parent.width; spacing: 10
-                UpdateCard { cc: st.cc; width: parent.width; height: implicitHeight; visible: !st.query || st.words("mise à jour mises version installer nouveautés update install") }
-                Row2 {
-                    title: st.cc.tr("Me prévenir", "Tell me"); hint: st.cc.tr("Une fois par version, jamais pendant un jeu ou une vidéo", "Once per version, never during a game or a video")
-                    Seg { cc: st.cc; value: Config.majTell; options: [["pastille", st.cc.tr("Dans la pastille", "In the pill")], ["point", st.cc.tr("Un point sur Réglages", "A dot on Settings")], ["jamais", st.cc.tr("Jamais", "Never")]]; onPicked: (v) => Config.majTell = v }
-                }
-                Row2 {
-                    title: st.cc.tr("Vérifier tout seul", "Check by itself"); hint: st.cc.tr("Une fois par jour. L'installation, c'est toujours toi qui la lances", "Once a day. Installing is always up to you")
-                    Switch { cc: st.cc; checked: Config.majAuto; onToggled: (on) => Config.majAuto = on; anchors.verticalCenter: parent.verticalCenter }
-                }
-                KeepCard { cc: st.cc; width: parent.width; height: implicitHeight; visible: !st.query || st.words("revenir arrière ancienne version retour rollback back previous") }
-                Row2 {
-                    title: st.cc.tr("Revenir tout seul si ça casse", "Go back by itself if it breaks"); hint: st.cc.tr("Si les pastilles ne démarrent pas après une mise à jour, la version d'avant revient", "If the pills don't start after an update, the previous version comes back")
-                    Switch { cc: st.cc; checked: Config.majBack; onToggled: (on) => Config.majBack = on; anchors.verticalCenter: parent.verticalCenter }
-                }
-                KeepCard { cc: st.cc; saves: true; width: parent.width; height: implicitHeight; visible: !st.query || st.words("sauvegarde réglages reprendre fichier exporter backup restore export"); onFile: saveDlg.open() }
-            }
-            Column {   // ---- lock
-                visible: st.query ? st.anyHit(this) : st.tab === "lock"
-                width: parent.width; spacing: 10
-                Card { height: 112; visible: !st.query
-                    Label { x: 16; y: 14; cc: st.cc; px: 15; bold: true; text: st.cc.tr("Voir les écrans", "See the screens") }
-                    Row { x: 16; y: 42; width: parent.width - 32; spacing: 9
-                        Repeater { model: [["lock", "Verrouiller", "Lock", "lock"], ["timer", "Inactivité", "Idle", "idle"], ["power", "Quitter", "Leave", "quit"], ["playi", "Accueil", "Welcome", "hello"]]
-                            delegate: CardButton { required property var modelData; cc: st.cc; strong: true; icon: modelData[0]; text: st.cc.fr ? modelData[1] : modelData[2]; width: (parent.width - 27) / 4; height: 56
-                                onClicked: { ShellState.ccOpen = false; if (modelData[3] === "lock") ShellState.leave("lock"); else if (modelData[3] === "quit") ShellState.leave(""); else if (modelData[3] === "idle") ShellState.tryIdle(); else ShellState.tryHello() } } } } }
-                Row2 {
-                    title: st.cc.tr("Fond pendant le verrouillage", "Wallpaper while locked")
-                    Seg { cc: st.cc; value: Config.lockWall; options: [["anim", st.cc.tr("Animé", "Animated")], ["fixe", st.cc.tr("Fixe", "Still")]]; onPicked: (v) => Config.lockWall = v }
-                }
-                Row2 {
-                    title: st.cc.tr("Notifications sur l'écran verrouillé", "Notifications while locked")
-                    Seg { cc: st.cc; value: Config.lockNotif; options: [["rien", st.cc.tr("Rien", "None")], ["nombre", st.cc.tr("Le nombre", "Count")], ["contenu", st.cc.tr("Le contenu", "Content")]]; onPicked: (v) => Config.lockNotif = v }
-                }
-                Row2 {
-                    title: st.cc.tr("Lecteur de musique", "Music player")
-                    hint: st.cc.tr("Pause et chanson suivante sans déverrouiller", "Pause and skip without unlocking")
-                    Switch { cc: st.cc; checked: Config.lockMusic; onToggled: (on) => Config.lockMusic = on; anchors.verticalCenter: parent.verticalCenter }
-                }
-                Row2 {
-                    title: st.cc.tr("Météo", "Weather")
-                    Switch { cc: st.cc; checked: Config.lockWeather; onToggled: (on) => Config.lockWeather = on; anchors.verticalCenter: parent.verticalCenter }
-                }
-                Row2 {
-                    title: st.cc.tr("Emblèmes à la place des points", "Emblems instead of dots")
-                    hint: st.cc.tr("Pour le mot de passe", "For the password")
-                    Switch { cc: st.cc; checked: Config.lockEmblems; onToggled: (on) => Config.lockEmblems = on; anchors.verticalCenter: parent.verticalCenter }
-                }
-                Row2 {
-                    title: st.cc.tr("Prévenir 10 s avant de verrouiller", "Warn 10 s before locking")
-                    Switch { cc: st.cc; checked: Config.lockWarn; onToggled: (on) => Config.lockWarn = on; anchors.verticalCenter: parent.verticalCenter }
-                }
-                Row2 {
-                    title: st.cc.tr("Verrouiller après", "Lock after")
-                    Seg { cc: st.cc; value: st.sleep ? st.sleep.lock : -1; options: [[0, st.cc.tr("Jamais", "Never")], [5, "5 min"], [10, "10 min"], [15, "15 min"], [30, "30 min"], [60, "60 min"]]; onPicked: (v) => st.cc.helper("sleep-set lock " + v, o => { if (o) st.sleep = o }) }
-                }
-                Row2 {
-                    title: st.cc.tr("Éteindre l'écran après", "Turn the screen off after")
-                    Seg { cc: st.cc; value: st.sleep ? st.sleep.screenOff : -1; options: [[0, st.cc.tr("Jamais", "Never")], [5, "5 min"], [10, "10 min"], [15, "15 min"], [30, "30 min"], [60, "60 min"]]; onPicked: (v) => st.cc.helper("sleep-set screenoff " + v, o => { if (o) st.sleep = o }) }
-                }
-                Row2 {
-                    title: st.cc.tr("Mettre en veille après", "Sleep after")
-                    hint: !st.sleep ? "" : (st.sleep.blockers || []).length === 0 ? st.cc.tr("Rien n'empêche la veille en ce moment", "Nothing is blocking sleep") : st.cc.tr("Bloquée par ", "Blocked by ") + st.sleep.blockers.join(", ")
-                    Seg { cc: st.cc; value: st.sleep ? st.sleep.suspend : -1; options: [[0, st.cc.tr("Jamais", "Never")], [5, "5 min"], [15, "15 min"], [30, "30 min"], [60, "60 min"]]; onPicked: (v) => st.cc.helper("sleep-set suspend " + v, o => { if (o) st.sleep = o }) }
-                }
-                Row2 {
-                    title: st.cc.tr("Délai avant d'éteindre", "Delay before shutting down")
-                    hint: st.cc.tr("Le temps de changer d'avis", "Time to change your mind")
-                    Seg { cc: st.cc; value: Config.quitDelay; options: [[0, st.cc.tr("Aucun", "None")], [5, "5 s"], [10, "10 s"]]; onPicked: (v) => Config.quitDelay = v }
-                }
-            }
-            Column {   // ---- gen
-                visible: st.query ? st.anyHit(this) : st.tab === "gen"
-                width: parent.width; spacing: 10
-                Row2 {
-                    title: st.cc.tr("Photo de profil", "Profile picture")
-                    hint: st.cc.tr("Centre de contrôle, écran de verrouillage et session KDE", "Control centre, lock screen and KDE session")
-                    Rectangle {
-                        width: 40; height: 40; radius: 20; color: st.cc.t.acc
-                        RoundArt { id: face; anchors.fill: parent; source: ShellState.avatarUrl }
-                        Label { anchors.centerIn: parent; visible: !face.ready; cc: st.cc; display: true; bold: true; px: 17; color: st.cc.t.af; text: ((st.cc.hw.user || {}).firstName || "?").charAt(0) }
-                    }
-                    Chip { anchors.verticalCenter: parent.verticalCenter; cc: st.cc; h: 36; active: true; icon: "image"; text: st.cc.tr("Choisir une image", "Choose an image"); onClicked: avatarDlg.open() }
-                }
-                Row2 {
-                    title: st.cc.tr("Langue", "Language")
-                    Seg { cc: st.cc; value: st.cc.fr ? "fr" : "en"; options: [["fr", "Français"], ["en", "English"]]; onPicked: (v) => st.cc.backend.saveConfig("lang", v) }
-                }
-                Row2 {
-                    title: st.cc.tr("Format de l'heure", "Time format")
-                    Seg { cc: st.cc; value: st.cc.h12; options: [[false, st.cc.tr("24 heures", "24 hours")], [true, "AM / PM"]]; onPicked: (v) => st.setH12(v) }
-                }
-                Row2 {
-                    title: st.cc.tr("Heure du bureau", "Desktop clock")
-                    hint: st.cc.tr("Fuseau de l'heure et de la date affichées sur le fond d'écran", "Time zone of the clock shown on the wallpaper")
-                    Column {
-                        spacing: 6
-                        Flow { width: 300; spacing: 6
-                            Chip { cc: st.cc; h: 26; text: st.cc.tr("Celle de l'ordinateur", "Computer's"); active: !Config.deskTz; onClicked: { Config.deskTzLabel = ""; Config.deskTz = "" } }
-                            Chip { visible: !!Config.deskTz; cc: st.cc; h: 26; active: true; text: Config.deskTzLabel || Config.deskTz } }
-                        Field { placeholder: st.cc.tr("Une ville (Tokyo, Bamako…)", "A city (Tokyo, Bamako…)"); onDone: (v) => st.searchTz(v) }
-                        Flow { width: 300; spacing: 6; visible: st.tzResults.length > 0
-                            Repeater { model: st.tzResults
-                                delegate: Chip { required property var modelData; cc: st.cc; h: 26; text: modelData.label
-                                    onClicked: { Config.deskTzLabel = modelData.name; Config.deskTz = modelData.tz; st.tzResults = [] } } } }
-                    }
-                }
-                Row2 {
-                    title: st.cc.tr("Ville de la météo", "Weather city")
-                    hint: st.cc.tr("Données Open-Meteo, sans compte", "Open-Meteo data, no account")
-                    Column {
-                        spacing: 6
-                        Field { placeholder: Config.cityLabel || Config.tr("Ta ville", "Your city"); onDone: (v) => st.searchCity(v) }
-                        Flow {   // villes trouvées : on choisit la bonne
-                            width: 300; spacing: 6; visible: st.cityResults.length > 0
-                            Repeater {
-                                model: st.cityResults
-                                delegate: Chip { required property var modelData; cc: st.cc; h: 26; text: modelData.label; onClicked: st.pickCity(modelData) }
-                            }
-                        }
-                        Status { ok: st.cityOk; text: st.cityStatus }
-                    }
-                }
-                Row2 {
-                    title: st.cc.tr("Agenda Google", "Google Calendar")
-                    hint: st.cc.tr("Colle l'« adresse secrète au format iCal » (Google Agenda > Paramètres de l'agenda)", "Paste the \"secret address in iCal format\"")
-                    Column {
-                        spacing: 6
-                        Field { placeholder: st.cc.agendaConfigured ? st.cc.tr("Adresse enregistrée (colle pour remplacer)", "Saved (paste to replace)") : "https://calendar.google.com/…/basic.ics"
-                            onDone: (v) => { if (v) st.checkAgenda(v) } }
-                        Status { ok: st.agendaOk; text: st.agendaStatus }
-                    }
-                }
-                Row2 {
-                    title: st.cc.tr("Flux RSS", "RSS feed")
-                    Column {
-                        spacing: 6
-                        Field { text: st.cc.store.rss || ""; onDone: (v) => st.checkRss(v) }
-                        Status { ok: st.rssOk; text: st.rssStatus }
-                    }
-                }
-            }
-            // ---------------------------------------------------------- Dispositions
             Column {
                 visible: st.query ? st.tabHit("disposition dispositions layout layouts mode tuile tile") : st.tab === "lays"
                 width: parent.width; spacing: 8
+                PageHead { page: "lays" }
                 Label { cc: st.cc; muted: true; px: 13; width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3
                     text: st.cc.tr("Crée autant de dispositions que tu veux. Sans disposition, le sélecteur disparaît. Lie une disposition à un mode pour qu'elle s'applique toute seule.", "Create as many layouts as you like. With none, the selector disappears. Link a layout to a mode so it applies by itself.") }
                 Rectangle { visible: !(st.cc.store.lays || []).length; width: parent.width; height: 44; radius: st.cc.t.radiusTile; color: "transparent"; border.width: 1; border.color: Qt.rgba(Qt.color(st.cc.t.tx).r, Qt.color(st.cc.t.tx).g, Qt.color(st.cc.t.tx).b, 0.12)
@@ -621,10 +412,206 @@ Item {
                         st.cc.store.sets[id] = JSON.parse(JSON.stringify(st.cc.store.sets[st.cc.layoutId] || st.cc.store.sets.base))
                         lays.push({ id: id, name: st.cc.tr("Disposition ", "Layout ") + (lays.length + 1), mode: "none" }); st.cc.store.lays = lays; st.cc.store.laySel = id; st.cc.saveData() } }
             }
-
+            Page {   // ---- notif
+                page: "notif"
+                Sec { text: st.cc.tr("Quand elles arrivent", "When they arrive") }
+                Row2 {
+                    title: st.cc.tr("Où elles arrivent", "Where they show up")
+                    hint: st.cc.tr("Dans la pastille du milieu, ou en haut à droite", "In the middle pill, or top right")
+                    Seg { cc: st.cc; value: Config.notifPlace; options: [["pastille", st.cc.tr("Dans la pastille", "In the pill")], ["coin", st.cc.tr("En haut à droite", "Top right")]]; onPicked: (v) => Config.notifPlace = v }
+                }
+                Row2 {
+                    title: st.cc.tr("Combien de temps", "How long")
+                    Seg { cc: st.cc; value: Config.notifTime; options: [[3, "3 s"], [5, "5 s"], [10, "10 s"]]; onPicked: (v) => Config.notifTime = v }
+                }
+                Row2 {
+                    title: st.cc.tr("Petit son à l'arrivée", "Little sound on arrival")
+                    Switch { cc: st.cc; checked: Config.notifSound; onToggled: (on) => Config.notifSound = on; anchors.verticalCenter: parent.verticalCenter }
+                }
+                Sec { text: st.cc.tr("Pour être tranquille", "For some quiet") }
+                Row2 {
+                    title: st.cc.tr("Ne pas déranger", "Do not disturb"); hint: st.cc.tr("Tout arrive dans l'agenda, sans bulle", "Everything lands in the agenda, no pop-up")
+                    Switch { cc: st.cc; checked: Notifs.dnd; onToggled: (on) => Notifs.setDnd(on ? -1 : 0); anchors.verticalCenter: parent.verticalCenter }
+                }
+                Row2 {
+                    title: st.cc.tr("Appli par appli", "App by app"); hint: st.cc.tr("Les réglages de KDE", "KDE's own settings")
+                    Chip { cc: st.cc; h: 36; active: true; text: st.cc.tr("Ouvrir", "Open"); onClicked: st.cc.open("systemsettings kcm_notifications") }
+                }
+            }
+            Page {   // ---- pray
+                page: "pray"
+                Row2 {
+                    title: st.cc.tr("Rappels de prière", "Prayer reminders")
+                    hint: st.cc.tr("Les cinq prières du jour, calculées sur ton PC, même sans Internet", "The five daily prayers, computed on your PC, even offline")
+                    Switch { cc: st.cc; checked: Config.prayOn; onToggled: (on) => Config.prayOn = on; anchors.verticalCenter: parent.verticalCenter }
+                }
+                RamCard { cc: st.cc; width: parent.width; height: implicitHeight; visible: !st.query && Ramadan.able && !!Ramadan.info && (Ramadan.question !== "" || Ramadan.day > 0 || Ramadan.info.s - Ramadan.dn <= 7) }
+                Card {   // les horaires du jour
+                    height: 214; visible: Config.prayOn && Pray.ready && (!st.query || st.words("horaires prière mosquée ajuster fajr dhuhr asr maghrib isha prayer times"))
+                    Label { x: 16; y: 15; cc: st.cc; px: 15; bold: true; text: st.cc.tr("Aujourd'hui, ", "Today, ") + Pray.city }
+                    Label { anchors.right: parent.right; anchors.rightMargin: 16; y: 16; cc: st.cc; px: 12.5; muted: true; text: Pray.day ? st.cc.tr("Lever du soleil à ", "Sunrise at ") + Pray.hm(Pray.day.sun) : "" }
+                    Row { x: 16; y: 46; width: parent.width - 32; spacing: 10
+                        Repeater { model: 5
+                            delegate: Rectangle { id: pd; required property int index; readonly property bool on: !!Pray.next && Pray.next.i === index; readonly property bool rings: Pray.active(index); readonly property int sh: (Config.prayShift || [])[index] || 0
+                                width: (parent.width - 40) / 5; height: 116; radius: st.cc.t.radiusTile; color: on ? st.cc.t.soft : st.cc.t.surf; border.width: on ? 2 : 0; border.color: st.cc.t.acc
+                                IconButton { cc: st.cc; size: 28; round: true; bg: "transparent"; y: 5; anchors.horizontalCenter: parent.horizontalCenter; icon: pd.rings ? "bell" : "belloff"; tip: pd.rings ? st.cc.tr("Couper ce rappel", "Mute this reminder") : st.cc.tr("Remettre ce rappel", "Turn this reminder back on"); onClicked: Pray.toggle(pd.index) }
+                                Label { y: 35; anchors.horizontalCenter: parent.horizontalCenter; cc: st.cc; px: 13.5; bold: true; text: Pray.name(pd.index, Pray.day); opacity: pd.rings ? 1 : 0.55 }
+                                Label { y: 53; anchors.horizontalCenter: parent.horizontalCenter; cc: st.cc; px: Config.use12h ? 17 : 22; bold: true; display: true; text: Pray.day ? Pray.hm(Pray.day.t[pd.index]) : ""; opacity: pd.rings ? 1 : 0.55 }
+                                Row { y: 86; anchors.horizontalCenter: parent.horizontalCenter; spacing: 1
+                                    PlusMinus { sign: -1; i: pd.index }
+                                    Label { width: 50; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter; cc: st.cc; px: 11.5; muted: true; text: pd.sh ? (pd.sh > 0 ? "+" : "-") + Math.abs(pd.sh) + " min" : st.cc.tr("ajuster", "adjust") }
+                                    PlusMinus { sign: 1; i: pd.index } } } } }
+                    Label { x: 16; y: 175; width: parent.width - 32; cc: st.cc; px: 12.5; muted: true; wrapMode: Text.WordWrap; maximumLineCount: 2; text: st.cc.tr("Clique sur une cloche pour couper le rappel de cette prière. Avec + et -, cale les horaires sur ceux de ta mosquée.", "Click a bell to mute that prayer's reminder. Use + and - to match your mosque's times.") } }
+                Row2 {
+                    visible: Config.prayOn && hit
+                    title: st.cc.tr("Lieu", "Place")
+                    hint: st.prayPick || !Pray.auto ? st.cc.tr("Avec le fuseau horaire de cette ville", "With that city's time zone") : Pray.ready ? st.cc.tr("Suit la ville de la météo (", "Follows the weather city (") + Pray.city + st.cc.tr(") et son fuseau horaire", ") and its time zone") : st.cc.tr("Choisis d'abord la ville de la météo dans Général, ou une autre ville ici", "First pick the weather city in General, or another city here")
+                    Column { spacing: 8
+                        Seg { cc: st.cc; anchors.right: parent.right; value: !Pray.auto || st.prayPick; options: [[false, st.cc.tr("Automatique", "Automatic")], [true, st.cc.tr("Une autre ville", "Another city")]]; onPicked: (v) => { st.prayPick = v; st.prayResults = []; Config.prayAuto = !v } }
+                        Field { visible: !Pray.auto || st.prayPick; placeholder: Config.prayCity || st.cc.tr("Une ville (Bamako, Istanbul…)", "A city (Bamako, Istanbul…)"); onDone: (v) => { if (v.trim()) st.searchPray(v) } }
+                        Flow { width: 300; spacing: 6; visible: st.prayResults.length > 0
+                            Repeater { model: st.prayResults
+                                delegate: Chip { required property var modelData; cc: st.cc; h: 26; text: modelData.label
+                                    onClicked: { Config.prayTz = modelData.tz; Config.prayLat = modelData.lat; Config.prayLon = modelData.lon; Config.prayCity = modelData.label; Config.prayAuto = false; st.prayResults = []; st.prayPick = false } } } } }
+                }
+                Sec { when: Config.prayOn && Pray.ready; text: st.cc.tr("Le rappel", "The reminder") }
+                Row2 {
+                    visible: Config.prayOn && hit
+                    title: st.cc.tr("Prévenir avant", "Remind me before"); hint: st.cc.tr("En plus du rappel à l'heure", "On top of the reminder at prayer time")
+                    Seg { cc: st.cc; value: Config.prayBefore; options: [[0, st.cc.tr("Non", "No")], [5, "5 min"], [10, "10 min"], [15, "15 min"]]; onPicked: (v) => Config.prayBefore = v }
+                }
+                Row2 {
+                    visible: Config.prayOn && hit
+                    title: st.cc.tr("Son du rappel", "Reminder sound")
+                    hint: Config.prayTone === "adhan" ? (Config.prayFile ? Config.prayFile.split("/").pop() : st.cc.tr("Choisis ton fichier audio ; en attendant, le son « Doux »", "Pick your audio file; until then, the \"Soft\" sound"))
+                        : st.cc.tr("Ce que tu écoutes baisse un peu, puis remonte", "What you're listening to dips, then comes back")
+                    Chip { cc: st.cc; h: 34; visible: Config.prayTone === "adhan"; text: st.cc.tr("Choisir…", "Choose…"); onClicked: adhanDlg.open(); anchors.verticalCenter: parent.verticalCenter }
+                    Seg { cc: st.cc; value: Config.prayTone; options: [["aucun", st.cc.tr("Aucun", "None")], ["doux", st.cc.tr("Doux", "Soft")], ["souffle", st.cc.tr("Souffle", "Breath")], ["gouttes", st.cc.tr("Gouttes", "Drops")], ["adhan", "Adhan"]]
+                        onPicked: (v) => { Config.prayTone = v; if (v === "adhan") { if (!Config.prayFile) adhanDlg.open() } else Pray.hear(v, 0) } }
+                }
+                Row2 {
+                    visible: Config.prayOn && Pray.ready && hit
+                    title: st.cc.tr("Essayer", "Try it"); hint: st.cc.tr("Un exemple de rappel, ou la tuile dans la page Agenda", "A sample reminder, or the tile on the Agenda page")
+                    Chip { cc: st.cc; h: 34; text: st.cc.tr("Voir un rappel", "Show a reminder"); onClicked: Pray.sample() }
+                    Chip { cc: st.cc; h: 34; active: true; text: st.cc.tr("Ajouter la tuile", "Add the tile"); onClicked: st.prayTile() }
+                }
+                Sec { when: Config.prayOn && Pray.ready; text: st.cc.tr("Pour aller plus loin", "Going further") }
+                Fold {
+                    visible: Config.prayOn && Pray.ready
+                    title: st.cc.tr("Méthode de calcul", "Calculation method"); hint: st.cc.tr("À ouvrir si les horaires ne collent pas à ceux de ta mosquée", "Open it if the times don't match your mosque's")
+                    Card {   // la méthode, expliquée
+                        height: mc.height + 32; visible: Config.prayOn && Pray.ready && (!st.query || st.words("méthode calcul angle degrés fajr isha mosquée aube nuit soleil horizon method"))
+                        Column { id: mc; x: 16; y: 16; width: parent.width - 32; spacing: 9
+                            Label { cc: st.cc; px: 15; bold: true; text: st.cc.tr("Méthode de calcul", "Calculation method") }
+                            Label { width: parent.width; cc: st.cc; px: 13; muted: true; wrapMode: Text.WordWrap; maximumLineCount: 6; text: st.cc.tr("Fajr commence quand le ciel s'éclaircit, avant le lever du soleil. Isha commence quand la nuit est vraiment tombée. Mais à partir de quand il fait « vraiment nuit » ? Ça se mesure à la profondeur du soleil sous l'horizon, en degrés, et toutes les mosquées n'ont pas choisi le même chiffre.", "Fajr starts when the sky begins to brighten, before sunrise. Isha starts once night has really fallen. But when is it \"really night\"? It is measured by how deep the sun is below the horizon, in degrees, and not every mosque picked the same number.") }
+                            ClippingRectangle { id: dr; width: parent.width; height: 176; radius: st.cc.t.radiusTile; color: "transparent"
+                                readonly property var m: Pr.method(Pray.methodId)
+                                component Ink: Text { color: "white"; font.family: st.cc.t.fontBody; font.pixelSize: 13; font.weight: Font.DemiBold; textFormat: Text.PlainText }
+                                Canvas { id: dc; anchors.fill: parent; onPaint: Pr.explain(getContext("2d"), width, height, dr.m); onWidthChanged: requestPaint()
+                                    Connections { target: dr; function onMChanged() { dc.requestPaint() } } }
+                                Repeater { model: [0, 4]
+                                    delegate: Column { required property int modelData; x: dr.width * (modelData ? 0.856 : 0.144) - width / 2; y: 9
+                                        Ink { text: Pray.names[modelData]; font.pixelSize: 14; font.weight: Font.Bold; anchors.horizontalCenter: parent.horizontalCenter }
+                                        Ink { text: Pray.day ? Pray.hm(Pray.day.t[modelData]) : ""; font.pixelSize: 17; font.weight: Font.ExtraBold; anchors.horizontalCenter: parent.horizontalCenter } } }
+                                Ink { text: st.cc.tr("Le jour", "Daytime"); anchors.horizontalCenter: parent.horizontalCenter; y: 38 }
+                                Ink { text: Pray.day ? st.cc.tr("Lever ", "Sunrise ") + Pray.hm(Pray.day.sun) : ""; x: dr.width * 0.3; y: 70 }
+                                Ink { text: Pray.day ? "Maghrib " + Pray.hm(Pray.day.t[3]) : ""; x: dr.width * 0.7 - width; y: 70 }
+                                Ink { text: String(dr.m.f).replace(".", st.cc.fr ? "," : ".") + st.cc.tr("° sous l'horizon", "° below the horizon"); x: dr.width * 0.144 + 22; y: Pr.depth(0, dr.m.f) - height / 2 }
+                                Ink { text: dr.m.m ? dr.m.m + st.cc.tr(" min après Maghrib", " min after Maghrib") : dr.m.i + st.cc.tr("° sous l'horizon", "° below the horizon"); x: dr.width * 0.856 - 22 - width; y: Pr.depth(0, dr.m.m ? 17 : dr.m.i) - height / 2 } }
+                            Repeater { model: [null].concat(Pr.METHODS)
+                                delegate: Rectangle { id: mt; required property var modelData; readonly property bool auto: !modelData; readonly property bool on: auto ? !Config.prayMethod : Config.prayMethod === modelData.id
+                                    readonly property var d: { Pray.day; Config.prayAsr; return Pray.ready && Config.prayOn ? Pray.preview(auto ? Pr.usual(Pray.tz) : modelData.id) : null }
+                                    width: mc.width; height: 52; radius: st.cc.t.radiusTile; color: on ? st.cc.t.soft : mtm.containsMouse ? st.cc.t.track : st.cc.t.surf; border.width: on ? 2 : 0; border.color: st.cc.t.acc
+                                    Column { x: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 170; spacing: 1
+                                        Label { width: parent.width; cc: st.cc; px: 14; bold: true; text: mt.auto ? st.cc.tr("Automatique", "Automatic") : st.cc.fr ? mt.modelData.fr : mt.modelData.en }
+                                        Label { width: parent.width; cc: st.cc; px: 12; muted: true; text: mt.auto ? st.cc.tr("D'après ta ville : ", "Based on your city: ") + Pr.method(Pr.usual(Pray.tz))[st.cc.fr ? "fr" : "en"] : st.cc.fr ? mt.modelData.dfr : mt.modelData.den } }
+                                    Row { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 16
+                                        Repeater { model: [0, 4]
+                                            delegate: Column { required property int modelData
+                                                Label { cc: st.cc; px: 11; muted: true; text: Pray.names[modelData]; anchors.horizontalCenter: parent.horizontalCenter }
+                                                Label { cc: st.cc; px: 14.5; bold: true; font.features: ({ "tnum": 1 }); text: mt.d ? Pray.hm(mt.d.t[modelData]) : ""; anchors.horizontalCenter: parent.horizontalCenter } } } }
+                                    MouseArea { id: mtm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Config.prayMethod = mt.auto ? "" : mt.modelData.id } } }
+                            Label { width: parent.width; cc: st.cc; px: 13; muted: true; wrapMode: Text.WordWrap; maximumLineCount: 4; text: st.cc.tr("Plus le chiffre est grand, plus Fajr est tôt et Isha est tard. Dhuhr, Asr et Maghrib ne changent pas. Si tu hésites, prends celle qui donne les mêmes heures que ta mosquée.", "The bigger the number, the earlier Fajr and the later Isha. Dhuhr, Asr and Maghrib don't change. If in doubt, pick the one that matches your mosque.") } }
+                    }
+                    Row2 {
+                        visible: Config.prayOn && hit
+                        title: st.cc.tr("Calcul de l'Asr", "Asr calculation")
+                        hint: Config.prayAsr === "hanafite" ? st.cc.tr("Quand ton ombre s'est allongée de deux fois ta taille depuis midi", "When your shadow has grown by twice your height since noon") : st.cc.tr("Quand ton ombre s'est allongée d'une fois ta taille depuis midi", "When your shadow has grown by your height since noon")
+                        Seg { cc: st.cc; value: Config.prayAsr; options: [["standard", "Standard"], ["hanafite", st.cc.tr("Hanafite", "Hanafi")]]; onPicked: (v) => Config.prayAsr = v }
+                    }
+                }
+                Fold {
+                    visible: Config.prayOn && Pray.ready
+                    title: st.cc.tr("Ramadan", "Ramadan"); hint: st.cc.tr("Iftar, suhoor, dates", "Iftar, suhoor, dates")
+                    Row2 {
+                        visible: Config.prayOn && Pray.ready && hit
+                        title: "Ramadan"; hint: st.cc.tr("Il s'allume seul le premier jour, et s'éteint après l'Aïd", "It turns on by itself on the first day, and off after Eid")
+                        Switch { cc: st.cc; checked: Config.ramOn; onToggled: (on) => Config.ramOn = on; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                    RamCard { cc: st.cc; width: parent.width; height: implicitHeight; visible: Ramadan.able && !!Ramadan.info && (!st.query || st.words("ramadan iftar suhoor aïd jeûne date eid fasting")) }
+                    Row2 {
+                        visible: Ramadan.able && hit
+                        title: st.cc.tr("Dates du ramadan", "Ramadan dates"); hint: st.cc.tr("Selon les pays, il commence le même jour que l'Arabie saoudite ou le lendemain", "Depending on the country, it starts with Saudi Arabia or a day later")
+                        Seg { cc: st.cc; value: Config.ramFollow; options: [["pays", st.cc.tr("Mon pays", "My country")], ["saoudite", st.cc.tr("Arabie saoudite", "Saudi Arabia")]]; onPicked: (v) => Config.ramFollow = v }
+                    }
+                    Row2 {
+                        visible: Ramadan.able && !!Ramadan.info && hit
+                        title: st.cc.tr("Décaler d'un jour", "Shift by a day"); hint: st.cc.tr("Si ta mosquée annonce une autre date. Seulement pour cette année", "If your mosque announces another date. For this year only")
+                        Seg { cc: st.cc; value: Ramadan.info ? Ramadan.info.d : 0; options: [[-1, st.cc.tr("Un jour avant", "A day earlier")], [0, st.cc.tr("Non", "No")], [1, st.cc.tr("Un jour après", "A day later")]]; onPicked: (v) => Ramadan.set("d", v) }
+                    }
+                    Row2 {
+                        visible: Ramadan.able && hit
+                        title: st.cc.tr("Compte à rebours dans la pastille", "Countdown in the pill"); hint: st.cc.tr("Jusqu'à l'iftar, et avant la fin du suhoor", "Until iftar, and before suhoor ends")
+                        Seg { cc: st.cc; value: Config.ramPill; options: [["heure", st.cc.tr("La dernière heure", "The last hour")], ["jour", st.cc.tr("Toute la journée", "All day")], ["non", st.cc.tr("Non", "No")]]; onPicked: (v) => Config.ramPill = v }
+                    }
+                    Row2 {
+                        visible: Ramadan.able && hit
+                        title: st.cc.tr("Rappel pour le suhoor", "Suhoor reminder"); hint: st.cc.tr("Avant Fajr, si ton PC est allumé", "Before Fajr, if your PC is on")
+                        Seg { cc: st.cc; value: Config.ramSuhoor; options: [[0, st.cc.tr("Non", "No")], [30, "30 min"], [45, "45 min"], [60, "1 h"]]; onPicked: (v) => Config.ramSuhoor = v }
+                    }
+                }
+            }
+            Page {   // ---- cap
+                page: "cap"
+                Card { height: 92; visible: !st.query
+                    Item { x: 16; y: 14; width: parent.width - 32; height: 64
+                        Row { anchors.fill: parent; spacing: 9
+                            Repeater { model: [["scan", "Une zone", "A region", "zone"], ["window", "Une fenêtre", "A window", "fenetre"], ["monitor", "Tout l'écran", "Full screen", "ecran"], ["video", "Vidéo", "Video", "video"]]
+                                delegate: CardButton { required property var modelData; cc: st.cc; strong: true; icon: modelData[0]; text: st.cc.fr ? modelData[1] : modelData[2]; width: (parent.width - 27) / 4; height: 64; onClicked: ShellState.capture(modelData[3]) } } } } }
+                Sec { text: st.cc.tr("Une fois prise", "Once taken") }
+                Row2 {
+                    title: st.cc.tr("Après une capture", "After a capture")
+                    Seg { cc: st.cc; value: Config.capAfter; options: [["montrer", st.cc.tr("Me montrer", "Show me")], ["annoter", st.cc.tr("Annoter", "Annotate")], ["rien", st.cc.tr("Rien", "Nothing")]]; onPicked: (v) => Config.capAfter = v }
+                }
+                Row2 {
+                    title: st.cc.tr("Copier automatiquement", "Copy automatically")
+                    hint: st.cc.tr("Tu peux coller juste après", "Paste right after")
+                    Switch { cc: st.cc; checked: Config.capCopy; onToggled: (on) => Config.capCopy = on; anchors.verticalCenter: parent.verticalCenter }
+                }
+                Row2 {
+                    title: st.cc.tr("Dossier", "Folder")
+                    Field { text: Config.capDir; placeholder: st.cc.tr("Images / Captures", "Pictures / Captures"); onDone: (v) => Config.capDir = v.trim() }
+                }
+                Fold {
+                    title: st.cc.tr("Plus de réglages", "More settings"); hint: st.cc.tr("Délai, pointeur, format", "Delay, pointer, format")
+                    Row2 {
+                        title: st.cc.tr("Délai", "Delay")
+                        Seg { cc: st.cc; value: Config.capDelay; options: [[0, st.cc.tr("Aucun", "None")], [3, "3 s"], [5, "5 s"], [10, "10 s"]]; onPicked: (v) => Config.capDelay = v }
+                    }
+                    Row2 {
+                        title: st.cc.tr("Garder le pointeur de la souris", "Keep the mouse pointer")
+                        Switch { cc: st.cc; checked: Config.capPointer; onToggled: (on) => Config.capPointer = on; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                    Row2 {
+                        title: st.cc.tr("Format", "Format")
+                        Seg { cc: st.cc; value: Config.capFormat; options: [["png", "PNG"], ["jpg", "JPG"], ["webp", "WebP"]]; onPicked: (v) => Config.capFormat = v }
+                    }
+                }
+            }
             Column {   // ---- modes
                 visible: st.query ? st.tabHit("mode modes jeu vidéo video travail perso déranger discord game work") : st.tab === "modes"
                 width: parent.width; spacing: 10
+                PageHead { page: "modes" }
                 Card { id: modesCol; property string view: "jeu"
                     height: mcol.height + 28
                     Column { id: mcol; x: 14; y: 14; width: parent.width - 28; spacing: 10
@@ -653,9 +640,8 @@ Item {
                 }
                     } }
             }
-            Column {   // ---- keys
-                visible: st.query ? st.anyHit(this) : st.tab === "keys"
-                width: parent.width; spacing: 10
+            Page {   // ---- keys
+                page: "keys"
                 Card { height: kcol.height + 30; visible: !st.query || st.words("raccourci clavier touche shortcut keyboard meta")
                     Column { id: kcol; x: 16; y: 14; width: parent.width - 32
                         Item { width: parent.width; height: 32; Label { cc: st.cc; px: 15; bold: true; text: st.cc.tr("Raccourcis clavier", "Keyboard shortcuts") }
@@ -677,10 +663,92 @@ Item {
                     Chip { cc: st.cc; h: 36; active: true; text: st.cc.tr("Ouvrir", "Open"); onClicked: st.cc.open("systemsettings kcm_keys") }
                 }
             }
-            // ---------------------------------------------------------- Détection
+            Page {   // ---- lock
+                page: "lock"
+                Card { height: 112; visible: !st.query
+                    Label { x: 16; y: 14; cc: st.cc; px: 15; bold: true; text: st.cc.tr("Voir les écrans", "See the screens") }
+                    Row { x: 16; y: 42; width: parent.width - 32; spacing: 9
+                        Repeater { model: [["lock", "Verrouiller", "Lock", "lock"], ["timer", "Inactivité", "Idle", "idle"], ["power", "Quitter", "Leave", "quit"], ["playi", "Accueil", "Welcome", "hello"]]
+                            delegate: CardButton { required property var modelData; cc: st.cc; strong: true; icon: modelData[0]; text: st.cc.fr ? modelData[1] : modelData[2]; width: (parent.width - 27) / 4; height: 56
+                                onClicked: { ShellState.ccOpen = false; if (modelData[3] === "lock") ShellState.leave("lock"); else if (modelData[3] === "quit") ShellState.leave(""); else if (modelData[3] === "idle") ShellState.tryIdle(); else ShellState.tryHello() } } } } }
+                Sec { text: st.cc.tr("Quand tu ne touches plus au PC", "When you're away from the PC") }
+                Row2 {
+                    title: st.cc.tr("Verrouiller après", "Lock after")
+                    Seg { cc: st.cc; value: st.sleep ? st.sleep.lock : -1; options: [[0, st.cc.tr("Jamais", "Never")], [5, "5 min"], [10, "10 min"], [15, "15 min"], [30, "30 min"], [60, "60 min"]]; onPicked: (v) => st.cc.helper("sleep-set lock " + v, o => { if (o) st.sleep = o }) }
+                }
+                Row2 {
+                    title: st.cc.tr("Éteindre l'écran après", "Turn the screen off after")
+                    Seg { cc: st.cc; value: st.sleep ? st.sleep.screenOff : -1; options: [[0, st.cc.tr("Jamais", "Never")], [5, "5 min"], [10, "10 min"], [15, "15 min"], [30, "30 min"], [60, "60 min"]]; onPicked: (v) => st.cc.helper("sleep-set screenoff " + v, o => { if (o) st.sleep = o }) }
+                }
+                Row2 {
+                    title: st.cc.tr("Mettre en veille après", "Sleep after")
+                    hint: !st.sleep ? "" : (st.sleep.blockers || []).length === 0 ? st.cc.tr("Rien n'empêche la veille en ce moment", "Nothing is blocking sleep") : st.cc.tr("Bloquée par ", "Blocked by ") + st.sleep.blockers.join(", ")
+                    Seg { cc: st.cc; value: st.sleep ? st.sleep.suspend : -1; options: [[0, st.cc.tr("Jamais", "Never")], [5, "5 min"], [15, "15 min"], [30, "30 min"], [60, "60 min"]]; onPicked: (v) => st.cc.helper("sleep-set suspend " + v, o => { if (o) st.sleep = o }) }
+                }
+                Row2 {
+                    title: st.cc.tr("Prévenir 10 s avant de verrouiller", "Warn 10 s before locking")
+                    Switch { cc: st.cc; checked: Config.lockWarn; onToggled: (on) => Config.lockWarn = on; anchors.verticalCenter: parent.verticalCenter }
+                }
+                Fold {
+                    title: st.cc.tr("L'écran verrouillé", "The lock screen"); hint: st.cc.tr("Ce qui s'affiche dessus", "What it shows")
+                    Row2 {
+                        title: st.cc.tr("Fond pendant le verrouillage", "Wallpaper while locked")
+                        Seg { cc: st.cc; value: Config.lockWall; options: [["anim", st.cc.tr("Animé", "Animated")], ["fixe", st.cc.tr("Fixe", "Still")]]; onPicked: (v) => Config.lockWall = v }
+                    }
+                    Row2 {
+                        title: st.cc.tr("Notifications sur l'écran verrouillé", "Notifications while locked")
+                        Seg { cc: st.cc; value: Config.lockNotif; options: [["rien", st.cc.tr("Rien", "None")], ["nombre", st.cc.tr("Le nombre", "Count")], ["contenu", st.cc.tr("Le contenu", "Content")]]; onPicked: (v) => Config.lockNotif = v }
+                    }
+                    Row2 {
+                        title: st.cc.tr("Lecteur de musique", "Music player")
+                        hint: st.cc.tr("Pause et chanson suivante sans déverrouiller", "Pause and skip without unlocking")
+                        Switch { cc: st.cc; checked: Config.lockMusic; onToggled: (on) => Config.lockMusic = on; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                    Row2 {
+                        title: st.cc.tr("Météo", "Weather")
+                        Switch { cc: st.cc; checked: Config.lockWeather; onToggled: (on) => Config.lockWeather = on; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                    Row2 {
+                        title: st.cc.tr("Emblèmes à la place des points", "Emblems instead of dots")
+                        hint: st.cc.tr("Pour le mot de passe", "For the password")
+                        Switch { cc: st.cc; checked: Config.lockEmblems; onToggled: (on) => Config.lockEmblems = on; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                }
+                Fold {
+                    title: st.cc.tr("Éteindre et redémarrer", "Shut down and restart"); hint: st.cc.tr("Le délai pour changer d'avis", "Time to change your mind")
+                    Row2 {
+                        title: st.cc.tr("Délai avant d'éteindre", "Delay before shutting down")
+                        hint: st.cc.tr("Le temps de changer d'avis", "Time to change your mind")
+                        Seg { cc: st.cc; value: Config.quitDelay; options: [[0, st.cc.tr("Aucun", "None")], [5, "5 s"], [10, "10 s"]]; onPicked: (v) => Config.quitDelay = v }
+                    }
+                }
+            }
+            Page {   // ---- maj
+                page: "maj"
+                onVisibleChanged: if (visible && !st.query) Upd.read()
+                UpdateCard { cc: st.cc; width: parent.width; height: implicitHeight; visible: !st.query || st.words("mise à jour mises version installer nouveautés update install") }
+                Sec { text: st.cc.tr("Être prévenu", "Being told") }
+                Row2 {
+                    title: st.cc.tr("Me prévenir", "Tell me"); hint: st.cc.tr("Une fois par version, jamais pendant un jeu ou une vidéo", "Once per version, never during a game or a video")
+                    Seg { cc: st.cc; value: Config.majTell; options: [["pastille", st.cc.tr("Dans la pastille", "In the pill")], ["point", st.cc.tr("Un point sur Réglages", "A dot on Settings")], ["jamais", st.cc.tr("Jamais", "Never")]]; onPicked: (v) => Config.majTell = v }
+                }
+                Row2 {
+                    title: st.cc.tr("Vérifier tout seul", "Check by itself"); hint: st.cc.tr("Une fois par jour. L'installation, c'est toujours toi qui la lances", "Once a day. Installing is always up to you")
+                    Switch { cc: st.cc; checked: Config.majAuto; onToggled: (on) => Config.majAuto = on; anchors.verticalCenter: parent.verticalCenter }
+                }
+                Sec { text: st.cc.tr("En cas de souci", "If something goes wrong") }
+                KeepCard { cc: st.cc; width: parent.width; height: implicitHeight; visible: !st.query || st.words("revenir arrière ancienne version retour rollback back previous") }
+                Row2 {
+                    title: st.cc.tr("Revenir tout seul si ça casse", "Go back by itself if it breaks"); hint: st.cc.tr("Si les pastilles ne démarrent pas après une mise à jour, la version d'avant revient", "If the pills don't start after an update, the previous version comes back")
+                    Switch { cc: st.cc; checked: Config.majBack; onToggled: (on) => Config.majBack = on; anchors.verticalCenter: parent.verticalCenter }
+                }
+                Sec { text: st.cc.tr("Tes réglages", "Your settings") }
+                KeepCard { cc: st.cc; saves: true; width: parent.width; height: implicitHeight; visible: !st.query || st.words("sauvegarde réglages reprendre fichier exporter backup restore export"); onFile: saveDlg.open() }
+            }
             Column {
                 visible: st.query ? st.tabHit("détection detection matériel materiel écran ecran écrans manette appli applis hardware screen gamepad") : st.tab === "hw"
                 width: parent.width; spacing: 10
+                PageHead { page: "hw" }
                 Item {
                     width: parent.width; height: 36
                     Label { cc: st.cc; muted: true; px: 12; width: parent.width - 240; wrapMode: Text.WordWrap; maximumLineCount: 2; anchors.verticalCenter: parent.verticalCenter
@@ -718,8 +786,11 @@ Item {
     readonly property int kept: (Config.keepL ? 1 : 0) + (Config.keepC ? 1 : 0) + (Config.keepR ? 1 : 0) + (Config.keepD ? 1 : 0)
     function keepAll(on) { Config.keepL = on; Config.keepC = on; Config.keepR = on; Config.keepD = on }
     // ---- recherche
-    function words(w) { const k = query.toLowerCase(); return w.toLowerCase().split(" ").some(x => x.indexOf(k) === 0 || (x.length > 3 && k.indexOf(x) === 0)) }
-    function anyHit(col) { return true }
+    function any(col, but) { if (col) for (const c of col.children) if (c !== but && c.visible && c.height > 0) return true; return false }
+    // début de mot, sans tenir compte des accents ni des majuscules
+    function norm(w) { return " " + String(w).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9+]+/g, " ").trim() }
+    function match(w) { const k = norm(query); return k === " " || norm(w).indexOf(k) >= 0 }
+    function words(w) { return match(w) || norm(w).split(" ").some(x => x.length > 3 && norm(query).indexOf(" " + x) >= 0) }
     // ---- raccourcis
     property var keyList: []
     property string recId: ""
@@ -748,7 +819,7 @@ Item {
     property string defaultAmb: ""
     property string query: ""
     // mots qui font apparaître un onglet entier pendant une recherche (ses réglages ne sont pas des lignes simples)
-    function tabHit(words) { const q = query.toLowerCase(); return words.split(" ").some(w => w.indexOf(q) === 0 || q.indexOf(w) === 0) }
+    function tabHit(w) { return words(w) }
     // --- météo : on cherche, on montre les villes trouvées, on garde celle choisie avec ses coordonnées
     property var cityResults: []
     // --- heure du bureau : une ville, et son fuseau (donné par Open-Meteo)

@@ -1,4 +1,4 @@
-// Réglages > Apparence : l'ambiance suit la journée. La journée est une bande : on clique un moment, puis son ambiance.
+// Réglages > Ambiances : l'ambiance suit la journée. La journée est une bande : on clique un moment, puis son ambiance.
 import QtQuick
 import Quickshell
 import Quickshell.Widgets

@@ -47,7 +47,7 @@ Singleton {
     // verre : couleur de l'ambiance, un peu transparente (le flou vient de KWin)
     readonly property real glassA: !Config.glass ? 1 : t.light ? 0.82 : isDark ? 0.90 : 0.76
     readonly property color glass: Qt.rgba(Qt.color(t.bg).r, Qt.color(t.bg).g, Qt.color(t.bg).b, glassA)
-    // contour clair, au choix dans Réglages > Apparence : [ambiance claire, ambiance sombre]
+    // contour clair, au choix dans Réglages > Ambiances : [ambiance claire, ambiance sombre]
     readonly property var rims: ({ brillant: [0.55, 0.10, 0.95, 0.26], adouci: [0.22, 0.05, 0.35, 0.09], aucun: [0, 0, 0, 0] })[Config.rim] || [0.55, 0.10, 0.95, 0.26]
     readonly property color edge: Qt.rgba(1, 1, 1, rims[t.light ? 0 : 1])
     readonly property color edgeTop: Qt.rgba(1, 1, 1, rims[t.light ? 2 : 3])

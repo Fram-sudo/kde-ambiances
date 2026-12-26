@@ -227,7 +227,7 @@ Log out and back in to finish.
 
 - **At the top**, rest the mouse on the edge for a moment: only the pill above it comes down.
   - Left: virtual desktops. Click to switch, "+" to add one, scroll for the next one, right-click to rename or delete.
-  - Centre: the time and the current mode. Rest on it: today's sky fills the pill, with your city's weather and your next appointment. While music plays: the cover, the track, a bar that ripples with the sound, and today's sky with your city's real weather. Pick the animation in Settings > Sound effect (glow, waves, both, vinyl, fireflies). Click: the control centre. Right-click: the agenda.
+  - Centre: the time and the current mode. Rest on it: today's sky fills the pill, with your city's weather and your next appointment. While music plays: the cover, the track, a bar that ripples with the sound, and today's sky with your city's real weather. Pick the animation in Settings > Pills and dock (glow, waves, both, vinyl, fireflies). Click: the control centre. Right-click: the agenda.
   - Right: music, network, sound, screen, notifications and background apps.
 - **At the bottom**, the dock rises when the mouse stays on the edge. Icons grow under the cursor. A dot under an open app, a badge with the number of windows from 2. With several windows, a click shows the list and scrolling switches between them. Right-click to pin or unpin.
 - In fullscreen games, nothing slides in on its own.
@@ -252,7 +252,7 @@ Rest the cursor on anything: a bubble says what it is and what it does. The penc
 
 **Ramadan**: it turns on by itself on the first day if prayer reminders are on. The pill counts down the last hour before iftar (or the whole day, your choice), and a reminder comes before suhoor ends. For the date, the theme follows what is announced in your country when known, otherwise the Umm al-Qura calendar or the country's habit, and it asks you to confirm the evening before. You can also follow Saudi Arabia, or shift by a day.
 
-**The ambiance follows the day** (Settings > Appearance, off by default): one ambiance for the morning, the afternoon, the late afternoon and the night, following your city's sun or your own hours.
+**The ambiance follows the day** (Settings > Ambiances, off by default): one ambiance for the morning, the afternoon, the late afternoon and the night, following your city's sun or your own hours.
 
 **Updates** (Settings > Updates): the pill tells you when a version is out, and nothing installs without your click. The last 3 versions stay on your PC so you can go back, and your settings are backed up before every install.
 

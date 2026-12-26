@@ -165,7 +165,7 @@ Singleton {
     // le centre s'ouvre sur une rubrique des réglages, ou en mode modification
     signal settingsAsked(string tab)
     signal editAsked()
-    function openSettings(tab) { ccOpen = true; settingsAsked(tab || "ecran") }
+    function openSettings(tab) { ccOpen = true; settingsAsked(tab || "gen") }
     function editTiles() { ccOpen = true; editAsked() }
     signal idleDemo()
     signal helloDemo()

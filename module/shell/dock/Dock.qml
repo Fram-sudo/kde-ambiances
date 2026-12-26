@@ -1,5 +1,5 @@
 // Dock. Les icônes grossissent sous la souris et se rangent où on veut (on en attrape une et on la
-// glisse). Caché sous le bord de l'écran par défaut, ou toujours affiché (réglages > Écran).
+// glisse). Caché sous le bord de l'écran par défaut, ou toujours affiché (réglages > Pastilles et dock).
 // La souris n'est prise que sur la pastille et les icônes dessinées, jamais autour.
 import QtQuick
 import Quickshell
