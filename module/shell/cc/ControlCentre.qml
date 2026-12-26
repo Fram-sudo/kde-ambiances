@@ -250,6 +250,7 @@ Item {
         menu.open(p.x, p.y)
     }
     // à la fermeture du centre : rien ne doit rester ouvert pour la fois suivante
+    function goTo(p) { page = p || "home"; settingsOpen = false; clocksOpen = false; catalogOpen = false; edit = false; gridArea.contentY = 0 }
     function dismissPopups() { menu.visible = false; tipClose(); named = null; confirmBox.visible = false }
     function confirm(text, action) { confirmBox.ask = false; confirmBox.text = text; confirmBox.action = action; confirmBox.visible = true }
     // demande un mot de passe (Wi-Fi...) : action(motDePasse)

@@ -82,10 +82,11 @@ PanelWindow {
     Connections {
         target: ShellState
         function onCcOpenChanged() {
-            if (ShellState.ccOpen) { closing.stop(); win.alive = true; opening.restart(); focusLater.restart() }
-            else { opening.stop(); closing.restart(); cc.dismissPopups() }
+            // il s'ouvre toujours sur l'Accueil, sauf si une page précise est demandée (clic droit : l'Agenda, bouton Réglages...)
+            if (ShellState.ccOpen) { cc.goTo(ShellState.ccPage); closing.stop(); win.alive = true; opening.restart(); focusLater.restart() }
+            else { opening.stop(); closing.restart(); cc.dismissPopups(); ShellState.ccPage = "home" }
         }
-        function onCcPageChanged() { cc.page = ShellState.ccPage; cc.settingsOpen = false; cc.clocksOpen = false; cc.edit = false }
+        function onCcPageChanged() { if (ShellState.ccOpen) cc.goTo(ShellState.ccPage) }
     }
     // ouverture : il descend du haut ; fermeture : il remonte. Une seule animation, sans saut.
     Timer { id: focusLater; interval: 30; onTriggered: { win.contentItem.forceActiveFocus(); box.forceActiveFocus() } }
