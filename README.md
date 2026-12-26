@@ -200,6 +200,9 @@ Déconnecte-toi puis reconnecte-toi pour finir.
 | `ambiance verrou activer` / `desactiver` | L'active, ou remet celui de KDE |
 | **Entretenir** | |
 | `ambiance update` | Met à jour |
+| `ambiance retour` | Remet la version d'avant, même sans Internet (`ambiance retour 4.5.0` pour en choisir une) |
+| `ambiance versions` | Les versions gardées sur ton PC : les 3 dernières |
+| `ambiance sauver` / `sauvegardes` / `reprendre <nom>` | Sauvegarde tes réglages, liste les sauvegardes, en reprend une |
 | `ambiance uninstall` / `uninstall tout` | Retire le thème, ou absolument tout |
 
 ## En détail
@@ -232,6 +235,12 @@ Les pages de départ, à arranger comme tu veux :
 Laisse le curseur sur un élément : une bulle dit ce que c'est et ce qu'il fait. Le crayon passe en mode édition : déplacer, redimensionner, retirer, ajouter depuis le catalogue. Ctrl+Z annule, et un bandeau « Annuler » apparaît après chaque suppression. Les **modes** (Normal, Jeu, Vidéo, Travail, Custom) règlent plusieurs choses d'un coup : ne pas déranger, dock caché, profil Performances, pas de mise en veille, lumière de nuit…
 
 **Rappels de prière** (Réglages > Prières, éteints au départ) : la pastille du milieu te prévient à l'heure de chaque prière, et 5, 10 ou 15 minutes avant si tu veux. Les horaires sont calculés sur ton PC, pour la ville de la météo ou une autre, dans son fuseau horaire. Le rappel s'affiche même en plein écran, en jeu ou en « Ne pas déranger ». Un son doux l'accompagne (trois au choix, ou aucun) : ce que tu écoutes baisse un peu, puis remonte. Tu choisis la méthode de calcul, tu ajustes chaque prière à la minute pour coller à ta mosquée, et tu peux mettre ton propre fichier pour l'adhan. La tuile « Prières » montre la journée entière.
+
+**Ramadan** : il s'allume seul le premier jour si les rappels de prière sont activés. La pastille compte la dernière heure avant l'iftar (ou toute la journée, au choix), un rappel arrive avant la fin du suhoor. Pour la date, le thème suit ce qui est annoncé dans ton pays quand c'est connu, sinon le calendrier Umm al-Qura ou l'habitude du pays, et il te demande de confirmer la veille. Tu peux aussi suivre l'Arabie saoudite, ou décaler d'un jour.
+
+**L'ambiance suit la journée** (Réglages > Apparence, éteint au départ) : une ambiance pour le matin, l'après-midi, la fin de journée et la nuit, selon le soleil de ta ville ou tes propres heures.
+
+**Mises à jour** (Réglages > Mises à jour) : la pastille te prévient quand une version sort, et rien ne s'installe sans ton clic. Les 3 dernières versions restent sur ton PC pour revenir en arrière, et tes réglages sont sauvegardés avant chaque installation.
 
 </details>
 

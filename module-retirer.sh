@@ -4,7 +4,7 @@ set -uo pipefail
 S="$HOME/.local/share/ambiances"; B="$HOME/.local/bin"; SAVE="$S/sauvegarde"
 systemctl --user disable --now ambiances-shell.service ambiances-bridge.service ambiances-audio.service ambiances-detect.service ambiances-clip.service ambiances-usb.service 2>/dev/null
 rm -f "$HOME"/.config/systemd/user/ambiances-*.service; systemctl --user daemon-reload
-rm -f "$B"/ambiance "$B"/ambiance-{helper,mode,detect,audio,bridge,open,usb,capture} "$B"/ambiances-shell-start
+rm -f "$B"/ambiance "$B"/ambiance-{helper,mode,detect,audio,bridge,open,usb,capture,maj} "$B"/ambiances-shell-start
 rm -f "$HOME"/.local/share/applications/ambiances-{cc,next,clip,apps,launcher,aide,mode,quitter}.desktop "$HOME"/.local/share/applications/ambiances-capture-*.desktop
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-launcher.desktop --key _launch --delete
 for m in lancer zone fenetre ecran video; do kwriteconfig6 --file kglobalshortcutsrc --group services --group "ambiances-capture-$m.desktop" --key _launch --delete; done
@@ -41,5 +41,5 @@ if [ -f /etc/plasmalogin.conf ] && [[ "$(kreadconfig6 "${I[@]}" 2>/dev/null)" ==
 H=$(getent passwd plasmalogin | cut -d: -f6)
 if [ -n "$H" ] && sudo grep -qs '^name=ambiance-' "$H/.config/plasmarc"; then sudo rm -f "$H/.config/plasmarc" "$H/.config/kdeglobals"; fi
 sudo rm -rf /usr/local/share/ambiances /usr/local/share/fonts/ambiances /usr/local/share/plasma/desktoptheme/ambiance-*
-rm -rf "$S/shell" "$S/bridge" "$SAVE"; rm -f "$S/appliquer.sh" "$S/polices.sh"
+rm -rf "$S/shell" "$S/bridge" "$SAVE"; rm -f "$S/appliquer.sh" "$S/polices.sh" "$S/root.sig" "$S/VERSION"
 echo "OK : module retiré, barre des tâches remise. Reconnecte-toi pour remettre les raccourcis d'origine."

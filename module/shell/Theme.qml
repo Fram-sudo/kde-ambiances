@@ -106,11 +106,14 @@ Singleton {
             if (w[0] !== "first") { ShellState.greet = false; return }
             ShellState.greet = true          // accueil « Bonjour … » (Greeting.qml)
             const d = w[1] || ""
-            if (d && Amb.indexOf(d) >= 0 && d !== th.id) bootApply.restart()
-            bootApply.target = d
+            bootApply.target = d && Amb.indexOf(d) >= 0 ? d : ""
+            bootApply.restart()
         } }
     }
     // l'ambiance par défaut s'applique sous l'accueil, une fois les lettres affichées
-    Timer { id: bootApply; property string target: ""; interval: 900; onTriggered: if (target && target !== th.id) th.go(target) }
+    Timer { id: bootApply; property string target: ""; interval: 900; onTriggered: {
+        if (Config.dayOn) { Config.dayHold = ""; Config.dayDone = ""; Day.redo() }       // l'ambiance suit la journée : c'est elle qui décide
+        else if (target && target !== th.id) th.go(target) } }
+    readonly property bool busy: applyProc.running || startTimer.running
     Component.onCompleted: bootProc.running = true
 }

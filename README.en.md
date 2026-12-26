@@ -202,6 +202,9 @@ Log out and back in to finish.
 | `ambiance verrou activer` / `desactiver` | Turn it on, or go back to KDE's |
 | **Maintain** | |
 | `ambiance update` | Update |
+| `ambiance retour` | Put the previous version back, even offline (`ambiance retour 4.5.0` to pick one) |
+| `ambiance versions` | Versions kept on your PC: the last 3 |
+| `ambiance sauver` / `sauvegardes` / `reprendre <name>` | Back up your settings, list the backups, restore one |
 | `ambiance uninstall` / `uninstall tout` | Remove the theme, or absolutely everything |
 
 ## In detail
@@ -232,6 +235,12 @@ Log out and back in to finish.
 Rest the cursor on anything: a bubble says what it is and what it does. The pencil enters edit mode: move, resize, remove, add from the catalog. Ctrl+Z undoes, and an "Undo" banner shows up after each removal. The **modes** (Normal, Game, Video, Work, Custom) set several things at once: do not disturb, hidden dock, Performance profile, no sleep, night light…
 
 **Prayer reminders** (Settings > Prayers, off by default): the middle pill lets you know at each prayer time, and 5, 10 or 15 minutes before if you like. Times are computed on your PC, for the weather city or another one, in its time zone. The reminder shows even in full screen, in a game or in Do not disturb. A soft sound comes with it (three to choose from, or none): whatever you're listening to dips, then comes back. You pick the calculation method, adjust each prayer to the minute to match your mosque, and can use your own adhan file. The "Prayers" tile shows the whole day.
+
+**Ramadan**: it turns on by itself on the first day if prayer reminders are on. The pill counts down the last hour before iftar (or the whole day, your choice), and a reminder comes before suhoor ends. For the date, the theme follows what is announced in your country when known, otherwise the Umm al-Qura calendar or the country's habit, and it asks you to confirm the evening before. You can also follow Saudi Arabia, or shift by a day.
+
+**The ambiance follows the day** (Settings > Appearance, off by default): one ambiance for the morning, the afternoon, the late afternoon and the night, following your city's sun or your own hours.
+
+**Updates** (Settings > Updates): the pill tells you when a version is out, and nothing installs without your click. The last 3 versions stay on your PC so you can go back, and your settings are backed up before every install.
 
 </details>
 

@@ -43,7 +43,9 @@ echo "Base : couleurs, styles, curseurs, polices, fonds animés, écran de charg
 echo
 echo "Module : dock, pilules du haut, centre de contrôle (demande le mot de passe pour les paquets)"
 ./module-installer.sh
-mkdir -p "$HOME/.config/ambiances"; printf '%s' "$here" > "$HOME/.config/ambiances/source"
+mkdir -p "$HOME/.config/ambiances"; [ ! -e "$here/.git" ] || printf '%s' "$here" > "$HOME/.config/ambiances/source"   # une version remise n'est pas le dépôt
+cp -f VERSION "$HOME/.local/share/ambiances/VERSION"
+[ ! -e "$here/.git" ] || "$HOME/.local/bin/ambiance-maj" garder || true   # de quoi revenir en arrière
 etape "C'est installé."
 echo "Déconnecte-toi puis reconnecte-toi pour que tout soit actif."
 echo
@@ -51,5 +53,6 @@ echo "Le thème est ici : $here"
 echo "  Meta + /             tous les raccourcis"
 echo "  ambiance infos       la version et l'emplacement de chaque dossier"
 echo "  ambiance aide        toutes les commandes"
-echo "  ambiance update      mettre à jour"
+echo "  ambiance update      mettre à jour (ou dans le centre de contrôle : Réglages > Mises à jour)"
+echo "  ambiance retour      remettre la version d'avant"
 echo "  ambiance uninstall   tout retirer"

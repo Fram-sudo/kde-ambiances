@@ -283,12 +283,14 @@ Item {
         property bool on: false
         property string tip: ""
         property string tipSub: ""
+        property bool dot: false
         signal clicked(var m)
         width: 74; height: 57; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
         Rectangle { anchors.fill: parent; radius: ctl.t.radiusTile; color: rb.on ? ctl.t.soft : rma.containsMouse ? ctl.t.surf : "transparent"; Behavior on color { ColorAnimation { duration: Motion.fast } } }
         Column { anchors.centerIn: parent; spacing: 6
             Icon { anchors.horizontalCenter: parent.horizontalCenter; name: rb.icon; size: 21; color: rb.on ? ctl.t.at : rma.containsMouse ? ctl.t.tx : ctl.t.mu }
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: rb.text; color: rb.on ? ctl.t.at : rma.containsMouse ? ctl.t.tx : ctl.t.mu; font.family: ctl.t.fontBody; font.pixelSize: 12; font.weight: Font.DemiBold } }
+        Rectangle { visible: rb.dot; x: 48; y: 8; width: 9; height: 9; radius: 4.5; color: ctl.t.acc }
         MouseArea { id: rma; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton; cursorShape: Qt.PointingHandCursor; onClicked: (m) => rb.clicked(m) }
     }
     Item {
@@ -311,7 +313,7 @@ Item {
             RailButton { icon: ctl.edit ? "check" : "edit"; text: ctl.edit ? ctl.tr("Terminé", "Done") : ctl.tr("Modifier", "Edit"); on: ctl.edit
                 tip: text; tipSub: ctl.edit ? ctl.tr("Garde ta disposition", "Keep your layout") : ctl.tr("Déplacer, agrandir, ajouter. Clic droit : dispositions", "Move, resize, add. Right-click: layouts")
                 onClicked: (m) => { if (m.button === Qt.RightButton) { ctl.openMenu(ctl.layMenu(), rail, m.x + 20, rail.height - 130); return } ctl.settingsOpen = false; ctl.edit = !ctl.edit; ctl.catalogOpen = ctl.edit } }
-            RailButton { icon: "gear"; text: ctl.tr("Réglages", "Settings"); tip: text; tipSub: ctl.tr("Tout ce qui se règle dans le thème", "Everything you can tune"); on: ctl.settingsOpen; onClicked: { ctl.edit = false; ctl.catalogOpen = false; ctl.settingsOpen = !ctl.settingsOpen } }
+            RailButton { dot: Upd.dot; icon: "gear"; text: ctl.tr("Réglages", "Settings"); tip: text; tipSub: ctl.tr("Tout ce qui se règle dans le thème", "Everything you can tune"); on: ctl.settingsOpen; onClicked: { ctl.edit = false; ctl.catalogOpen = false; ctl.settingsOpen = !ctl.settingsOpen } }
         }
     }
     function layMenu() { return [{ sec: tr("Dispositions", "Layouts") }].concat((store.lays || []).map(l => ({ label: l.name, icon: "grid", checked: layoutId === l.id, action: () => { store.laySel = l.id; saveData() } }))) }

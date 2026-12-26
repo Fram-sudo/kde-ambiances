@@ -54,6 +54,14 @@ function hijri(y, mo, d, fr) {
     return ""
 }
 
+// le ramadan de l'année a : { s, e }, premier jour et jour de l'Aïd en jours depuis 1970 ; et l'année en cours ou à venir au jour n
+function ramadan(a) {
+    if (a < HY || a - HY >= HM.length) return null
+    var n = H0, k; for (k = 0; k < (a - HY) * 12 + 8; k++) n += 29 + (HM[Math.floor(k / 12)] >> k % 12 & 1)
+    return { s: n, e: n + 29 + (HM[a - HY] >> 8 & 1) }
+}
+function ramadanYear(n) { for (var a = HY; a < HY + HM.length; a++) if (n <= ramadan(a).e + 2) return a; return 0 }
+
 // la tuile : la journée est un chemin dans le ciel. s : { day, H (heure du lieu), next, t, y0, y1 (haut et bas du dessin), x0, cw (colonnes) }
 var KY = [-0.2, 1, 0.66, 0, -0.2], KM = [1.3, 0, -0.55, -0.5, -0.05]
 var STARS = []; for (var si = 0; si < 46; si++) STARS.push([Math.abs(Math.sin(si * 127.1 + 3.7) * 43758.5) % 1, Math.abs(Math.sin(si * 311.7 + 1.3) * 24634.6) % 1])

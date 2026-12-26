@@ -1,0 +1,18 @@
+{
+  "//": "Dates du ramadan par pays. zones : les fuseaux de chaque pays. tard : pays où la lune est en général vue un jour après l'Arabie saoudite. Par année de l'hégire, ce qui est annoncé (sur : par les autorités du pays, calcul officiel ; sinon attendu). Le reste suit le calendrier Umm al-Qura.",
+  "zones": {
+    "fr": ["Europe/Paris", "Europe/Monaco"],
+    "tr": ["Europe/Istanbul", "Asia/Istanbul"],
+    "na": ["America/New_York", "America/Detroit", "America/Chicago", "America/Denver", "America/Boise", "America/Phoenix", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu", "America/Indiana/Indianapolis", "America/Kentucky/Louisville", "America/Toronto", "America/Montreal", "America/Vancouver", "America/Edmonton", "America/Winnipeg", "America/Regina", "America/Halifax", "America/Moncton", "America/St_Johns"],
+    "sg": ["Asia/Singapore"],
+    "my": ["Asia/Kuala_Lumpur", "Asia/Kuching"]
+  },
+  "tard": ["Africa/Casablanca", "Africa/El_Aaiun", "Asia/Karachi", "Asia/Kolkata", "Asia/Calcutta", "Asia/Dhaka", "Asia/Colombo", "Asia/Kathmandu", "Asia/Katmandu", "Asia/Tehran"],
+  "1448": {
+    "fr": { "start": "2027-02-08", "eid": "2027-03-09", "par": "CFCM", "sur": true },
+    "tr": { "start": "2027-02-08", "eid": "2027-03-09", "par": "Diyanet", "sur": true },
+    "na": { "start": "2027-02-08", "eid": "2027-03-09", "par": "Fiqh Council of North America", "sur": true },
+    "sg": { "start": "2027-02-08", "eid": "2027-03-10", "par": "MUIS" },
+    "my": { "start": "2027-02-08", "eid": "2027-03-10" }
+  }
+}

@@ -3,6 +3,7 @@
 // jour ; si rien ne joue, le ciel prend toute la pastille.
 import QtQuick
 import Quickshell
+import QtQuick.Shapes
 import Quickshell.Widgets
 import Quickshell.Services.Notifications
 import "../components"
@@ -15,13 +16,13 @@ Glass {
     readonly property var t: Theme.t
     readonly property alias hovered: hv.hovered
     readonly property bool playing: Media.playing
-    readonly property string rest: Pomo.on ? "timer" : playing ? "music" : "idle"
+    readonly property string rest: Pomo.on ? "timer" : Ramadan.pill ? "ram" : playing ? "music" : "idle"
     property string ev: ""                         // évènement en cours : vol | notif | track | pray | peek | hear
     readonly property string mode: ev || rest
     // tant qu'un évènement s'affiche, la pastille reste sortie (sauf pendant un jeu)
     readonly property bool wants: ev !== "" && !over
     readonly property bool over: ev === "peek" || ev === "hear"       // ouverte par la souris
-    readonly property var sizes: ({ idle: [Math.max(200, hm.implicitWidth + dd.implicitWidth + md.width + 58), 46], music: [Math.max(290, hm.implicitWidth + dd.implicitWidth + md.width + 150), 46], timer: [270, 46], vol: [320, 46], notif: [440, acts.count ? 118 : 78], track: [400, 92], pray: [460, 96], peek: [500, 140], hear: [700, 140] })
+    readonly property var sizes: ({ idle: [Math.max(200, hm.implicitWidth + dd.implicitWidth + md.width + 58), 46], music: [Math.max(290, hm.implicitWidth + dd.implicitWidth + md.width + 150), 46], timer: [270, 46], vol: [320, 46], notif: [440, acts.count ? 118 : 78], track: [400, 92], pray: [460, 96], maj: [430, 78], ram: [ramRow.implicitWidth + (playing ? 80 : 34), 46], peek: [500, 140], hear: [700, 140] })
     width: sizes[mode][0]; height: sizes[mode][1]
     radius: height > 50 ? Theme.t.radius : Theme.rp
     clip: true
@@ -44,6 +45,7 @@ Glass {
     property bool prayWait: false
     Connections { target: Pray; enabled: is.main; function onRemind() { if (is.ev === "notif") is.prayWait = true; else is.showPray() } }
     function showPray() { prayWait = false; prayUntil = Date.now() + 8500; show("pray", 9000) }
+    Connections { target: Upd; enabled: is.main; function onNotice() { if (is.ev) return; is.show("maj", 9000); Upd.shown() } }
     function prayBack() { if (ev) return; if (prayWait) showPray(); else if (Pray.playing || Date.now() < prayUntil) show("pray", Math.max(3000, prayUntil - Date.now())) }
     onEvChanged: if (!ev && main) Qt.callLater(prayBack)
     property var note: null
@@ -65,6 +67,7 @@ Glass {
                 is.endNotif(); is.ev = ""; return
             }
             if (is.ev === "pray") { Pray.stop(); is.prayUntil = 0; back.stop(); is.ev = ""; return }
+            if (is.ev === "maj") { back.stop(); is.ev = ""; if (m.button === Qt.LeftButton) ShellState.openSettings("maj"); return }
             peekT.stop(); is.ev = ""
             if (m.button === Qt.MiddleButton) { if (Media.player) Media.player.togglePlaying(); return }
             is.bar.closePanels(); ShellState.toggleCC(m.button === Qt.RightButton ? "agenda" : undefined)
@@ -123,6 +126,31 @@ Glass {
         Rectangle { x: 50; width: parent.width - 50 - 72; height: 7; radius: 3.5; color: is.t.track; anchors.verticalCenter: parent.verticalCenter
             Rectangle { height: 7; radius: 3.5; color: Theme.acc; opacity: Audio.muted ? 0.35 : 1; width: parent.width * Math.min(1, Audio.volume); Behavior on width { NumberAnimation { duration: 90 } } } }
         Txt { anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter; text: Math.round(Audio.volume * 100) + " %"; font.weight: Font.ExtraBold; font.features: ({ "tnum": 1 }) } }
+    View { k: "ram"      // ramadan : le temps jusqu'à l'iftar, ou avant la fin du suhoor
+        readonly property var r: Ramadan.now
+        id: ramV
+        property var keep: null; onRChanged: if (r) keep = r
+        Row { id: ramRow; x: 17; anchors.verticalCenter: parent.verticalCenter; spacing: 11
+            Txt { text: is.hhmm; font.pixelSize: 15; font.weight: Font.ExtraBold; font.features: ({ "tnum": 1 }); anchors.verticalCenter: parent.verticalCenter }
+            Item { width: 30; height: 30; anchors.verticalCenter: parent.verticalCenter
+                Shape { anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
+                    ShapePath { strokeColor: is.t.track; strokeWidth: 2.6; fillColor: "transparent"; PathAngleArc { centerX: 15; centerY: 15; radiusX: 13; radiusY: 13; startAngle: 0; sweepAngle: 360 } }
+                    ShapePath { strokeColor: Theme.acc; strokeWidth: 2.6; fillColor: "transparent"; capStyle: ShapePath.RoundCap; PathAngleArc { centerX: 15; centerY: 15; radiusX: 13; radiusY: 13; startAngle: -90; sweepAngle: Math.max(1, 360 * (ramV.keep ? ramV.keep.p : 0)) } } }
+                Icon { anchors.centerIn: parent; name: "crescent"; size: 14; color: is.t.at } }
+            Txt { text: ramV.keep && ramV.keep.k === "suh" ? Config.tr("Fin du suhoor", "Suhoor ends") : "Iftar"; color: is.t.mu; anchors.verticalCenter: parent.verticalCenter }
+            Txt { text: ramV.keep ? Ramadan.until(ramV.keep.at - is.now.getTime()) : ""; font.pixelSize: 15; font.weight: Font.ExtraBold; font.features: ({ "tnum": 1 }); anchors.verticalCenter: parent.verticalCenter } }
+        Eq { visible: is.playing; anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter } }
+    View { k: "maj"      // une nouvelle version, ou la fin d'une installation
+        readonly property var n: Upd.note || ({ k: "new", v: "" })
+        Rectangle { x: 16; width: 42; height: 42; radius: 21; color: is.t.soft; anchors.verticalCenter: parent.verticalCenter
+            Icon { anchors.centerIn: parent; name: parent.parent.n.k === "new" ? "up" : parent.parent.n.k === "ok" ? "check" : "undo"; size: 20; color: is.t.at } }
+        Column { x: 72; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 90; spacing: 3
+            Txt { width: parent.width; font.pixelSize: 15; font.weight: Font.Bold; text: { const n = parent.parent.n
+                return n.k === "new" ? Config.tr("Ambiances " + n.v + " est prête", "Ambiances " + n.v + " is ready") : n.k === "ok" ? Config.tr("Ambiances " + n.v + " est installée", "Ambiances " + n.v + " is installed")
+                    : n.k === "back" ? Config.tr("Tu es revenu en " + n.v, "You're back on " + n.v) : n.k === "fail" ? Config.tr("La " + n.old + " n'a pas démarré", n.old + " didn't start") : Config.tr("L'installation n'a pas abouti", "The installation didn't finish") } }
+            Txt { width: parent.width; font.pixelSize: 13; color: is.t.mu; text: { const n = parent.parent.n
+                return n.k === "new" ? Config.tr("Clique pour voir ce qui change", "Click to see what's new") : n.k === "ok" ? Config.tr("Tout est à sa place", "Everything is in place")
+                    : n.k === "back" ? Config.tr("Tes réglages n'ont pas bougé", "Your settings are untouched") : n.k === "fail" ? Config.tr("La " + n.v + " est de retour, tes réglages n'ont pas bougé", n.v + " is back, your settings are untouched") : Config.tr("Clique pour voir pourquoi", "Click to see why") } } } }
     View { k: "track"
         RoundArt { id: art2; x: 13; width: 66; height: 66; radius: 14; anchors.verticalCenter: parent.verticalCenter; source: art.source
             Icon { anchors.centerIn: parent; visible: !art2.ready; name: "music"; size: 26; color: is.t.at } }
@@ -180,10 +208,10 @@ Glass {
                 ParallelAnimation { running: prayV.on && !Motion.reduced; loops: 3
                     NumberAnimation { target: halo; property: "scale"; from: 1; to: 1.8; duration: 2200; easing.type: Easing.OutCubic }
                     NumberAnimation { target: halo; property: "opacity"; from: 0.9; to: 0; duration: 2200 } } }
-            Icon { anchors.centerIn: parent; name: "mosque"; size: 29; color: "white" } }
+            Icon { anchors.centerIn: parent; name: prayV.n && prayV.n.ram ? "crescent" : "mosque"; size: 29; color: "white" } }
         Column { x: 89; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - pt.width - 36; spacing: 2
-            Txt { width: parent.width; color: "white"; style: Text.Raised; styleColor: "#50000000"; font.pixelSize: 20; font.weight: Font.ExtraBold; text: !prayV.n ? "" : prayV.n.name + (prayV.n.before ? Config.tr(" dans ", " in ") + prayV.n.before + " min" : "") }
-            Txt { width: parent.width; color: "white"; style: Text.Raised; styleColor: "#50000000"; font.weight: Font.DemiBold; text: !prayV.n ? "" : Pray.playing ? Config.tr("Clique pour couper l'adhan", "Click to stop the adhan") : prayV.n.before ? Config.tr("À ", "At ") + prayV.n.time + ", " + prayV.n.city : Config.tr("C'est l'heure, à ", "It's time, in ") + prayV.n.city } }
+            Txt { width: parent.width; color: "white"; style: Text.Raised; styleColor: "#50000000"; font.pixelSize: 20; font.weight: Font.ExtraBold; text: !prayV.n ? "" : prayV.n.name + (prayV.n.before && !prayV.n.ram ? Config.tr(" dans ", " in ") + prayV.n.before + " min" : "") }
+            Txt { width: parent.width; color: "white"; style: Text.Raised; styleColor: "#50000000"; font.weight: Font.DemiBold; text: !prayV.n ? "" : Pray.playing ? Config.tr("Clique pour couper l'adhan", "Click to stop the adhan") : prayV.n.sub ? prayV.n.sub : prayV.n.before ? Config.tr("À ", "At ") + prayV.n.time + ", " + prayV.n.city : Config.tr("C'est l'heure, à ", "It's time, in ") + prayV.n.city } }
         Text { id: pt; anchors.right: parent.right; anchors.rightMargin: 21; anchors.verticalCenter: parent.verticalCenter; color: "white"; style: Text.Raised; styleColor: "#50000000"; text: prayV.n ? prayV.n.time : ""; font.family: is.t.fontDisplay; font.pixelSize: Config.use12h ? 24 : 33; font.weight: Font.Bold } }
     // ---- survol sans musique : le ciel du jour prend toute la pastille
     View { id: peekV; k: "peek"

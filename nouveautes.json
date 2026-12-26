@@ -1,0 +1,8 @@
+[
+  {"v": "4.5.0", "fr": ["Mises à jour, retour en arrière et sauvegardes dans les réglages", "Ramadan : l'iftar et la fin du suhoor dans la pastille, l'Aïd", "L'ambiance peut suivre la journée (éteint au départ)"], "en": ["Updates, rollback and backups in the settings", "Ramadan: iftar and end of suhoor in the pill, Eid", "The ambiance can follow the day (off by default)"]},
+  {"v": "4.4.1", "fr": ["La fenêtre pour choisir un fichier ne se cache plus derrière le centre de contrôle"], "en": ["The file picker no longer hides behind the control centre"]},
+  {"v": "4.4.0", "fr": ["Sons doux pour les rappels de prière, le reste baisse un peu puis remonte"], "en": ["Soft sounds for prayer reminders; the rest dips, then comes back"]},
+  {"v": "4.3.1", "fr": ["Le centre de contrôle s'ouvre toujours sur l'accueil"], "en": ["The control centre always opens on Home"]},
+  {"v": "4.3.0", "fr": ["Brouillard, averses, grêle et canicule dans la pastille", "Le rappel de prière s'affiche même en jeu"], "en": ["Fog, showers, hail and heatwave in the pill", "Prayer reminders show even in games"]},
+  {"v": "4.2.8", "fr": ["La langue et l'heure du bureau changent tout de suite"], "en": ["Desktop language and clock format change right away"]}
+]

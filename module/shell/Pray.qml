@@ -60,6 +60,7 @@ Singleton {
     function check() {
         const t0 = last, t1 = now; last = t1
         if (!Config.loaded || !Config.prayOn || !ready || offsOf !== tz || t1 <= t0) return
+        Ramadan.check(t0, t1)
         const warn = Config.prayBefore || 0
         for (const d of days) for (let i = 0; i < 5; i++) {
             if (!active(i)) continue
@@ -69,7 +70,8 @@ Singleton {
         }
     }
     function fire(d, i, before) {
-        const n = { i: i, name: name(i, d), time: hm(d.t[i]), hour: ((d.t[i] % 24) + 24) % 24, before: before, city: city }
+        let n = { i: i, name: name(i, d), time: hm(d.t[i]), hour: ((d.t[i] % 24) + 24) % 24, before: before, city: city }
+        if (i === 3 && !before) n = Ramadan.dress(n, d)
         // il s'affiche toujours : en jeu, en plein écran, en « Ne pas déranger ». Écran verrouillé : il attend dans les notifications
         if (Bridge.locked) keep(n)
         show(n)
@@ -89,7 +91,7 @@ Singleton {
     function sample() { const d = day, k = next; if (d && k) show({ i: k.i, name: name(k.i, k.day), time: hm(k.day.t[k.i]), hour: ((k.day.t[k.i] % 24) + 24) % 24, before: 0, city: city }) }
     function keep(n) {
         Notifs.history = [{ id: "pray", app: Config.tr("Prières", "Prayers"), desktop: "", icon: "", image: "", summary: n.name, urgency: 1, time: Date.now(), n: null,
-            body: n.before ? Config.tr("À " + n.time + ", " + n.city, "At " + n.time + ", " + n.city) : Config.tr("C'était à " + n.time + ", " + n.city, "It was at " + n.time + ", " + n.city) }].concat(Notifs.history.filter(x => x.id !== "pray")).slice(0, 60)
+            body: n.sub ? n.sub : n.before ? Config.tr("À " + n.time + ", " + n.city, "At " + n.time + ", " + n.city) : Config.tr("C'était à " + n.time + ", " + n.city, "It was at " + n.time + ", " + n.city) }].concat(Notifs.history.filter(x => x.id !== "pray")).slice(0, 60)
         Notifs.unread++
     }
     readonly property bool playing: player.running

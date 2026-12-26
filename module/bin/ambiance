@@ -28,6 +28,11 @@ La commande « ambiance » :
 
   Entretenir
     ambiance update              met à jour
+    ambiance retour              remet la version d'avant (ou : ambiance retour 4.5.0)
+    ambiance versions            les versions gardées sur ce PC (les 3 dernières)
+    ambiance sauver              sauvegarde tes réglages maintenant
+    ambiance sauvegardes         les sauvegardes, faites à la main ou avant chaque mise à jour
+    ambiance reprendre <nom>     reprend les réglages d'une sauvegarde
     ambiance uninstall           retire le thème, garde tes réglages
     ambiance uninstall tout      retire le thème, tes réglages et le dossier téléchargé
 AIDE
@@ -56,33 +61,36 @@ case "${1:-current}" in
              [[ " ${L[*]} " == *" $2 "* ]] || { echo "Ambiance inconnue : $2"; exit 1; }
              mkdir -p "$HOME/.config/ambiances"; echo "$2" > "$HOME/.config/ambiances/default"
            else cat "$HOME/.config/ambiances/default" 2>/dev/null || echo sakura; fi ;;
-  # mise à jour : récupère la dernière version du dépôt d'où le thème a été installé, et réinstalle
-  update) src="$SRC"
-          [ -d "$src/.git" ] || { echo "Dépôt introuvable ($src). Réinstalle avec la commande du README."; exit 1; }
-          old=$(cat "$src/VERSION" 2>/dev/null); br=$(git -C "$src" rev-parse --abbrev-ref HEAD)
+  # mise à jour, retour en arrière et sauvegardes : ambiance-maj s'en occupe
+  update) exec "$HOME/.local/bin/ambiance-maj" installer ;;
+  retour) exec "$HOME/.local/bin/ambiance-maj" retour "${2:-}" ;;
+  versions) exec "$HOME/.local/bin/ambiance-maj" versions ;;
+  sauver) f=$("$HOME/.local/bin/ambiance-maj" sauver); echo "Réglages sauvegardés : ${f/#$HOME/\~}" ;;
+  sauvegardes) exec "$HOME/.local/bin/ambiance-maj" sauvegardes ;;
+  reprendre) exec "$HOME/.local/bin/ambiance-maj" reprendre "${2:?donne le nom de la sauvegarde (ambiance sauvegardes) ou un fichier}" ;;
+  # récupère la dernière version du dépôt d'où le thème a été installé (appelé par ambiance-maj)
+  _recuperer) src="$SRC"
+          br=$(git -C "$src" rev-parse --abbrev-ref HEAD)
           # sur une branche de test (version/x.y.z) déjà fusionnée : on repasse sur main
           if [[ "$br" == version/* ]] && git -C "$src" fetch -q origin main && m=$(git -C "$src" show FETCH_HEAD:VERSION 2>/dev/null) \
-             && [ "$(printf '%s\n%s\n' "$old" "$m" | sort -V | tail -1)" = "$m" ]; then
+             && [ "$(printf '%s\n%s\n' "$(cat "$src/VERSION" 2>/dev/null)" "$m" | sort -V | tail -1)" = "$m" ]; then
             git -C "$src" remote set-branches --add origin main; git -C "$src" fetch -q origin main
             if git -C "$src" show-ref --verify --quiet refs/heads/main; then git -C "$src" checkout -q main; else git -C "$src" checkout -q -b main --track origin/main; fi
             echo "La version de test est dans main : ton dépôt suit main de nouveau."
           fi
-          recuperer "$src"
-          new=$(cat "$src/VERSION" 2>/dev/null)
-          bash "$src/install.sh"
-          [ "$old" = "$new" ] && echo "Déjà en version $new (réinstallée)." || echo "Version $old → $new." ;;
+          recuperer "$src" ;;
   uninstall) [ -f "$SRC/uninstall.sh" ] || { echo "Dépôt introuvable ($SRC). Réinstalle avec la commande du README, puis relance."; exit 1; }
              exec bash "$SRC/uninstall.sh" "${2:-}" ;;
   # où est le dépôt sur ce PC
   dossier) echo "$SRC" ;;
-  version) cat "$SRC/VERSION" 2>/dev/null || echo inconnue ;;
+  version) cat "$HOME/.local/share/ambiances/VERSION" 2>/dev/null || cat "$SRC/VERSION" 2>/dev/null || echo inconnue ;;
   ouvrir) case "${2:-theme}" in
             theme) d="$SRC" ;; reglages|réglages) d="$HOME/.config/ambiances" ;; captures) d=$(captures) ;;
             *) echo "usage : ambiance ouvrir [theme|reglages|captures]"; exit 1 ;; esac
           [ -d "$d" ] || { echo "Ce dossier n'existe pas encore : $d"; exit 1; }
           echo "$d"; setsid -f xdg-open "$d" >/dev/null 2>&1 ;;
   journal) exec journalctl --user -b -u ambiances-shell -u ambiances-bridge -u ambiances-audio -u ambiances-clip -u ambiances-usb -n "${2:-40}" --no-pager ;;
-  infos) v=$(cat "$SRC/VERSION" 2>/dev/null || echo inconnue); m=""
+  infos) v=$(cat "$HOME/.local/share/ambiances/VERSION" 2>/dev/null || cat "$SRC/VERSION" 2>/dev/null || echo inconnue); m=""
          if [ -d "$SRC/.git" ] && timeout 6 git -C "$SRC" fetch -q origin main 2>/dev/null; then m=$(git -C "$SRC" show FETCH_HEAD:VERSION 2>/dev/null || true); fi
          if [ -z "$m" ]; then e="impossible de vérifier s'il y en a une plus récente"
          elif [ "$m" = "$v" ]; then e="à jour"

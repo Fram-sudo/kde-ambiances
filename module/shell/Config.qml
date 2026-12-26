@@ -51,6 +51,25 @@ Singleton {
     property alias prayMute: a.prayMute
     property alias prayShift: a.prayShift
     property alias cityTz: a.cityTz
+    property alias majTell: a.majTell
+    property alias majAuto: a.majAuto
+    property alias majBack: a.majBack
+    property alias majSeen: a.majSeen
+    property alias majSaid: a.majSaid
+    property alias ramOn: a.ramOn
+    property alias ramFollow: a.ramFollow
+    property alias ramFix: a.ramFix
+    property alias ramPill: a.ramPill
+    property alias ramSuhoor: a.ramSuhoor
+    property alias ramEid: a.ramEid
+    property alias ramAsked: a.ramAsked
+    property alias dayOn: a.dayOn
+    property alias dayAmbs: a.dayAmbs
+    property alias dayMode: a.dayMode
+    property alias dayHours: a.dayHours
+    property alias dayKeep: a.dayKeep
+    property alias dayDone: a.dayDone
+    property alias dayHold: a.dayHold
     property alias notifPlace: a.notifPlace
     property alias notifTime: a.notifTime
     property alias notifSound: a.notifSound
@@ -180,6 +199,25 @@ Singleton {
             property bool lockEmblems: true   // emblèmes à la place des points
             property bool lockWarn: true   // prévenir 10 s avant de verrouiller
             property int quitDelay: 10   // secondes pour annuler une extinction
+            property string majTell: "pastille"   // nouvelle version : pastille | point (sur Réglages) | jamais
+            property bool majAuto: true   // vérifier une fois par jour (rien ne s'installe tout seul)
+            property bool majBack: true   // revenir à la version d'avant si la nouvelle ne démarre pas
+            property string majSeen: ""   // dernière version annoncée
+            property string majSaid: ""   // dernière fin d'installation annoncée
+            property bool ramOn: true   // ramadan : s'allume seul, si les rappels de prière sont activés
+            property string ramFollow: "pays"   // dates : pays (celui de la ville) | saoudite
+            property var ramFix: ({})   // par année : { d : décalage choisi, s et e : jours confirmés la veille }
+            property string ramPill: "heure"   // compte à rebours dans la pastille : heure (la dernière) | jour | non
+            property int ramSuhoor: 45   // rappel avant la fin du suhoor, en minutes (0 : non)
+            property int ramEid: 0   // dernière année où l'Aïd a été souhaité
+            property string ramAsked: ""   // dernière question posée
+            property bool dayOn: false   // l'ambiance suit la journée
+            property var dayAmbs: ["sakura", "foret", "golden", "lofi"]   // matin, après-midi, fin de journée, nuit
+            property string dayMode: "soleil"   // soleil | heures
+            property var dayHours: [7, 12, 18, 21]   // mes heures
+            property string dayKeep: "suivant"   // changement fait à la main, gardé jusqu'au moment : suivant | demain
+            property string dayDone: ""   // dernier moment appliqué
+            property string dayHold: ""   // jour où on n'y touche plus
             // centre de contrôle : dispositions, tâches, notes, horloges...
             property var store: ({})
         }
@@ -227,6 +265,25 @@ Singleton {
         function onPrayMuteChanged() { cfg.save() }
         function onPrayShiftChanged() { cfg.save() }
         function onCityTzChanged() { cfg.save() }
+        function onMajTellChanged() { cfg.save() }
+        function onMajAutoChanged() { cfg.save() }
+        function onMajBackChanged() { cfg.save() }
+        function onMajSeenChanged() { cfg.save() }
+        function onMajSaidChanged() { cfg.save() }
+        function onRamOnChanged() { cfg.save() }
+        function onRamFollowChanged() { cfg.save() }
+        function onRamFixChanged() { cfg.save() }
+        function onRamPillChanged() { cfg.save() }
+        function onRamSuhoorChanged() { cfg.save() }
+        function onRamEidChanged() { cfg.save() }
+        function onRamAskedChanged() { cfg.save() }
+        function onDayOnChanged() { cfg.save() }
+        function onDayAmbsChanged() { cfg.save() }
+        function onDayModeChanged() { cfg.save() }
+        function onDayHoursChanged() { cfg.save() }
+        function onDayKeepChanged() { cfg.save() }
+        function onDayDoneChanged() { cfg.save() }
+        function onDayHoldChanged() { cfg.save() }
         function onNotifPlaceChanged() { cfg.save() }
         function onNotifTimeChanged() { cfg.save() }
         function onNotifSoundChanged() { cfg.save() }

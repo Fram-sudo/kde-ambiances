@@ -5,10 +5,18 @@ set -euo pipefail
 cd "$(dirname "$0")"
 S="$HOME/.local/share/ambiances"; B="$HOME/.local/bin"; U="$HOME/.config/systemd/user"; A="$HOME/.local/share/applications"
 SAVE="$S/sauvegarde"
-[ -d "$HOME/.local/share/plasma/look-and-feel/com.framana.ambiances.sakura" ] || { echo "Installe d'abord la base : ./installer.sh"; exit 1; }
+[ "${1:-}" = --besoin-root ] || [ -d "$HOME/.local/share/plasma/look-and-feel/com.framana.ambiances.sakura" ] || { echo "Installe d'abord la base : ./installer.sh"; exit 1; }
 
+PAQUETS=(quickshell cava python-gobject qt6-websockets qt6-webengine wl-clipboard libnotify kde-cli-tools ddcutil cliphist)
+# Tout ce qui demande le mot de passe est ici. Si rien n'y a changé depuis la dernière fois, on saute :
+# la plupart des mises à jour se font donc sans mot de passe.
+signature() { { sed -n '/^# >>> root/,/^# <<< root/p' module-installer.sh; echo "${PAQUETS[*]}"; grep '\.ttf ' installer.sh; find color-schemes desktoptheme cursors module/ambiance-connexion \( -type f -o -type l \) | LC_ALL=C sort | while IFS= read -r f; do if [ -L "$f" ]; then readlink "$f"; else sha1sum "$f"; fi; done; } | sha1sum | cut -d' ' -f1; }
+besoin_root() { [ "$(cat "$S/root.sig" 2>/dev/null)" != "$(signature)" ] || ! pacman -Q "${PAQUETS[@]}" >/dev/null 2>&1 || [ ! -x /usr/local/bin/ambiance-connexion ]; }
+if [ "${1:-}" = --besoin-root ]; then if besoin_root; then echo oui; else echo non; fi; exit 0; fi
+if besoin_root; then
+# >>> root
 echo "1/6 Paquets nécessaires (snap-pac fait un snapshot automatiquement)"
-sudo pacman -S --needed --noconfirm quickshell cava python-gobject qt6-websockets qt6-webengine wl-clipboard libnotify kde-cli-tools ddcutil cliphist
+sudo pacman -S --needed --noconfirm "${PAQUETS[@]}"
 
 # luminosité des écrans externes (DDC/CI)
 echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null; sudo modprobe i2c-dev 2>/dev/null || true   # déjà intégré au noyau, ou chargé au prochain démarrage
@@ -37,6 +45,9 @@ sudo install -m 755 module/ambiance-connexion /usr/local/bin/ambiance-connexion
 echo "$USER ALL=(root) NOPASSWD: /usr/local/bin/ambiance-connexion" | sudo tee /etc/sudoers.d/ambiances >/dev/null
 sudo chmod 440 /etc/sudoers.d/ambiances
 sudo visudo -cf /etc/sudoers.d/ambiances >/dev/null || sudo rm -f /etc/sudoers.d/ambiances
+# <<< root
+mkdir -p "$S"; signature > "$S/root.sig"
+else echo "1/6 Paquets et écran de connexion : rien de nouveau, pas besoin du mot de passe"; fi
 
 echo "2/6 Sauvegarde de ta disposition actuelle"
 mkdir -p "$SAVE" "$B" "$U" "$A"

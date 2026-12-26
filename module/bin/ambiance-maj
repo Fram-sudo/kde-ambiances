@@ -1,0 +1,387 @@
+#!/usr/bin/env python3
+"""Mises à jour, retour en arrière et sauvegardes des réglages. Rien ne s'installe sans que tu le demandes.
+
+  ambiance-maj etat                  tout ce que le centre de contrôle affiche, en JSON
+  ambiance-maj verifier              regarde s'il y a une nouvelle version (ne l'installe pas), puis etat
+  ambiance-maj installer             sauvegarde, installe la dernière version, et remet l'ancienne si elle ne démarre pas
+  ambiance-maj retour [version]      remet une version gardée (sans précision : celle d'avant)
+  ambiance-maj versions | sauvegardes
+  ambiance-maj sauver                sauvegarde les réglages maintenant
+  ambiance-maj reprendre <nom|fichier>
+  ambiance-maj exporter              une copie des réglages dans Documents
+
+--centre : lancé depuis le centre de contrôle (mot de passe demandé dans une fenêtre, avancement écrit pour lui).
+"""
+import datetime, fcntl, glob, json, os, re, shutil, subprocess, sys, tarfile, tempfile, time
+
+HOME = os.path.expanduser("~")
+CONF, BASE = HOME + "/.config/ambiances", HOME + "/.local/share/ambiances"
+CACHE, SAVES = HOME + "/.cache/ambiances", HOME + "/.local/share/ambiances-sauvegardes"
+RUN, SEEN, NOTE = CACHE + "/maj.json", CACHE + "/maj-vue.json", CONF + "/maj.json"
+KEEP = 3                                  # versions gardées (celle qui tourne comprise), et sauvegardes de chaque sorte
+MINE = {"source", "maj.json"}             # dans le dossier des réglages, mais pas des réglages
+CENTRE = "--centre" in sys.argv
+
+
+def read(p, d=""):
+    try:
+        return open(p, encoding="utf-8").read().strip()
+    except OSError:
+        return d
+
+
+def jload(p, d):
+    try:
+        return json.loads(read(p))
+    except ValueError:
+        return d
+
+
+def jsave(p, o):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(o, f, ensure_ascii=False)
+    os.replace(p + ".tmp", p)
+
+
+SRC = read(CONF + "/source") or HOME + "/.local/share/ambiances-src"
+
+
+def git(*a, timeout=20, ok=False):
+    """La sortie de git, vide si la commande échoue ; avec ok : a-t-elle réussi ?"""
+    try:
+        r = subprocess.run(["git", "-C", SRC, *a], capture_output=True, text=True, timeout=timeout, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+        return r.returncode == 0 if ok else r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return False if ok else ""
+
+
+def key(v):
+    return [int(x) for x in re.findall(r"\d+", v)]
+
+
+def installed():
+    return read(BASE + "/VERSION") or read(SRC + "/VERSION") or "?"
+
+
+def kept():
+    """{version: commit} des versions gardées sur ce PC, la plus récente d'abord."""
+    l = [x.split() for x in git("for-each-ref", "--format=%(refname:lstrip=2) %(objectname)", "refs/ambiances/").splitlines()]
+    return dict(sorted(l, key=lambda x: key(x[0]), reverse=True))
+
+
+def keep(commit):
+    v = git("show", commit + ":VERSION")
+    if v:
+        git("update-ref", "refs/ambiances/" + v, commit)
+    return v
+
+
+def prune():
+    now, l = installed(), list(kept())
+    stay = [now] if now in l else []
+    stay += [v for v in l if v != now][:KEEP - len(stay)]
+    for v in l:
+        if v not in stay:
+            git("update-ref", "-d", "refs/ambiances/" + v)
+
+
+def news(ref="HEAD"):
+    try:
+        return json.loads(git("show", ref + ":nouveautes.json") or "[]")
+    except ValueError:
+        return []
+
+
+# ------------------------------------------------------------------ sauvegardes des réglages
+def saves():
+    r = []
+    for f in sorted(glob.glob(SAVES + "/*.tar.gz"), reverse=True):
+        m = re.fullmatch(r"(\d{4}-\d\d-\d\d_\d{6})__(.+)\.tar\.gz", os.path.basename(f))
+        if m:
+            r.append({"id": os.path.basename(f), "at": int(datetime.datetime.strptime(m[1], "%Y-%m-%d_%H%M%S").timestamp() * 1000), "why": m[2]})
+    return r
+
+
+def save(why):
+    """why : main (faite à la main), reprise, ou un numéro de version (avant de l'installer)."""
+    if not os.path.isdir(CONF):
+        return None
+    os.makedirs(SAVES, mode=0o700, exist_ok=True)
+    f = f"{SAVES}/{datetime.datetime.now():%Y-%m-%d_%H%M%S}__{why}.tar.gz"
+    with tarfile.open(f + ".tmp", "w:gz") as t:
+        for n in sorted(os.listdir(CONF)):
+            if n not in MINE:
+                t.add(os.path.join(CONF, n), n)
+    os.chmod(f + ".tmp", 0o600)
+    os.replace(f + ".tmp", f)
+    for hand in (True, False):            # les plus vieilles partent, chaque sorte de son côté
+        for s in [s for s in saves() if (s["why"] == "main") == hand][KEEP:]:
+            os.remove(SAVES + "/" + s["id"])
+    return f
+
+
+def restore(name):
+    f = name if os.path.isabs(name) else os.path.join(SAVES, os.path.basename(name))
+    try:
+        t = tarfile.open(f)
+        if "settings.json" not in t.getnames():
+            raise ValueError
+        new = tempfile.mkdtemp(dir=os.path.dirname(CONF), prefix=".ambiances-")
+        t.extractall(new, filter="data")
+        json.load(open(new + "/settings.json", encoding="utf-8"))
+    except (OSError, ValueError, tarfile.TarError):
+        sys.exit("Ce fichier n'est pas une sauvegarde d'Ambiances.")
+    svc("stop")                           # sinon la coque réécrirait ses réglages par-dessus
+    save("reprise")
+    os.makedirs(CONF, exist_ok=True)
+    for n in os.listdir(CONF):
+        if n not in MINE:
+            p = os.path.join(CONF, n)
+            shutil.rmtree(p) if os.path.isdir(p) and not os.path.islink(p) else os.remove(p)
+    for n in os.listdir(new):
+        if n not in MINE:
+            shutil.move(os.path.join(new, n), os.path.join(CONF, n))
+    shutil.rmtree(new, ignore_errors=True)
+    subprocess.run([HOME + "/.local/bin/ambiance", "set", read(CONF + "/current", "sakura")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    svc("start")
+    print("Tes réglages sont repris.")
+
+
+# ------------------------------------------------------------------ installer
+def svc(what):
+    subprocess.run(["systemctl", "--user", what, "ambiances-shell.service"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def say(st, step="", p=0, **k):
+    """L'avancement, pour le centre de contrôle."""
+    jsave(RUN, {"st": st, "step": step, "p": p, "at": int(time.time() * 1000), "centre": CENTRE, **k})
+
+
+def alive(wait=int(os.environ.get("AMBIANCES_ATTENTE", "40"))):
+    """La coque tourne et répond, deux fois de suite sans avoir redémarré entre-temps."""
+    if subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "kwin_wayland"], stdout=subprocess.DEVNULL).returncode:
+        return True                       # pas de bureau ouvert (console, ssh) : rien à vérifier
+    end, last, ok = time.time() + wait, "", 0
+    while time.time() < end:
+        pid = subprocess.run(["systemctl", "--user", "show", "-p", "MainPID", "--value", "ambiances-shell.service"], capture_output=True, text=True).stdout.strip()
+        try:
+            up = pid not in ("", "0") and subprocess.run(["qs", "-p", BASE + "/shell", "ipc", "show"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5).returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            up = False
+        ok = ok + 1 if up and pid == last else 0
+        last = pid
+        if ok >= 2:
+            return True
+        time.sleep(1.5)
+    return False
+
+
+def env():
+    """Depuis le centre, pas de terminal : le mot de passe (rarement utile) est demandé dans une fenêtre."""
+    e = {**os.environ, "PATH": HOME + "/.local/bin:" + os.environ.get("PATH", "/usr/bin"), "XDG_SESSION_TYPE": os.environ.get("XDG_SESSION_TYPE") or "wayland"}
+    if CENTRE:
+        d = tempfile.mkdtemp(prefix="ambiances-")
+        real = shutil.which("sudo") or "/usr/bin/sudo"
+        if shutil.which("kdialog"):
+            ask = 'exec kdialog --title Ambiances --password "Ambiances a besoin de ton mot de passe pour finir l\'installation"'
+        elif shutil.which("ksshaskpass"):
+            ask = 'exec ksshaskpass "Mot de passe, pour finir l\'installation d\'Ambiances : "'
+        else:
+            ask = "exit 1"
+        for n, s in (("demande", ask), ("sudo", f'[ "$1" = -n ] && exec {real} "$@"\nexec {real} -A "$@"')):
+            with open(f"{d}/{n}", "w") as f:
+                f.write("#!/bin/sh\n" + s + "\n")
+            os.chmod(f"{d}/{n}", 0o755)
+        e.update(PATH=d + ":" + e["PATH"], SUDO_ASKPASS=d + "/demande")
+    return e
+
+
+def install(folder, step, a, b, v, old):
+    """Lance install.sh d'un dossier ; l'avancement suit ses étapes, de a à b %."""
+    e = env()
+    if "--besoin-root" in read(folder + "/module-installer.sh"):
+        root = subprocess.run(["bash", folder + "/module-installer.sh", "--besoin-root"], capture_output=True, text=True, env=e).stdout.strip() == "oui"
+    else:                                 # avant la 4.5, l'installation demandait toujours le mot de passe
+        root = True
+        if os.path.exists(BASE + "/root.sig"):
+            os.remove(BASE + "/root.sig")
+    if root and CENTRE:
+        say("mdp", step, a, v=v, old=old)
+        time.sleep(1.2)                   # le centre se range, pour ne pas cacher la fenêtre du mot de passe
+    p = subprocess.Popen(["bash", folder + "/install.sh"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL if CENTRE else None, text=True, errors="replace", env=e, cwd=folder)
+    n = 0
+    with open(CACHE + "/maj.log", "a", encoding="utf-8") as log:
+        for line in p.stdout:
+            log.write(line)
+            print(line, end="", flush=True)
+            m = re.match(r"([1-6])/6 ", line)
+            if m or n == 0:
+                n = int(m[1]) if m else 1
+                if not (root and CENTRE and n < 2):
+                    say("run", step, round(a + (b - a) * n / 6), v=v, old=old)
+    return p.wait() == 0
+
+
+def done(v):
+    os.makedirs(BASE, exist_ok=True)
+    open(BASE + "/VERSION", "w").write(v + "\n")
+    if read(CONF + "/source") != SRC:     # une ancienne version note le dossier d'où elle a été remise
+        open(CONF + "/source", "w").write(SRC)
+
+
+def put_back(v, a=10, b=95, step="remets", old=""):
+    c = kept().get(v)
+    if not c:
+        return False
+    d = CACHE + "/retour"
+    shutil.rmtree(d, ignore_errors=True)
+    os.makedirs(d)
+    ar = subprocess.Popen(["git", "-C", SRC, "archive", c], stdout=subprocess.PIPE)
+    tx = subprocess.run(["tar", "-x", "-C", d], stdin=ar.stdout)
+    ok = ar.wait() == 0 and tx.returncode == 0 and install(d, step, a, b, v, old)
+    shutil.rmtree(d, ignore_errors=True)
+    if ok:
+        done(v)
+    return ok
+
+
+def need_repo():
+    if not os.path.isdir(SRC + "/.git"):
+        say("err", "depot")
+        sys.exit(f"Dépôt introuvable ({SRC}). Réinstalle avec la commande du README.")
+
+
+def update():
+    need_repo()
+    os.makedirs(CACHE, exist_ok=True)
+    open(CACHE + "/maj.log", "w").close()
+    old = installed()
+    say("run", "sauve", 4, old=old)
+    keep("HEAD")
+    say("run", "charge", 12, old=old)
+    r = subprocess.run([HOME + "/.local/bin/ambiance", "_recuperer"], text=True, capture_output=CENTRE)
+    if r.returncode:
+        say("err", "reseau", old=old)
+        sys.exit(1)
+    new = keep("HEAD") or "?"
+    save(new)
+    if not install(SRC, "installe", 40, 92, new, old):
+        say("err", "install", v=new, old=old)
+        sys.exit("L'installation s'est arrêtée en route. Le détail est dans " + CACHE + "/maj.log")
+    done(new)
+    say("run", "relance", 95, v=new, old=old)
+    if not alive():
+        auto = jload(CONF + "/settings.json", {}).get("majBack", True)
+        if auto and old != new and old in kept():
+            print(f"\nLa {new} ne démarre pas, je remets la {old}.")
+            if put_back(old, 10, 95, "remets", new) and alive():
+                jsave(NOTE, {**jload(NOTE, {}), "skip": new, "bad": new})
+                git("update-ref", "-d", "refs/ambiances/" + new)
+                prune()
+                say("fail", v=old, old=new)
+                sys.exit(f"Tu es de retour en {old}. Tes réglages n'ont pas bougé.")
+        say("err", "demarre", v=new, old=old)
+        sys.exit("Le dock et les pastilles ne démarrent pas. Regarde avec : ambiance journal")
+    prune()
+    jsave(NOTE, {k: x for k, x in jload(NOTE, {}).items() if k not in ("skip", "bad")})
+    say("ok", v=new, old=old)
+    print(f"\nDéjà en version {new} (réinstallée)." if old == new else f"\nVersion {old} → {new}. Pour revenir en arrière : ambiance retour")
+
+
+def back(v):
+    need_repo()
+    os.makedirs(CACHE, exist_ok=True)
+    open(CACHE + "/maj.log", "w").close()
+    now, l = installed(), kept()
+    v = v or next((x for x in l if key(x) < key(now)), "")
+    if v not in l or v == now:
+        say("err", "garde")
+        sys.exit("Aucune autre version n'est gardée sur ce PC." if len(l) < 2 else "Versions gardées : " + ", ".join(x for x in l if x != now))
+    say("run", "sauve", 4, v=v, old=now)
+    save(v)
+    if not put_back(v, old=now):
+        say("err", "install", v=v, old=now)
+        sys.exit("Le retour s'est arrêté en route. Le détail est dans " + CACHE + "/maj.log")
+    head = git("show", "HEAD:VERSION")
+    jsave(NOTE, {**jload(NOTE, {}), "skip": max(head, now, key=key)})     # on ne la repropose pas d'elle-même
+    ok = alive()
+    say("back" if ok else "err", "" if ok else "demarre", v=v, old=now)
+    print(f"\nTu es en {v}. Pour reprendre la dernière : ambiance update")
+
+
+# ------------------------------------------------------------------ vérifier
+def check():
+    if not git("fetch", "-q", "origin", "main", timeout=60, ok=True):
+        return                            # pas de réseau : on garde ce qu'on savait
+    v = git("show", "FETCH_HEAD:VERSION")
+    if not v:
+        return
+    jsave(SEEN, {"at": int(time.time() * 1000), "v": v, "news": news("FETCH_HEAD")[:12]})
+    try:                                  # les dates du ramadan vérifiées arrivent même sans installer la mise à jour
+        jsave(CACHE + "/ramadan.json", json.loads(git("show", "FETCH_HEAD:module/shell/ramadan.json")))
+    except ValueError:
+        pass
+
+
+def state():
+    now, seen, note = installed(), jload(SEEN, {}), jload(NOTE, {})
+    last = seen.get("v", "")
+    if key(git("show", "HEAD:VERSION") or "0") > key(last or "0"):
+        last = git("show", "HEAD:VERSION")
+    all_ = {n["v"]: n for n in news() + seen.get("news", [])}
+    up = last if last and key(last) > key(now) else ""
+    l = list(kept())
+    if now not in l:
+        l.append(now)
+    return {"v": now, "next": up, "at": seen.get("at", 0), "skip": note.get("skip", ""), "bad": note.get("bad", ""), "repo": os.path.isdir(SRC + "/.git"),
+            "news": [all_[v] for v in sorted(all_, key=key, reverse=True) if up and key(now) < key(v) <= key(up)],
+            "versions": [{"v": v, "now": v == now, **{k: all_.get(v, {}).get(k, "") for k in ("fr", "en")}} for v in sorted(l, key=key, reverse=True)[:KEEP + 1]],
+            "saves": saves()}
+
+
+def main():
+    a = [x for x in sys.argv[1:] if x != "--centre"]
+    c, arg = (a + [""])[0], (a + ["", ""])[1]
+    if c in ("installer", "retour", "reprendre"):
+        os.makedirs(CACHE, exist_ok=True)
+        lock = open(CACHE + "/maj.lock", "w")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            sys.exit("Une mise à jour est déjà en cours.")
+        {"installer": update, "retour": lambda: back(arg), "reprendre": lambda: restore(arg)}[c]()
+    elif c == "verifier":
+        check()
+        print(json.dumps(state(), ensure_ascii=False))
+    elif c == "etat":
+        print(json.dumps(state(), ensure_ascii=False))
+    elif c == "versions":
+        for v in state()["versions"]:
+            f = v["fr"]
+            print(f"  {v['v']:<8}{'installée' if v['now'] else ''}".ljust(22) + (f[0] if f else ""))
+    elif c == "sauvegardes":
+        for s in saves():
+            w = {"main": "faite à la main", "reprise": "avant une reprise"}.get(s["why"], "avant la " + s["why"])
+            print(f"  {s['id']}   {w}")
+    elif c == "sauver":
+        print(save("main"))
+    elif c == "exporter":
+        d = subprocess.run(["xdg-user-dir", "DOCUMENTS"], capture_output=True, text=True).stdout.strip() if shutil.which("xdg-user-dir") else ""
+        d = d if os.path.isdir(d) else HOME
+        f = f"{d}/ambiances-reglages-{datetime.date.today()}.tar.gz"
+        shutil.copyfile(save("main"), f)
+        os.chmod(f, 0o600)
+        print(f)
+    elif c == "garder":                   # après une installation : la version en place et celle d'avant
+        keep("HEAD")
+        o = git("rev-parse", "-q", "--verify", "ORIG_HEAD")
+        if o and key(git("show", o + ":VERSION") or "0") < key(git("show", "HEAD:VERSION") or "0"):
+            keep(o)
+        prune()
+    else:
+        print(__doc__)
+
+
+if __name__ == "__main__":
+    main()

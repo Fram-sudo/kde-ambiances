@@ -11,7 +11,7 @@ case "${1:-}" in
   tout|--tout|all)
     tout=1
     echo "Ça va supprimer le thème, et aussi :"
-    echo "  - tes réglages, tes tuiles et tes épinglés (~/.config/ambiances)"
+    echo "  - tes réglages, tes tuiles et tes épinglés (~/.config/ambiances), avec leurs sauvegardes"
     echo "  - l'historique du presse-papiers (~/.cache/cliphist)"
     [ "$ici" = "$HOME/.local/share/ambiances-src" ] && echo "  - le dossier du thème ($ici)"
     echo "Tes captures d'écran restent. Il n'y a pas de retour en arrière."
@@ -23,7 +23,7 @@ esac
 ./desinstaller.sh
 if [ "$tout" = 1 ]; then
   cd "$HOME"
-  rm -rf "$HOME/.config/ambiances" "$HOME/.local/share/ambiances" "$HOME/.cache/ambiances" "$HOME/.cache/cliphist"
+  rm -rf "$HOME/.config/ambiances" "$HOME/.local/share/ambiances" "$HOME/.cache/ambiances" "$HOME/.cache/cliphist" "$HOME/.local/share/ambiances-sauvegardes"
   rm -f "$HOME/.local/share/ambiances-avant.tar.gz" "$HOME/.local/share/ambiances-branche-avant"
   # seulement le dossier que l'installation a créé : un clone rangé ailleurs est à toi
   if [ "$ici" = "$HOME/.local/share/ambiances-src" ]; then rm -rf "$ici"; else echo "Le dossier $ici reste là : supprime-le si tu n'en as plus besoin."; fi

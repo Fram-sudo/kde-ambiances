@@ -17,7 +17,7 @@ Item {
     readonly property real wanted: Math.max(nav.height, body.height) + 34
     onTabChanged: setFlick.contentY = 0
     property alias scroll: setFlick.contentY
-    readonly property var tabs: [["ecran", "Écran", "Screen", "monitor"], ["look", "Apparence", "Appearance", "palette"], ["son", "Effet sonore", "Sound effect", "wave"], ["cap", "Captures", "Captures", "scan"], ["notif", "Notifications", "Notifications", "bell"], ["pray", "Prières", "Prayers", "mosque"], ["lock", "Verrouillage", "Lock and power", "lock"], ["gen", "Général", "General", "gear"], ["lays", "Dispositions", "Layouts", "grid"], ["modes", "Modes", "Modes", "layers"], ["keys", "Raccourcis", "Shortcuts", "kbd"], ["hw", "Matériel", "Hardware", "cpu"]]
+    readonly property var tabs: [["ecran", "Écran", "Screen", "monitor"], ["look", "Apparence", "Appearance", "palette"], ["son", "Effet sonore", "Sound effect", "wave"], ["cap", "Captures", "Captures", "scan"], ["notif", "Notifications", "Notifications", "bell"], ["pray", "Prières", "Prayers", "mosque"], ["lock", "Verrouillage", "Lock and power", "lock"], ["gen", "Général", "General", "gear"], ["maj", "Mises à jour", "Updates", "up"], ["lays", "Dispositions", "Layouts", "grid"], ["modes", "Modes", "Modes", "layers"], ["keys", "Raccourcis", "Shortcuts", "kbd"], ["hw", "Matériel", "Hardware", "cpu"]]
 
     component Card: Rectangle { width: body.width; radius: Theme.rc; color: st.cc.t.tl }
     component Row2: Rectangle {
@@ -78,6 +78,7 @@ Item {
             delegate: Rectangle { id: nb; required property var modelData; readonly property bool on: !st.query && st.tab === modelData[0]; width: nav.width; height: 40; radius: st.cc.t.radiusTile; color: on ? st.cc.t.soft : nm.containsMouse ? st.cc.t.surf : "transparent"
                 Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; name: nb.modelData[3]; size: 18; color: nb.on ? st.cc.t.at : st.cc.t.mu }
                 Label { x: 43; width: parent.width - 50; anchors.verticalCenter: parent.verticalCenter; cc: st.cc; px: 14; font.weight: Font.DemiBold; color: nb.on ? st.cc.t.at : st.cc.t.mu; text: st.cc.fr ? nb.modelData[1] : nb.modelData[2] }
+                Rectangle { visible: nb.modelData[0] === "maj" && Upd.dot; width: 8; height: 8; radius: 4; color: st.cc.t.acc; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter }
                 MouseArea { id: nm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { q.text = ""; st.cc.settingsTab = nb.modelData[0] } } } }
     }
 
@@ -145,6 +146,18 @@ Item {
             Column {   // ---- look
                 visible: st.query ? st.anyHit(this) : st.tab === "look"
                 width: parent.width; spacing: 10
+                DayCard { cc: st.cc; width: parent.width; height: implicitHeight; visible: !st.query || st.words("ambiance suit journée matin après-midi soir nuit soleil automatique heure moment day night sun") }
+                Row2 {
+                    visible: Config.dayOn && hit
+                    title: st.cc.tr("Les heures suivent", "Times follow")
+                    hint: Config.dayMode === "heures" ? st.cc.tr("Fais glisser les poignées sur la bande", "Drag the handles on the band") : Day.sunOk ? st.cc.tr("Lever et coucher à " + Info.city + ", elles bougent avec les saisons", "Sunrise and sunset in " + Info.city + ", they move with the seasons") : st.cc.tr("Choisis ta ville dans Général pour suivre son soleil", "Pick your city in General to follow its sun")
+                    Seg { cc: st.cc; value: Config.dayMode; options: [["soleil", st.cc.tr("Le soleil", "The sun")], ["heures", st.cc.tr("Mes heures", "My hours")]]; onPicked: (v) => { if (v === "heures" && Day.sun) Config.dayHours = Day.hours.map(h => Math.round(h * 4) / 4); Config.dayMode = v; Day.redo() } }
+                }
+                Row2 {
+                    visible: Config.dayOn && hit
+                    title: st.cc.tr("Si je change d'ambiance moi-même", "If I change the ambiance myself"); hint: st.cc.tr("La tienne reste", "Yours stays")
+                    Seg { cc: st.cc; value: Config.dayKeep; options: [["suivant", st.cc.tr("Jusqu'au moment suivant", "Until the next part")], ["demain", st.cc.tr("Jusqu'à demain", "Until tomorrow")]]; onPicked: (v) => { Config.dayKeep = v; if (v === "suivant") Config.dayHold = "" } }
+                }
                 Card {
                     height: 190; visible: !st.query || st.words("sombre clair version dark light ambiance")
                     Label { x: 16; y: 15; cc: st.cc; px: 15; bold: true; text: st.cc.tr("Version sombre", "Dark version") }
@@ -162,7 +175,7 @@ Item {
                 Card {
                     height: 178; visible: !st.query || st.words("ambiance démarrage défaut session default start")
                     Label { x: 16; y: 15; cc: st.cc; px: 15; bold: true; text: st.cc.tr("Ambiance au démarrage", "Startup ambiance") }
-                    Label { anchors.right: parent.right; anchors.rightMargin: 16; y: 16; cc: st.cc; px: 12.5; muted: true; text: st.cc.tr("Remise à chaque ouverture de session", "Restored at every login") }
+                    Label { anchors.right: parent.right; anchors.rightMargin: 16; y: 16; cc: st.cc; px: 12.5; muted: true; text: Config.dayOn ? st.cc.tr("En pause : l'ambiance suit la journée", "Paused: the ambiance follows the day") : st.cc.tr("Remise à chaque ouverture de session", "Restored at every login") }
                     Grid { id: sg; x: 16; y: 46; width: parent.width - 32; columns: 6; spacing: 9
                         Repeater { model: Amb.list
                             delegate: AmbThumb { id: sth; required property var modelData; amb: modelData; width: (sg.width - 45) / 6; height: 54; radius: 11; ring: st.cc.t.acc; on: st.defaultAmb === modelData.id
@@ -341,6 +354,7 @@ Item {
                                     Label { width: 50; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter; cc: st.cc; px: 11.5; muted: true; text: pd.sh ? (pd.sh > 0 ? "+" : "-") + Math.abs(pd.sh) + " min" : st.cc.tr("ajuster", "adjust") }
                                     PlusMinus { sign: 1; i: pd.index } } } } }
                     Label { x: 16; y: 175; width: parent.width - 32; cc: st.cc; px: 12.5; muted: true; wrapMode: Text.WordWrap; maximumLineCount: 2; text: st.cc.tr("Clique sur une cloche pour couper le rappel de cette prière. Avec + et -, cale les horaires sur ceux de ta mosquée.", "Click a bell to mute that prayer's reminder. Use + and - to match your mosque's times.") } }
+                RamCard { cc: st.cc; width: parent.width; height: implicitHeight; visible: Ramadan.able && !!Ramadan.info && (!st.query || st.words("ramadan iftar suhoor aïd jeûne date eid fasting")) }
                 Card {   // la méthode, expliquée
                     height: mc.height + 32; visible: Config.prayOn && Pray.ready && (!st.query || st.words("méthode calcul angle degrés fajr isha mosquée aube nuit soleil horizon method"))
                     Column { id: mc; x: 16; y: 16; width: parent.width - 32; spacing: 9
@@ -401,6 +415,51 @@ Item {
                     Chip { cc: st.cc; h: 34; text: st.cc.tr("Voir un rappel", "Show a reminder"); onClicked: Pray.sample() }
                     Chip { cc: st.cc; h: 34; active: true; text: st.cc.tr("Ajouter la tuile", "Add the tile"); onClicked: st.prayTile() }
                 }
+                Row2 {
+                    visible: Config.prayOn && Pray.ready && hit
+                    title: "Ramadan"; hint: st.cc.tr("Il s'allume seul le premier jour, et s'éteint après l'Aïd", "It turns on by itself on the first day, and off after Eid")
+                    Switch { cc: st.cc; checked: Config.ramOn; onToggled: (on) => Config.ramOn = on; anchors.verticalCenter: parent.verticalCenter }
+                }
+                Row2 {
+                    visible: Ramadan.able && hit
+                    title: st.cc.tr("Dates du ramadan", "Ramadan dates"); hint: st.cc.tr("Selon les pays, il commence le même jour que l'Arabie saoudite ou le lendemain", "Depending on the country, it starts with Saudi Arabia or a day later")
+                    Seg { cc: st.cc; value: Config.ramFollow; options: [["pays", st.cc.tr("Mon pays", "My country")], ["saoudite", st.cc.tr("Arabie saoudite", "Saudi Arabia")]]; onPicked: (v) => Config.ramFollow = v }
+                }
+                Row2 {
+                    visible: Ramadan.able && !!Ramadan.info && hit
+                    title: st.cc.tr("Décaler d'un jour", "Shift by a day"); hint: st.cc.tr("Si ta mosquée annonce une autre date. Seulement pour cette année", "If your mosque announces another date. For this year only")
+                    Seg { cc: st.cc; value: Ramadan.info ? Ramadan.info.d : 0; options: [[-1, st.cc.tr("Un jour avant", "A day earlier")], [0, st.cc.tr("Non", "No")], [1, st.cc.tr("Un jour après", "A day later")]]; onPicked: (v) => Ramadan.set("d", v) }
+                }
+                Row2 {
+                    visible: Ramadan.able && hit
+                    title: st.cc.tr("Compte à rebours dans la pastille", "Countdown in the pill"); hint: st.cc.tr("Jusqu'à l'iftar, et avant la fin du suhoor", "Until iftar, and before suhoor ends")
+                    Seg { cc: st.cc; value: Config.ramPill; options: [["heure", st.cc.tr("La dernière heure", "The last hour")], ["jour", st.cc.tr("Toute la journée", "All day")], ["non", st.cc.tr("Non", "No")]]; onPicked: (v) => Config.ramPill = v }
+                }
+                Row2 {
+                    visible: Ramadan.able && hit
+                    title: st.cc.tr("Rappel pour le suhoor", "Suhoor reminder"); hint: st.cc.tr("Avant Fajr, si ton PC est allumé", "Before Fajr, if your PC is on")
+                    Seg { cc: st.cc; value: Config.ramSuhoor; options: [[0, st.cc.tr("Non", "No")], [30, "30 min"], [45, "45 min"], [60, "1 h"]]; onPicked: (v) => Config.ramSuhoor = v }
+                }
+            }
+            Column {   // ---- maj
+                visible: st.query ? st.anyHit(this) : st.tab === "maj"
+                onVisibleChanged: if (visible && !st.query) Upd.read()
+                width: parent.width; spacing: 10
+                UpdateCard { cc: st.cc; width: parent.width; height: implicitHeight; visible: !st.query || st.words("mise à jour mises version installer nouveautés update install") }
+                Row2 {
+                    title: st.cc.tr("Me prévenir", "Tell me"); hint: st.cc.tr("Une fois par version, jamais pendant un jeu ou une vidéo", "Once per version, never during a game or a video")
+                    Seg { cc: st.cc; value: Config.majTell; options: [["pastille", st.cc.tr("Dans la pastille", "In the pill")], ["point", st.cc.tr("Un point sur Réglages", "A dot on Settings")], ["jamais", st.cc.tr("Jamais", "Never")]]; onPicked: (v) => Config.majTell = v }
+                }
+                Row2 {
+                    title: st.cc.tr("Vérifier tout seul", "Check by itself"); hint: st.cc.tr("Une fois par jour. L'installation, c'est toujours toi qui la lances", "Once a day. Installing is always up to you")
+                    Switch { cc: st.cc; checked: Config.majAuto; onToggled: (on) => Config.majAuto = on; anchors.verticalCenter: parent.verticalCenter }
+                }
+                KeepCard { cc: st.cc; width: parent.width; height: implicitHeight; visible: !st.query || st.words("revenir arrière ancienne version retour rollback back previous") }
+                Row2 {
+                    title: st.cc.tr("Revenir tout seul si ça casse", "Go back by itself if it breaks"); hint: st.cc.tr("Si les pastilles ne démarrent pas après une mise à jour, la version d'avant revient", "If the pills don't start after an update, the previous version comes back")
+                    Switch { cc: st.cc; checked: Config.majBack; onToggled: (on) => Config.majBack = on; anchors.verticalCenter: parent.verticalCenter }
+                }
+                KeepCard { cc: st.cc; saves: true; width: parent.width; height: implicitHeight; visible: !st.query || st.words("sauvegarde réglages reprendre fichier exporter backup restore export"); onFile: saveDlg.open() }
             }
             Column {   // ---- lock
                 visible: st.query ? st.anyHit(this) : st.tab === "lock"
@@ -810,6 +869,13 @@ Item {
     Timer { id: revealTimer; interval: 380; repeat: true
         onTriggered: { st.detShown++; if (st.detShown >= st.hwRows.length) { stop(); st.detecting = false } } }
 
+    FilePick {
+        id: saveDlg
+        cc: st.cc
+        title: st.cc.tr("Choisis une sauvegarde d'Ambiances", "Choose an Ambiances backup")
+        nameFilters: [st.cc.tr("Sauvegarde", "Backup") + " (*.tar.gz)"]
+        onPicked: (file, path) => Upd.restore(path)
+    }
     FilePick {
         id: adhanDlg
         cc: st.cc
