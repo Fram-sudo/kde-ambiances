@@ -1,6 +1,5 @@
 // Réglages, dans le centre de contrôle : les rubriques à gauche, leurs réglages à droite, une recherche.
 import QtQuick
-import QtQuick.Dialogs
 import QtCore
 import Quickshell
 import Quickshell.Widgets
@@ -17,6 +16,7 @@ Item {
     readonly property string tab: cc.settingsTab === "gen" || tabs.some(t => t[0] === cc.settingsTab) ? cc.settingsTab : "ecran"
     readonly property real wanted: Math.max(nav.height, body.height) + 34
     onTabChanged: setFlick.contentY = 0
+    property alias scroll: setFlick.contentY
     readonly property var tabs: [["ecran", "Écran", "Screen", "monitor"], ["look", "Apparence", "Appearance", "palette"], ["son", "Effet sonore", "Sound effect", "wave"], ["cap", "Captures", "Captures", "scan"], ["notif", "Notifications", "Notifications", "bell"], ["pray", "Prières", "Prayers", "mosque"], ["lock", "Verrouillage", "Lock and power", "lock"], ["gen", "Général", "General", "gear"], ["lays", "Dispositions", "Layouts", "grid"], ["modes", "Modes", "Modes", "layers"], ["keys", "Raccourcis", "Shortcuts", "kbd"], ["hw", "Matériel", "Hardware", "cpu"]]
 
     component Card: Rectangle { width: body.width; radius: Theme.rc; color: st.cc.t.tl }
@@ -810,16 +810,18 @@ Item {
     Timer { id: revealTimer; interval: 380; repeat: true
         onTriggered: { st.detShown++; if (st.detShown >= st.hwRows.length) { stop(); st.detecting = false } } }
 
-    FileDialog {
+    FilePick {
         id: adhanDlg
+        cc: st.cc
         title: st.cc.tr("Choisis le fichier audio de l'adhan", "Choose the adhan audio file")
         nameFilters: ["Audio (*.mp3 *.ogg *.opus *.m4a *.flac *.wav)"]
-        onAccepted: Config.prayFile = decodeURIComponent(String(selectedFile).replace("file://", ""))
+        onPicked: (file, path) => Config.prayFile = path
     }
-    FileDialog {
+    FilePick {
         id: avatarDlg
+        cc: st.cc
         title: st.cc.tr("Choisis ta photo de profil", "Choose your profile picture")
         nameFilters: ["Images (*.png *.jpg *.jpeg *.webp)"]
-        onAccepted: st.cc.helper("avatar " + st.cc.q(String(selectedFile).replace("file://", "")), function () { st.avatarRev++ })
+        onPicked: (file, path) => st.cc.helper("avatar " + st.cc.q(path), function () { st.avatarRev++ })
     }
 }

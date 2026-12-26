@@ -251,6 +251,16 @@ Item {
     }
     // à la fermeture du centre : rien ne doit rester ouvert pour la fois suivante
     function goTo(p) { page = p || "home"; settingsOpen = false; clocksOpen = false; catalogOpen = false; edit = false; gridArea.contentY = 0 }
+    // une fenêtre du système doit passer devant (choix d'un fichier) : le centre se range, puis revient où il était
+    property var aside: null
+    function stepAside() { aside = { page: page, settings: settingsOpen, scroll: settings.scroll, y: gridArea.contentY }; ShellState.ccOpen = false }
+    function stepBack() {
+        const a = aside; aside = null
+        if (!a || ShellState.ccOpen || Bridge.locked) return
+        ShellState.ccOpen = true
+        page = a.page; settingsOpen = a.settings
+        Qt.callLater(() => { if (a.settings) settings.scroll = a.scroll; else gridArea.contentY = a.y })
+    }
     function dismissPopups() { menu.visible = false; tipClose(); named = null; confirmBox.visible = false }
     function confirm(text, action) { confirmBox.ask = false; confirmBox.text = text; confirmBox.action = action; confirmBox.visible = true }
     // demande un mot de passe (Wi-Fi...) : action(motDePasse)
