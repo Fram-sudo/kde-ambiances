@@ -1,186 +1,148 @@
 <div align="center">
 
-# Ambiances
+<h1><img src="docs/media/affiche.webp" width="100%" alt="Ambiances"></h1>
 
-**12 ambiances for KDE Plasma 6. Animated wallpapers, colors, fonts, dock and control centre: everything changes at once.**
+### A KDE Plasma 6 desktop that changes mood whenever you like.<br>12 living worlds, one click to go from one to the next.
 
-[![KDE Plasma 6](https://img.shields.io/badge/KDE_Plasma-6-1d99f3?logo=kde&logoColor=white)](https://kde.org/plasma-desktop/)
-[![Wayland](https://img.shields.io/badge/Wayland-yes-ffbc00)](#install)
-[![Arch · CachyOS](https://img.shields.io/badge/Arch_·_CachyOS-compatible-1793d1?logo=archlinux&logoColor=white)](#install)
-[![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+<a href="https://fram-sudo.github.io/kde-ambiances/docs/media/ambiances.mp4"><img src="docs/media/bouton-video-en.png" alt="Watch the 2-minute video" height="50"></a>&nbsp;&nbsp;<a href="https://fram-sudo.github.io/kde-ambiances/demo/?lang=en"><img src="docs/media/bouton-demo-en.png" alt="Try the demo in your browser" height="50"></a>&nbsp;&nbsp;<a href="#install"><img src="docs/media/bouton-installer-en.png" alt="Install" height="50"></a>
 
-[Français](README.md) · **English**
-
-[![The 12 ambiances, on video](docs/media/film.webp)](https://fram-sudo.github.io/kde-ambiances/docs/media/ambiances.mp4)
-
-### [▶ Watch the video (2 min)](https://fram-sudo.github.io/kde-ambiances/docs/media/ambiances.mp4) &nbsp;·&nbsp; [Try the demo](https://fram-sudo.github.io/kde-ambiances/demo/?lang=en) &nbsp;·&nbsp; [⬇ Install](#install)
+[Français](README.md) &nbsp;|&nbsp; **English**
 
 </div>
 
-The demo runs in your browser, with a small guide next to it. Change the ambiance, open the control centre, click anywhere: you see what to expect before installing anything.
+<br>
 
-## The 12 ambiances
+The demo runs in your browser, nothing to install. Go play with it, it's the easiest way to see if you like it.
 
-<table>
-<tr>
-<td align="center"><img src="docs/media/fonds/sakura.webp" width="100%"><br><b>Sakura</b></td>
-<td align="center"><img src="docs/media/fonds/foret.webp" width="100%"><br><b>Forêt</b> (forest)</td>
-<td align="center"><img src="docs/media/fonds/neon.webp" width="100%"><br><b>Néon</b></td>
-</tr>
-<tr>
-<td align="center"><img src="docs/media/fonds/encre.webp" width="100%"><br><b>Encre</b> (ink)</td>
-<td align="center"><img src="docs/media/fonds/lofi.webp" width="100%"><br><b>Lo-fi</b></td>
-<td align="center"><img src="docs/media/fonds/golden.webp" width="100%"><br><b>Golden hour</b></td>
-</tr>
-<tr>
-<td align="center"><img src="docs/media/fonds/course.webp" width="100%"><br><b>Course de rue</b> (street race)</td>
-<td align="center"><img src="docs/media/fonds/abysses.webp" width="100%"><br><b>Abysses</b></td>
-<td align="center"><img src="docs/media/fonds/aurore.webp" width="100%"><br><b>Aurore</b> (aurora)</td>
-</tr>
-<tr>
-<td align="center"><img src="docs/media/fonds/kiku.webp" width="100%"><br><b>Kiku</b></td>
-<td align="center"><img src="docs/media/fonds/hanabi.webp" width="100%"><br><b>Hanabi</b></td>
-<td align="center"><img src="docs/media/fonds/chocolat.webp" width="100%"><br><b>Chocolat</b></td>
-</tr>
-</table>
+<br>
 
-Each ambiance changes everything together: KDE and app colors, a 60 fps animated wallpaper with its big clock, fonts, cursor, splash, lock and login screens. Sakura, Encre, Golden hour, Kiku and Chocolat also have a dark version.
+## Pick your world
 
-## What it changes
+Petals fall, the turtle swims by, cars rush past under the street lights. Everything moves, at 60 frames per second, and everything pauses while you play.
 
-<table>
-<tr>
-<td width="50%" valign="top">
+And it's more than the wallpaper: KDE and app colours, the font, the cursor, the lock screen and the login screen all follow. Sakura, Encre, Golden hour, Kiku and Chocolat also have a dark version.
 
-### A living sky
-![A living sky](docs/media/ciel.webp)
-Stay on the middle pill: your city's time and weather turn into an animated sky. When music plays, the pill takes on its colours.
+<div align="center">
 
-</td>
-<td width="50%" valign="top">
+<img src="docs/media/fonds/sakura.webp" width="33%" alt="Sakura"><img src="docs/media/fonds/foret.webp" width="33%" alt="Forêt"><img src="docs/media/fonds/neon.webp" width="33%" alt="Néon"><br>
+<img src="docs/media/fonds/encre.webp" width="33%" alt="Encre"><img src="docs/media/fonds/lofi.webp" width="33%" alt="Lo-fi"><img src="docs/media/fonds/golden.webp" width="33%" alt="Golden hour"><br>
+<img src="docs/media/fonds/course.webp" width="33%" alt="Course de rue"><img src="docs/media/fonds/abysses.webp" width="33%" alt="Abysses"><img src="docs/media/fonds/aurore.webp" width="33%" alt="Aurore"><br>
+<img src="docs/media/fonds/kiku.webp" width="33%" alt="Kiku"><img src="docs/media/fonds/hanabi.webp" width="33%" alt="Hanabi"><img src="docs/media/fonds/chocolat.webp" width="33%" alt="Chocolat"><br>
+
+</div>
+
+<br>
+
+## Everything in one place
+
+<kbd>Meta</kbd> + <kbd>C</kbd> and the control centre opens. Music, Wi-Fi, per-app volume, agenda, temperatures, Steam games, OBS: there are 62 tiles. Take the ones you need, put them where you want, at the size you want.
+
+<img src="docs/media/centre.webp" width="100%" alt="The control centre and its five pages">
+
+<br>
+
+## The little things
+
+<img src="docs/media/ciel.webp" align="right" width="462" alt="What's the weather like?">
+
+### What's the weather like?
+
+Leave the mouse on the time. Your city's sky opens inside the pill, with the real weather and the real time. If it's raining outside, it's raining inside.
+
+<br clear="all">
+
+<img src="docs/media/pastille.webp" align="left" width="462" alt="One pill for everything">
 
 ### One pill for everything
-![One pill for everything](docs/media/pastille.webp)
-Messages, volume, current track, timer, prayers: it all goes through the same pill, which grows then closes.
 
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
+A message, the volume, a new track, a timer: the middle pill grows, shows you, then closes. The rest of the time, it hides.
 
-### The control centre (Meta+C)
-![The control centre (Meta+C)](docs/media/centre.webp)
-Five pages and 62 tiles: music, sound, Wi-Fi, weather, agenda, PC gauges, Steam, OBS… Move and resize them as you like.
+<br clear="all">
 
-</td>
-<td width="50%" valign="top">
+<img src="docs/media/journee.webp" align="right" width="462" alt="Sakura in the morning, Lo-fi at night">
 
-### Modes
-![Modes](docs/media/modes.webp)
-Game, Video, Work: one click changes notifications, power and screen at once.
+### Sakura in the morning, Lo-fi at night
 
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
+Give each part of the day its own ambiance. The desktop changes by itself, following your city's sun or your own hours.
 
-### Desktops and windows
-![Desktops and windows](docs/media/bureaux.webp)
-Switch desktops from the left pill. Everything hides by default and slides down when the mouse touches the edge.
+<br clear="all">
 
-</td>
-<td width="50%" valign="top">
+<img src="docs/media/recherche.webp" align="left" width="462" alt="Type it, found it">
 
-### A dock that follows
-![A dock that follows](docs/media/dock.webp)
-Icons grow as you pass, a dot marks open apps, a bubble their number of windows.
+### Type it, found it
 
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
+<kbd>Meta</kbd> opens search: apps, files, settings. It does maths too: write `128*12`, then Enter to copy the result.
 
-### Search (Meta)
-![Search (Meta)](docs/media/recherche.webp)
-Your apps, files, settings, and even sums (`12*7`, then Enter to copy the result).
+<br clear="all">
 
-</td>
-<td width="50%" valign="top">
+<img src="docs/media/dock.webp" align="right" width="462" alt="A dock that reacts">
 
-### The clipboard (Meta+V)
-![The clipboard (Meta+V)](docs/media/presse-papiers.webp)
-Text, links, images, colours: everything you copied, with a search and pinned items that stay.
+### A dock that reacts
 
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
+Icons grow under the mouse. A dot for open apps, a bubble to count their windows. It comes up when you touch the bottom of the screen.
 
-### Light or dark
-![Light or dark](docs/media/sombre.webp)
-The five light ambiances have a dark version, chosen one by one.
+<br clear="all">
 
-</td>
-<td width="50%" valign="top">
-
-### Simple settings
-![Simple settings](docs/media/reglages.webp)
-Everything is set with the mouse, with a search. In English or French.
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-### The ambiance follows the day
-![The ambiance follows the day](docs/media/journee.webp)
-One ambiance in the morning, another in the evening, following your city's sun. Off by default.
-
-</td>
-<td width="50%" valign="top">
-
-### Updates when you want
-![Updates when you want](docs/media/mises-a-jour.webp)
-The pill tells you, you click, it's installed. The last 3 versions stay on your PC so you can go back.
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
+<img src="docs/media/ramadan.webp" align="left" width="462" alt="Prayers and Ramadan">
 
 ### Prayers and Ramadan
-![Prayers and Ramadan](docs/media/ramadan.webp)
-Reminders computed on your PC, for your city. During Ramadan, a countdown to iftar. Off by default.
 
-</td>
-</tr>
-</table>
+Turn them on and the pill reminds you of the five prayers for your city. During Ramadan, it counts the minutes to iftar.
 
+<br clear="all">
 
-Also: notifications with the app's icon, a shortcut cheat sheet (Meta+/), Game, Video and Work modes (Meta+J), a desktop effect that follows the music (waves, bars or crown), screenshots you can annotate, a Leave screen, a wallpaper that pauses itself when it can't be seen.
+There are also screenshots you can annotate, a lock screen with your music, desktop colours that move with sound, and a shortcut cheat sheet with <kbd>Meta</kbd> + <kbd>/</kbd>.
+
+<details>
+<summary><b>See the rest in pictures</b></summary>
+<br>
+
+<div align="center">
+
+<img src="docs/media/sombre.webp" width="49%" alt="Going dark" title="Going dark">
+<img src="docs/media/modes.webp" width="49%" alt="Game, Video and Work modes" title="Game, Video and Work modes">
+<img src="docs/media/bureaux.webp" width="49%" alt="Moving between desktops" title="Moving between desktops">
+<img src="docs/media/presse-papiers.webp" width="49%" alt="Clipboard history" title="Clipboard history">
+
+</div>
+
+</details>
+
+<br>
 
 ## Install
 
-You need an Arch-based distribution (CachyOS, EndeavourOS, Manjaro…) with **KDE Plasma 6 in a Wayland session**. Open a terminal and paste:
+You need CachyOS, EndeavourOS, Manjaro or another Arch-based distro, with KDE Plasma 6 in a Wayland session. Open a terminal and paste this:
 
-```
+```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Fram-sudo/kde-ambiances/main/install.sh)"
 ```
 
-1. The script checks your setup before touching anything.
-2. It downloads the theme to `~/.local/share/ambiances-src`.
-3. It asks for your password for a few packages, the cursors and the login screen.
-4. Log out and back in: you're done.
+The script checks your setup before touching anything, then asks for your password to install a few packages. Log out, log back in, and that's it.
 
-Then Meta+/ shows every shortcut, and `ambiance infos` shows that everything is running. The command's messages are in French.
+**Not your thing?** Type `ambiance uninstall`. Your previous taskbar and login screen come back.
 
-> **Want to pick the folder?** Clone the repo wherever you like and install from there. `ambiance update` will follow that folder.
-> ```
-> git clone https://github.com/Fram-sudo/kde-ambiances.git ~/Projects/kde-ambiances
-> bash ~/Projects/kde-ambiances/install.sh
-> ```
+**A new version is out?** The pill tells you, and nothing installs without your click. If an update doesn't suit you, put the previous version back in Settings > Updates.
 
-### Update
+<br>
+
+## Going further
+
+<details>
+<summary><b>Choose the install folder</b></summary>
+<br>
+
+**Want to pick the folder?** Clone the repo wherever you like and install from there. `ambiance update` will follow that folder.
+```
+git clone https://github.com/Fram-sudo/kde-ambiances.git ~/Projects/kde-ambiances
+bash ~/Projects/kde-ambiances/install.sh
+```
+
+</details>
+
+<details>
+<summary><b>Update</b></summary>
+<br>
 
 ```
 ambiance update
@@ -188,7 +150,11 @@ ambiance update
 
 Your settings, tiles and shortcuts stay as they are. To check for a new version: `ambiance infos`.
 
-### Where the files are
+</details>
+
+<details>
+<summary><b>Where the files are</b></summary>
+<br>
 
 `ambiance infos` shows the version, what is running and all these paths. `ambiance ouvrir` opens the theme's folder.
 
@@ -205,7 +171,11 @@ Your settings, tiles and shortcuts stay as they are. To check for a new version:
 - Don't move the theme's folder by hand, `ambiance update` would lose track of it. To relocate it, clone it elsewhere and run `install.sh` from there, as shown above.
 - Don't edit the installed files in `~/.local/share/ambiances`: the next update replaces them.
 
-### Remove
+</details>
+
+<details>
+<summary><b>Remove</b></summary>
+<br>
 
 | Command | What goes | What stays |
 |---|---|---|
@@ -218,7 +188,11 @@ Log out and back in to finish.
 - A repo cloned elsewhere is never deleted.
 - The packages installed with the theme stay, other apps may use them. The list is at the top of `module-installer.sh`.
 
-### Every command
+</details>
+
+<details>
+<summary><b>Every command</b></summary>
+<br>
 
 `ambiance aide` prints this list in the terminal (in French).
 
@@ -245,10 +219,11 @@ Log out and back in to finish.
 | `ambiance sauver` / `sauvegardes` / `reprendre <name>` | Back up your settings, list the backups, restore one |
 | `ambiance uninstall` / `uninstall tout` | Remove the theme, or absolutely everything |
 
-## In detail
+</details>
 
 <details>
 <summary><b>The desktop: pills and dock</b></summary>
+<br>
 
 - **At the top**, rest the mouse on the edge for a moment: only the pill above it comes down.
   - Left: virtual desktops. Click to switch, "+" to add one, scroll for the next one, right-click to rename or delete.
@@ -261,6 +236,7 @@ Log out and back in to finish.
 
 <details>
 <summary><b>The control centre</b></summary>
+<br>
 
 | Page | Default tiles |
 |---|---|
@@ -284,6 +260,7 @@ Rest the cursor on anything: a bubble says what it is and what it does. The penc
 
 <details>
 <summary><b>Light on resources</b></summary>
+<br>
 
 - The animated wallpaper runs whenever the desktop can be seen and pauses when it's invisible (fullscreen, locked screen). After five minutes paused, it frees its memory.
 - On a laptop on battery, it switches to Saver (configurable).
@@ -294,6 +271,7 @@ Rest the cursor on anything: a bubble says what it is and what it does. The penc
 
 <details>
 <summary><b>Shortcuts</b></summary>
+<br>
 
 | Shortcut | Action |
 |---|---|
@@ -314,6 +292,7 @@ Rest the cursor on anything: a bubble says what it is and what it does. The penc
 
 <details>
 <summary><b>Troubleshooting</b></summary>
+<br>
 
 | Problem | Fix |
 |---|---|
@@ -328,6 +307,13 @@ To report a problem, open an issue with the output of `ambiance infos` and `ambi
 
 </details>
 
+<br>
+
+<div align="center">
+
+A bug, an idea, a 13th world to suggest? [Open an issue](https://github.com/Fram-sudo/kde-ambiances/issues). And if you like the theme, a star is always nice.
+
+</div>
 
 ## Credits
 

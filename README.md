@@ -1,186 +1,148 @@
 <div align="center">
 
-# Ambiances
+<h1><img src="docs/media/affiche.webp" width="100%" alt="Ambiances"></h1>
 
-**12 ambiances pour KDE Plasma 6. Fonds animés, couleurs, polices, dock et centre de contrôle : tout change d'un coup.**
+### Un bureau KDE Plasma 6 qui change d'humeur quand tu veux.<br>12 mondes animés, un clic pour passer de l'un à l'autre.
 
-[![KDE Plasma 6](https://img.shields.io/badge/KDE_Plasma-6-1d99f3?logo=kde&logoColor=white)](https://kde.org/plasma-desktop/)
-[![Wayland](https://img.shields.io/badge/Wayland-oui-ffbc00)](#installer)
-[![Arch · CachyOS](https://img.shields.io/badge/Arch_·_CachyOS-compatible-1793d1?logo=archlinux&logoColor=white)](#installer)
-[![Licence MIT](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
+<a href="https://fram-sudo.github.io/kde-ambiances/docs/media/ambiances.mp4"><img src="docs/media/bouton-video-fr.png" alt="Voir la vidéo de 2 minutes" height="50"></a>&nbsp;&nbsp;<a href="https://fram-sudo.github.io/kde-ambiances/demo/?lang=fr"><img src="docs/media/bouton-demo-fr.png" alt="Essayer la démo dans le navigateur" height="50"></a>&nbsp;&nbsp;<a href="#installer"><img src="docs/media/bouton-installer-fr.png" alt="Installer" height="50"></a>
 
-**Français** · [English](README.en.md)
-
-[![Les 12 ambiances, en vidéo](docs/media/film.webp)](https://fram-sudo.github.io/kde-ambiances/docs/media/ambiances.mp4)
-
-### [▶ Voir la vidéo (2 min)](https://fram-sudo.github.io/kde-ambiances/docs/media/ambiances.mp4) &nbsp;·&nbsp; [Essayer la démo](https://fram-sudo.github.io/kde-ambiances/demo/?lang=fr) &nbsp;·&nbsp; [⬇ Installer](#installer)
+**Français** &nbsp;|&nbsp; [English](README.en.md)
 
 </div>
 
-La démo tourne dans ton navigateur, avec un petit guide à côté. Change d'ambiance, ouvre le centre de contrôle, clique partout : tu vois à quoi t'attendre avant d'installer quoi que ce soit.
+<br>
 
-## Les 12 ambiances
+La démo tourne dans ton navigateur, sans rien installer. Va jouer avec, c'est le plus simple pour te faire une idée.
 
-<table>
-<tr>
-<td align="center"><img src="docs/media/fonds/sakura.webp" width="100%"><br><b>Sakura</b></td>
-<td align="center"><img src="docs/media/fonds/foret.webp" width="100%"><br><b>Forêt</b></td>
-<td align="center"><img src="docs/media/fonds/neon.webp" width="100%"><br><b>Néon</b></td>
-</tr>
-<tr>
-<td align="center"><img src="docs/media/fonds/encre.webp" width="100%"><br><b>Encre</b></td>
-<td align="center"><img src="docs/media/fonds/lofi.webp" width="100%"><br><b>Lo-fi</b></td>
-<td align="center"><img src="docs/media/fonds/golden.webp" width="100%"><br><b>Golden hour</b></td>
-</tr>
-<tr>
-<td align="center"><img src="docs/media/fonds/course.webp" width="100%"><br><b>Course de rue</b></td>
-<td align="center"><img src="docs/media/fonds/abysses.webp" width="100%"><br><b>Abysses</b></td>
-<td align="center"><img src="docs/media/fonds/aurore.webp" width="100%"><br><b>Aurore</b></td>
-</tr>
-<tr>
-<td align="center"><img src="docs/media/fonds/kiku.webp" width="100%"><br><b>Kiku</b></td>
-<td align="center"><img src="docs/media/fonds/hanabi.webp" width="100%"><br><b>Hanabi</b></td>
-<td align="center"><img src="docs/media/fonds/chocolat.webp" width="100%"><br><b>Chocolat</b></td>
-</tr>
-</table>
+<br>
 
-Chaque ambiance change tout en même temps : couleurs de KDE et des applis, fond animé à 60 images par seconde avec sa grande horloge, polices, curseur, écrans de chargement, de verrouillage et de connexion. Sakura, Encre, Golden hour, Kiku et Chocolat ont aussi une version sombre.
+## Choisis ton monde
 
-## Ce que ça change
+Les pétales tombent, la tortue nage, les voitures filent sous les lampadaires. Tout bouge, à 60 images par seconde, et tout se met en pause quand tu joues.
 
-<table>
-<tr>
-<td width="50%" valign="top">
+Et ça ne touche pas que le fond d'écran : les couleurs de KDE et de tes applis, la police, le curseur, l'écran de verrouillage et l'écran de connexion suivent. Sakura, Encre, Golden hour, Kiku et Chocolat ont aussi une version sombre.
 
-### Un ciel qui vit
-![Un ciel qui vit](docs/media/ciel.webp)
-Reste sur la pastille du milieu : l'heure et la météo de ta ville deviennent un ciel animé. Quand une musique joue, la pastille prend ses couleurs.
+<div align="center">
 
-</td>
-<td width="50%" valign="top">
+<img src="docs/media/fonds/sakura.webp" width="33%" alt="Sakura"><img src="docs/media/fonds/foret.webp" width="33%" alt="Forêt"><img src="docs/media/fonds/neon.webp" width="33%" alt="Néon"><br>
+<img src="docs/media/fonds/encre.webp" width="33%" alt="Encre"><img src="docs/media/fonds/lofi.webp" width="33%" alt="Lo-fi"><img src="docs/media/fonds/golden.webp" width="33%" alt="Golden hour"><br>
+<img src="docs/media/fonds/course.webp" width="33%" alt="Course de rue"><img src="docs/media/fonds/abysses.webp" width="33%" alt="Abysses"><img src="docs/media/fonds/aurore.webp" width="33%" alt="Aurore"><br>
+<img src="docs/media/fonds/kiku.webp" width="33%" alt="Kiku"><img src="docs/media/fonds/hanabi.webp" width="33%" alt="Hanabi"><img src="docs/media/fonds/chocolat.webp" width="33%" alt="Chocolat"><br>
+
+</div>
+
+<br>
+
+## Tout au même endroit
+
+<kbd>Meta</kbd> + <kbd>C</kbd> et le centre de contrôle s'ouvre. Musique, Wi-Fi, volume par appli, agenda, températures, jeux Steam, OBS : il y a 62 tuiles. Prends celles qui te servent, mets-les où tu veux, à la taille que tu veux.
+
+<img src="docs/media/centre.webp" width="100%" alt="Le centre de contrôle et ses cinq pages">
+
+<br>
+
+## Les petits détails qui font plaisir
+
+<img src="docs/media/ciel.webp" align="right" width="462" alt="Il fait quel temps ?">
+
+### Il fait quel temps ?
+
+Laisse la souris sur l'heure. Le ciel de ta ville s'ouvre dans la pastille, avec la vraie météo et la vraie heure. S'il pleut dehors, il pleut dedans.
+
+<br clear="all">
+
+<img src="docs/media/pastille.webp" align="left" width="462" alt="Une pastille pour tout">
 
 ### Une pastille pour tout
-![Une pastille pour tout](docs/media/pastille.webp)
-Messages, volume, morceau en cours, minuteur, prières : tout passe par la même pastille, qui s'agrandit puis se referme.
 
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
+Un message, le volume, un nouveau morceau, un minuteur : la pastille du milieu grandit, te le montre, puis se referme. Le reste du temps, elle se cache.
 
-### Le centre de contrôle (Meta+C)
-![Le centre de contrôle (Meta+C)](docs/media/centre.webp)
-Cinq pages et 62 tuiles : musique, son, Wi-Fi, météo, agenda, jauges du PC, Steam, OBS… Tu les déplaces et les redimensionnes comme tu veux.
+<br clear="all">
 
-</td>
-<td width="50%" valign="top">
+<img src="docs/media/journee.webp" align="right" width="462" alt="Le matin Sakura, le soir Lo-fi">
 
-### Des modes
-![Des modes](docs/media/modes.webp)
-Jeu, Vidéo, Travail : un clic change les notifications, l'énergie et l'écran d'un coup.
+### Le matin Sakura, le soir Lo-fi
 
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
+Donne une ambiance à chaque moment de la journée. Le bureau change tout seul, en suivant le soleil de ta ville ou tes propres heures.
 
-### Bureaux et fenêtres
-![Bureaux et fenêtres](docs/media/bureaux.webp)
-Passe d'un bureau à l'autre depuis la pastille de gauche. Tout se cache par défaut et descend quand la souris touche le bord.
+<br clear="all">
 
-</td>
-<td width="50%" valign="top">
+<img src="docs/media/recherche.webp" align="left" width="462" alt="Tape, c'est trouvé">
 
-### Un dock qui suit
-![Un dock qui suit](docs/media/dock.webp)
-Les icônes grossissent au passage, un point marque les applis ouvertes, une bulle leur nombre de fenêtres.
+### Tape, c'est trouvé
 
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
+<kbd>Meta</kbd> ouvre la recherche : applis, fichiers, réglages. Elle compte aussi : écris `128*12`, puis Entrée pour copier le résultat.
 
-### La recherche (Meta)
-![La recherche (Meta)](docs/media/recherche.webp)
-Tes applis, tes fichiers, les réglages, et même les calculs (`12*7`, puis Entrée pour copier le résultat).
+<br clear="all">
 
-</td>
-<td width="50%" valign="top">
+<img src="docs/media/dock.webp" align="right" width="462" alt="Un dock qui réagit">
 
-### Le presse-papiers (Meta+V)
-![Le presse-papiers (Meta+V)](docs/media/presse-papiers.webp)
-Textes, liens, images, couleurs : tout ce que tu as copié, avec une recherche et des épinglés qui restent.
+### Un dock qui réagit
 
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
+Les icônes grossissent sous la souris. Un point pour les applis ouvertes, une bulle pour compter leurs fenêtres. Il remonte quand tu touches le bas de l'écran.
 
-### Clair ou sombre
-![Clair ou sombre](docs/media/sombre.webp)
-Les cinq ambiances claires ont une version sombre, au choix pour chacune.
+<br clear="all">
 
-</td>
-<td width="50%" valign="top">
-
-### Des réglages simples
-![Des réglages simples](docs/media/reglages.webp)
-Tout se règle à la souris, avec une recherche. En français ou en anglais.
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-### L'ambiance suit la journée
-![L'ambiance suit la journée](docs/media/journee.webp)
-Une ambiance le matin, une autre le soir, selon le soleil de ta ville. Éteint au départ.
-
-</td>
-<td width="50%" valign="top">
-
-### Des mises à jour quand tu veux
-![Des mises à jour quand tu veux](docs/media/mises-a-jour.webp)
-La pastille te prévient, tu cliques, c'est installé. Les 3 dernières versions restent sur ton PC pour revenir en arrière.
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
+<img src="docs/media/ramadan.webp" align="left" width="462" alt="Prières et ramadan">
 
 ### Prières et ramadan
-![Prières et ramadan](docs/media/ramadan.webp)
-Des rappels calculés sur ton PC, pour ta ville. Pendant le ramadan, un compte à rebours jusqu'à l'iftar. Éteint au départ.
 
-</td>
-</tr>
-</table>
+Si tu les actives, la pastille te rappelle les cinq prières de ta ville. Et pendant le ramadan, elle compte les minutes jusqu'à l'iftar.
 
+<br clear="all">
 
-Et aussi : notifications avec l'icône de l'appli, aide-mémoire des raccourcis (Meta+/), modes Jeu, Vidéo et Travail (Meta+J), effet sur le bureau qui suit la musique (vagues, barres ou couronne), captures à annoter, écran Quitter, fond en pause tout seul quand il ne se voit pas.
+Il y a aussi les captures à annoter, un écran de verrouillage avec ta musique, les couleurs du bureau qui bougent avec le son, et un aide-mémoire des raccourcis avec <kbd>Meta</kbd> + <kbd>/</kbd>.
+
+<details>
+<summary><b>Voir le reste en images</b></summary>
+<br>
+
+<div align="center">
+
+<img src="docs/media/sombre.webp" width="49%" alt="Passer en sombre" title="Passer en sombre">
+<img src="docs/media/modes.webp" width="49%" alt="Les modes Jeu, Vidéo et Travail" title="Les modes Jeu, Vidéo et Travail">
+<img src="docs/media/bureaux.webp" width="49%" alt="Passer d'un bureau à l'autre" title="Passer d'un bureau à l'autre">
+<img src="docs/media/presse-papiers.webp" width="49%" alt="L'historique du presse-papiers" title="L'historique du presse-papiers">
+
+</div>
+
+</details>
+
+<br>
 
 ## Installer
 
-Il faut une distribution basée sur Arch (CachyOS, EndeavourOS, Manjaro…) avec **KDE Plasma 6 en session Wayland**. Ouvre un terminal et colle :
+Il te faut CachyOS, EndeavourOS, Manjaro ou une autre distribution basée sur Arch, avec KDE Plasma 6 en session Wayland. Ouvre un terminal et colle ça :
 
-```
+```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Fram-sudo/kde-ambiances/main/install.sh)"
 ```
 
-1. Le script vérifie ta configuration avant de toucher à quoi que ce soit.
-2. Il télécharge le thème dans `~/.local/share/ambiances-src`.
-3. Il demande ton mot de passe pour quelques paquets, les curseurs et l'écran de connexion.
-4. Déconnecte-toi, reconnecte-toi : c'est prêt.
+Le script vérifie ta configuration avant de toucher à quoi que ce soit, puis demande ton mot de passe pour installer quelques paquets. Déconnecte-toi, reconnecte-toi, et voilà.
 
-Ensuite, Meta+/ affiche tous les raccourcis, et `ambiance infos` montre que tout tourne.
+**Ça ne te plaît pas ?** Tape `ambiance uninstall`. Ta barre des tâches et ton écran de connexion d'avant reviennent.
 
-> **Tu préfères choisir le dossier ?** Clone le dépôt où tu veux et lance l'installation de là. `ambiance update` suivra ce dossier.
-> ```
-> git clone https://github.com/Fram-sudo/kde-ambiances.git ~/Projets/kde-ambiances
-> bash ~/Projets/kde-ambiances/install.sh
-> ```
+**Une nouvelle version sort ?** La pastille te le dit, et rien ne s'installe sans ton clic. Si une mise à jour ne te va pas, tu remets la version d'avant dans Réglages > Mises à jour.
 
-### Mettre à jour
+<br>
+
+## Pour aller plus loin
+
+<details>
+<summary><b>Choisir le dossier d'installation</b></summary>
+<br>
+
+**Tu préfères choisir le dossier ?** Clone le dépôt où tu veux et lance l'installation de là. `ambiance update` suivra ce dossier.
+```
+git clone https://github.com/Fram-sudo/kde-ambiances.git ~/Projets/kde-ambiances
+bash ~/Projets/kde-ambiances/install.sh
+```
+
+</details>
+
+<details>
+<summary><b>Mettre à jour</b></summary>
+<br>
 
 ```
 ambiance update
@@ -188,7 +150,11 @@ ambiance update
 
 Tes réglages, tes tuiles et tes raccourcis ne bougent pas. Pour savoir s'il y a une nouvelle version : `ambiance infos`.
 
-### Où sont les fichiers
+</details>
+
+<details>
+<summary><b>Où sont les fichiers</b></summary>
+<br>
 
 `ambiance infos` affiche la version, l'état du thème et tous ces chemins. `ambiance ouvrir` ouvre directement le dossier du thème.
 
@@ -205,7 +171,11 @@ Tes réglages, tes tuiles et tes raccourcis ne bougent pas. Pour savoir s'il y a
 - Ne déplace pas le dossier du thème à la main, `ambiance update` ne le retrouverait plus. Pour le changer de place, clone-le ailleurs et lance `install.sh` de là, comme plus haut.
 - Ne modifie pas les fichiers installés dans `~/.local/share/ambiances` : la mise à jour suivante les remplace.
 
-### Retirer
+</details>
+
+<details>
+<summary><b>Retirer</b></summary>
+<br>
 
 | Commande | Ce qui part | Ce qui reste |
 |---|---|---|
@@ -218,7 +188,11 @@ Déconnecte-toi puis reconnecte-toi pour finir.
 - Un dépôt cloné ailleurs n'est jamais supprimé.
 - Les paquets installés avec le thème restent, d'autres applis peuvent s'en servir. La liste est au début de `module-installer.sh`.
 
-### Toutes les commandes
+</details>
+
+<details>
+<summary><b>Toutes les commandes</b></summary>
+<br>
 
 `ambiance aide` affiche cette liste dans le terminal.
 
@@ -245,10 +219,11 @@ Déconnecte-toi puis reconnecte-toi pour finir.
 | `ambiance sauver` / `sauvegardes` / `reprendre <nom>` | Sauvegarde tes réglages, liste les sauvegardes, en reprend une |
 | `ambiance uninstall` / `uninstall tout` | Retire le thème, ou absolument tout |
 
-## En détail
+</details>
 
 <details>
 <summary><b>Le bureau : pastilles et dock</b></summary>
+<br>
 
 - **En haut**, garde la souris un instant sur le bord : seule la pastille au-dessus descend.
   - À gauche : les bureaux virtuels. Clic pour changer, « + » pour en ajouter, molette pour passer au suivant, clic droit pour renommer ou supprimer.
@@ -261,6 +236,7 @@ Déconnecte-toi puis reconnecte-toi pour finir.
 
 <details>
 <summary><b>Le centre de contrôle</b></summary>
+<br>
 
 Les pages de départ, à arranger comme tu veux :
 
@@ -286,6 +262,7 @@ Laisse le curseur sur un élément : une bulle dit ce que c'est et ce qu'il fait
 
 <details>
 <summary><b>Léger sur les ressources</b></summary>
+<br>
 
 - Le fond animé tourne dès que le bureau peut se voir, et se met en pause quand il est invisible (plein écran, écran verrouillé). Après cinq minutes de pause, il libère sa mémoire.
 - Sur un portable sur batterie, il passe en Économe (réglable).
@@ -296,6 +273,7 @@ Laisse le curseur sur un élément : une bulle dit ce que c'est et ce qu'il fait
 
 <details>
 <summary><b>Raccourcis</b></summary>
+<br>
 
 | Raccourci | Action |
 |---|---|
@@ -316,6 +294,7 @@ Laisse le curseur sur un élément : une bulle dit ce que c'est et ce qu'il fait
 
 <details>
 <summary><b>En cas de souci</b></summary>
+<br>
 
 | Problème | Solution |
 |---|---|
@@ -330,6 +309,13 @@ Pour signaler un problème, ouvre une issue avec la sortie de `ambiance infos` e
 
 </details>
 
+<br>
+
+<div align="center">
+
+Un bug, une idée, un 13e monde à proposer ? [Ouvre une issue](https://github.com/Fram-sudo/kde-ambiances/issues). Et si le thème te plaît, une étoile fait toujours plaisir.
+
+</div>
 
 ## Crédits
 
