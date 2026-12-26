@@ -26,6 +26,7 @@ Chaque commande affiche du JSON sur une ligne. Tu peux les lancer à la main pou
   ambiance-helper clip-list | clip-full <n> | clip-copy <n> | clip-pin <n> | clip-del <n> | clip-save <n> | clip-wipe   (presse-papiers Meta+V)
   ambiance-helper pick           pipette de couleur (copie le code)
   ambiance-helper ics            événements de l'agenda (adresse iCal dans ~/.config/ambiances/agenda.url)
+  ambiance-helper remind <doux|souffle|gouttes|fichier>   son du rappel de prière (baisse le reste, puis le remonte)
   ambiance-helper sys            noyau, uptime, Plasma
   ambiance-helper ping
   ambiance-helper state          ambiance, mode, réglages et matériel en une fois
@@ -33,7 +34,7 @@ Chaque commande affiche du JSON sur une ligne. Tu peux les lancer à la main pou
   ambiance-helper dnd | dnd-set on|off [minutes] | vpn | vpn-set <nom> on|off | nosleep [on|off]
   ambiance-helper avatar <image> | agenda-url <adresse iCal> | modes-save <json>
 """
-import base64, datetime, glob, json, os, time, re, shutil, signal, subprocess, sys, threading, urllib.request
+import base64, datetime, fcntl, glob, json, math, os, time, re, shutil, signal, subprocess, sys, threading, urllib.request
 os.environ["LC_ALL"] = "C.UTF-8"  # sorties des outils non traduites (top, ping...)
 
 HOME = os.path.expanduser("~")
@@ -283,11 +284,97 @@ def tz_days(z=""):
     out(res)
 
 
-def play(path):
-    """Joue un fichier audio jusqu'au bout. Ce programme laisse sa place au lecteur : l'arrêter coupe le son."""
-    for c in (["mpv", "--no-video", "--really-quiet", "--no-terminal"], ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet"], ["pw-play"], ["paplay"]):
-        if shutil.which(c[0]):
-            os.execvp(c[0], c + [path])
+PLAYERS = (["pw-play"], ["paplay"], ["mpv", "--no-video", "--really-quiet", "--no-terminal"], ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet"])
+# appels vocaux : on ne baisse pas la voix des gens
+CALLS = re.compile(r"discord|vesktop|webcord|webrtc voiceengine|teamspeak|mumble|zoom|teams|signal|element", re.I)
+DUCK = os.path.join(HOME, ".cache/ambiances/duck.json")   # volumes d'origine, tant que le son est baissé
+
+
+def _streams():
+    """{numéro: [volume de chaque canal]} de ce qui joue en ce moment, hors appels."""
+    try:
+        l = json.loads(run("pactl", "-f", "json", "list", "sink-inputs") or "[]")
+    except ValueError:
+        return {}
+    r = {}
+    for x in l:
+        p = x.get("properties", {})
+        who = " ".join(str(p.get(k, "")) for k in ("application.name", "application.process.binary", "node.name"))
+        if x.get("corked") or p.get("media.role", "").lower() in ("phone", "communication") or CALLS.search(who):
+            continue
+        r[str(x["index"])] = [int(c["value"]) for c in x.get("volume", {}).values()]
+    return r
+
+
+def _set_volumes(vols):
+    ps = [subprocess.Popen(["pactl", "set-sink-input-volume", i] + [str(v) for v in c], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) for i, c in vols.items() if c]
+    for p in ps:
+        p.wait()
+
+
+def _slide(base, a, b, sec):
+    """Fait glisser le son de a à b (1 = volume d'origine), sans à-coup."""
+    t0 = time.monotonic()
+    while True:
+        u = min(1, (time.monotonic() - t0) / sec)
+        g = a + (b - a) * (0.5 - 0.5 * math.cos(math.pi * u))
+        now = {i: [round(v * g ** (1 / 3)) for v in c] for i, c in base.items()}   # l'échelle de PulseAudio est cubique
+        _set_volumes(now)
+        if u >= 1:
+            return now
+        time.sleep(0.04)
+
+
+def remind(what):
+    """Rappel de prière : ce qui joue baisse, le son passe, puis tout remonte doucement. what : doux, souffle, gouttes, ou un fichier audio."""
+    short = what in ("doux", "souffle", "gouttes")
+    path = os.path.join(HOME, ".local/share/ambiances/shell/sons", what + ".flac") if short else what
+    cmds = [c + [path] for c in (PLAYERS if short else PLAYERS[2:] + PLAYERS[:2]) if shutil.which(c[0])]
+    if not cmds or not os.path.exists(path):
+        return
+    os.makedirs(os.path.dirname(DUCK), exist_ok=True)
+    lock = open(DUCK + ".lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:           # un autre rappel a déjà baissé le son : on joue seulement le nôtre
+        os.execvp(cmds[0][0], cmds[0])
+    pl, stop = None, []
+
+    def cut(*_):
+        stop.append(1)
+        if pl:
+            pl.terminate()
+    signal.signal(signal.SIGTERM, cut)
+    base = {}
+    if shutil.which("pactl"):
+        base = _streams()
+        try:                  # le PC s'est éteint pendant un rappel : on repart des volumes d'origine
+            old = json.load(open(DUCK))
+            base = {i: (old[i][0] if i in old and old[i][1] == c else c) for i, c in base.items()}
+        except (OSError, ValueError, LookupError, TypeError):
+            pass
+    low = {i: [round(v * 0.28 ** (1 / 3)) for v in c] for i, c in base.items()}
+    try:
+        if base:
+            json.dump({i: [base[i], low[i]] for i in base}, open(DUCK, "w"))
+            _slide(base, 1, 0.28, 0.4)
+        t0 = time.monotonic()
+        if not stop:
+            pl = subprocess.Popen(cmds[0], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        while pl and pl.poll() is None and not stop and not (short and time.monotonic() - t0 > 1.9):
+            time.sleep(0.05)
+    finally:
+        # un volume changé à la main entre-temps reste comme tu l'as mis
+        now = _streams() if base else {}
+        back = {i: c for i, c in base.items() if i in now and all(abs(a - b) < 700 for a, b in zip(now[i], low[i]))}
+        if back:
+            _slide(back, 0.28, 1, 1 if stop else 3)
+        try:
+            os.remove(DUCK)
+        except OSError:
+            pass
+    if pl:
+        pl.wait()
 
 
 def wifi():
@@ -1349,7 +1436,7 @@ CMDS = {
     "ddc-get": ddc_get, "ddc-set": ddc_set, "backlight-set": backlight_set, "steam": steam, "obs": obs,
     "gamemode": gamemode, "gamemode-set": gamemode_set, "mangohud": mangohud, "mangohud-set": mangohud_set,
     "phone": phone, "phone-ring": phone_ring, "clipboard": clipboard, "pick": pick, "ics": ics, "state": state, "cc-open": cc_open, "lang-set": lambda l: (os.makedirs(CONF, exist_ok=True), open(os.path.join(CONF, "lang"), "w").write(l), out({"ok": True})),
-    "tz": tz_offsets, "tz-days": tz_days, "play": play,
+    "tz": tz_offsets, "tz-days": tz_days, "remind": remind,
     "wifi-set": lambda on: (run("nmcli", "radio", "wifi", on), out({"ok": True})),
     "wifi-connect": lambda ssid, pw="": out({"ok": "successfully" in run(*(["nmcli", "dev", "wifi", "connect", ssid] + (["password", pw] if pw else [])), timeout=40)}),
     "wifi-disconnect": lambda: (run("nmcli", "dev", "disconnect", next((l.split(":")[0] for l in run("nmcli", "-t", "-f", "DEVICE,TYPE", "dev").splitlines() if l.endswith(":wifi")), "")), out({"ok": True})),

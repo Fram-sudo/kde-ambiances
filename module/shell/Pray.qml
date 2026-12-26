@@ -77,8 +77,14 @@ Singleton {
     function show(n) {
         note = n
         if (!Bridge.locked) remind()
-        if (Config.praySound === "adhan" && Config.prayFile && !n.before) { player.running = false; player.command = [ShellState.bin + "ambiance-helper", "play", Config.prayFile]; player.running = true }
-        else if (Config.praySound !== "aucun") Quickshell.execDetached([ShellState.bin + "ambiance-helper", "ding"])
+        hear(Config.prayTone, n.before)
+    }
+    // le son, seul : le reste baisse un peu puis remonte (ambiance-helper remind)
+    function hear(tone, before) {
+        if (tone === "aucun") return
+        const bin = ShellState.bin + "ambiance-helper"
+        if (tone === "adhan" && Config.prayFile && !before) { player.running = false; player.command = [bin, "remind", Config.prayFile]; player.running = true }
+        else Quickshell.execDetached([bin, "remind", tone === "adhan" ? "doux" : tone])
     }
     function sample() { const d = day, k = next; if (d && k) show({ i: k.i, name: name(k.i, k.day), time: hm(k.day.t[k.i]), hour: ((k.day.t[k.i] % 24) + 24) % 24, before: 0, city: city }) }
     function keep(n) {

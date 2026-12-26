@@ -46,7 +46,7 @@ Singleton {
     property alias prayMethod: a.prayMethod
     property alias prayAsr: a.prayAsr
     property alias prayBefore: a.prayBefore
-    property alias praySound: a.praySound
+    property alias prayTone: a.prayTone
     property alias prayFile: a.prayFile
     property alias prayMute: a.prayMute
     property alias prayShift: a.prayShift
@@ -110,7 +110,7 @@ Singleton {
         id: fv
         path: cfg.dir + "/settings.json"
         printErrors: false
-        onLoaded: cfg.loaded = true
+        onLoaded: { if (a.praySound === "adhan") { a.prayTone = "adhan"; a.praySound = "" } cfg.loaded = true }
         onLoadFailed: (err) => { if (err === 2) writeAdapter(); cfg.loaded = true }   // 2 = fichier absent : on le crée
         JsonAdapter {
             id: a
@@ -157,7 +157,8 @@ Singleton {
             property string prayMethod: ""   // méthode de calcul (vide = d'après la ville), voir components/PrayFx.js
             property string prayAsr: "standard"   // standard | hanafite
             property int prayBefore: 10   // minutes de rappel avant l'heure (0 = non)
-            property string praySound: "aucun"   // aucun | son | adhan
+            property string prayTone: "doux"   // aucun | doux | souffle | gouttes | adhan
+            property string praySound: ""   // ancien réglage : seul « adhan » est repris
             property string prayFile: ""   // fichier audio de l'adhan
             property var prayMute: []   // prières sans rappel (0 à 4)
             property var prayShift: [0, 0, 0, 0, 0]   // minutes ajoutées à chaque prière
@@ -221,7 +222,7 @@ Singleton {
         function onPrayMethodChanged() { cfg.save() }
         function onPrayAsrChanged() { cfg.save() }
         function onPrayBeforeChanged() { cfg.save() }
-        function onPraySoundChanged() { cfg.save() }
+        function onPrayToneChanged() { cfg.save() }
         function onPrayFileChanged() { cfg.save() }
         function onPrayMuteChanged() { cfg.save() }
         function onPrayShiftChanged() { cfg.save() }

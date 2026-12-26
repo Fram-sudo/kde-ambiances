@@ -389,9 +389,11 @@ Item {
                 Row2 {
                     visible: Config.prayOn && hit
                     title: st.cc.tr("Son du rappel", "Reminder sound")
-                    hint: Config.praySound === "adhan" ? (Config.prayFile ? Config.prayFile.split("/").pop() : st.cc.tr("Choisis ton fichier audio ; en attendant, un petit son", "Pick your audio file; until then, a little sound")) : st.cc.tr("Pour l'adhan, tu choisis ton propre fichier audio", "For the adhan, you pick your own audio file")
-                    Chip { cc: st.cc; h: 34; visible: Config.praySound === "adhan"; text: st.cc.tr("Choisir…", "Choose…"); onClicked: adhanDlg.open(); anchors.verticalCenter: parent.verticalCenter }
-                    Seg { cc: st.cc; value: Config.praySound; options: [["aucun", st.cc.tr("Aucun", "None")], ["son", st.cc.tr("Petit son", "Little sound")], ["adhan", "Adhan"]]; onPicked: (v) => { Config.praySound = v; if (v === "adhan" && !Config.prayFile) adhanDlg.open() } }
+                    hint: Config.prayTone === "adhan" ? (Config.prayFile ? Config.prayFile.split("/").pop() : st.cc.tr("Choisis ton fichier audio ; en attendant, le son « Doux »", "Pick your audio file; until then, the \"Soft\" sound"))
+                        : st.cc.tr("Ce que tu écoutes baisse un peu, puis remonte", "What you're listening to dips, then comes back")
+                    Chip { cc: st.cc; h: 34; visible: Config.prayTone === "adhan"; text: st.cc.tr("Choisir…", "Choose…"); onClicked: adhanDlg.open(); anchors.verticalCenter: parent.verticalCenter }
+                    Seg { cc: st.cc; value: Config.prayTone; options: [["aucun", st.cc.tr("Aucun", "None")], ["doux", st.cc.tr("Doux", "Soft")], ["souffle", st.cc.tr("Souffle", "Breath")], ["gouttes", st.cc.tr("Gouttes", "Drops")], ["adhan", "Adhan"]]
+                        onPicked: (v) => { Config.prayTone = v; if (v === "adhan") { if (!Config.prayFile) adhanDlg.open() } else Pray.hear(v, 0) } }
                 }
                 Row2 {
                     visible: Config.prayOn && Pray.ready && hit
