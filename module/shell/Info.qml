@@ -7,7 +7,7 @@ import Quickshell.Io
 
 Singleton {
     id: inf
-    property var cur: null            // { t, code, wind, clouds }
+    property var cur: null            // { t, code, wind, clouds, sight }
     property var hours: []            // [{ h, t, code }] prochaines heures
     property var days: []             // [{ d, code, t }] les 3 jours suivants
     property int tMin: 0
@@ -19,28 +19,41 @@ Singleton {
     function icon(code, night) { return code <= 1 ? (night ? "moon" : "sun") : code === 2 ? "partly" : code === 3 ? "cloud" : code <= 48 ? "fog" : code >= 95 ? "zap" : code >= 71 && code <= 77 || code === 85 || code === 86 ? "snow" : "rain" }
     function sky(code) {
         const T = Config.tr
+        if (code >= 51 && code <= 55) return T("bruine", "drizzle")
+        if (code === 56 || code === 57 || code === 66 || code === 67) return T("pluie verglaçante", "freezing rain")
+        if (code >= 80 && code <= 82) return T("averses", "showers")
+        if (code === 85 || code === 86) return T("averses de neige", "snow showers")
+        if (code === 96 || code === 99) return T("orage de grêle", "hailstorm")
         return code <= 1 ? T("ciel dégagé", "clear") : code <= 3 ? T("ciel voilé", "partly cloudy") : code <= 48 ? T("brouillard", "fog")
              : code >= 95 ? T("orage", "storm") : code >= 71 && code <= 77 ? T("neige", "snow") : T("pluie", "rain")
     }
     function clock(s) { const m = /^(\d+):(\d+)/.exec(s || ""); return m ? +m[1] + m[2] / 60 : 0 }      // "08:33" → 8.55
-    // le temps qu'il fait, pour le petit ciel de la pastille : [nuages, pluie, neige, brume, orage, vent] de 0 à 1
-    readonly property var scene: {
-        if (!cur) return [0.25, 0, 0, 0, 0, 0.05]
-        const c = cur.code, wind = Math.max(0, Math.min(1, (cur.wind - 15) / 35))
-        const rain = ({ 51: 0.3, 53: 0.4, 55: 0.5, 56: 0.4, 57: 0.5, 61: 0.5, 63: 0.8, 65: 1, 66: 0.6, 67: 0.9, 80: 0.55, 81: 0.8, 82: 1, 95: 0.9, 96: 1, 99: 1 })[c] || 0
+    // le temps qu'il fait, pour le petit ciel de la pastille, de 0 à 1 :
+    // [nuages, pluie, neige, brume, orage, vent, brouillard, bruine, grêle, verglas, canicule, arc-en-ciel]
+    readonly property var scene: cur ? sceneOf(cur) : [0.25, 0, 0, 0, 0, 0.05, 0, 0, 0, 0, 0, 0]
+    function sceneOf(w) {
+        const c = w.code, wind = Math.max(0, Math.min(1, (w.wind - 15) / 35)), ice = c === 56 || c === 57 || c === 66 || c === 67 ? 1 : 0
+        const rain = ({ 61: 0.5, 63: 0.8, 65: 1, 66: 0.45, 67: 0.7, 80: 0.45, 81: 0.6, 82: 1, 95: 0.9 })[c] || 0
         const snow = ({ 71: 0.5, 73: 0.75, 75: 1, 77: 0.5, 85: 0.6, 86: 1 })[c] || 0
-        if (c <= 3) return [cur.clouds >= 0 ? Math.max(0.04, cur.clouds / 100) : [0.05, 0.22, 0.5, 1][c], 0, 0, 0, 0, wind]
-        if (c <= 48) return [0.55, 0, 0, 1, 0, wind]
-        if (snow) return [0.85, 0, snow, 0.25, 0, wind]
-        return [c >= 95 ? 1 : 0.95, rain || 0.5, 0, 0.12, c >= 95 ? 1 : 0, wind]
+        if (c <= 3) {
+            const mist = w.sight > 0 && w.sight < 5000 ? 0.8 : 0, heat = w.t >= 32 ? Math.min(1, 0.5 + (w.t - 32) / 8) : 0
+            return [w.clouds >= 0 ? Math.max(0.04, w.clouds / 100) : [0.05, 0.22, 0.5, 1][c], 0, 0, mist, 0, wind, 0, 0, 0, 0, c < 3 ? heat : 0, 0]
+        }
+        if (c <= 48) return [0.04, 0, 0, 0, 0, wind, 1, 0, 0, 0, 0, 0]
+        if (snow) return [0.85, 0, snow, 0.25, 0, wind, 0, 0, 0, 0, 0, 0]
+        if (c === 96 || c === 99) return [1, 0.15, 0, 0, 0.5, wind, 0, 0, 1, 0, 0, 0]
+        if (c >= 51 && c <= 57) return [0.9, 0, 0, 0.3, 0, wind, 0, c === 51 ? 0.7 : 1, 0, ice, 0, 0]
+        // averses : le soleil perce et l'arc-en-ciel sort, sauf ciel bouché ou grosse averse
+        if ((c === 80 || c === 81) && !(w.clouds >= 90)) return [0.42, rain, 0, 0, 0, wind, 0, 0, 0, 0, 0, 1]
+        return [c >= 95 ? 1 : 0.95, rain || 0.5, 0, 0.12, c >= 95 ? 1 : 0, wind, 0, 0, 0, ice, 0, 0]
     }
     property int req: 0
     function get(url, cb) { const n = inf.req; const x = new XMLHttpRequest(); x.onreadystatechange = () => { if (x.readyState === 4 && x.status === 200 && n === inf.req) { try { cb(JSON.parse(x.responseText)) } catch (e) {} } }; x.open("GET", url); x.send() }
     function refresh() {
         if (!Config.loaded || !hasCity) { inf.cur = null; return }
         inf.req++
-        get("https://api.open-meteo.com/v1/forecast?latitude=" + Config.cityLat + "&longitude=" + Config.cityLon + "&current=temperature_2m,weather_code,wind_speed_10m,cloud_cover&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=4&timezone=auto", w => {
-            inf.cur = { t: Math.round(w.current.temperature_2m), code: w.current.weather_code, wind: w.current.wind_speed_10m || 0, clouds: w.current.cloud_cover }
+        get("https://api.open-meteo.com/v1/forecast?latitude=" + Config.cityLat + "&longitude=" + Config.cityLon + "&current=temperature_2m,weather_code,wind_speed_10m,cloud_cover,visibility&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=4&timezone=auto", w => {
+            inf.cur = { t: Math.round(w.current.temperature_2m), code: w.current.weather_code, wind: w.current.wind_speed_10m || 0, clouds: w.current.cloud_cover, sight: w.current.visibility || 0 }
             if (w.timezone && w.timezone !== "GMT") Config.cityTz = w.timezone
             if (w.daily && w.daily.temperature_2m_min) { inf.tMin = Math.round(w.daily.temperature_2m_min[0]); inf.tMax = Math.round(w.daily.temperature_2m_max[0])
                 inf.sunrise = String(w.daily.sunrise[0]).slice(11, 16); inf.sunset = String(w.daily.sunset[0]).slice(11, 16)

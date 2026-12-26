@@ -56,7 +56,6 @@ var sizes = {
     battery: [[3,2],[4,2],[2,2]],
     hero: [[12,4],[11,3]],
     ambis: [[6,4],[4,3]],
-    sounds: [[12,3],[4,3]],
     sun: [[4,3],[3,3]],
     countdown: [[3,3],[2,3]],
     habits: [[5,3]],
@@ -122,7 +121,6 @@ var file = {
     battery: "Battery",
     hero: "Hero",
     ambis: "Ambis",
-    sounds: "Sounds",
     sun: "Sun",
     countdown: "Countdown",
     habits: "Habits",
@@ -188,7 +186,6 @@ var names = {
     battery: ["Batterie","Battery"],
     hero: ["Bandeau","Banner"],
     ambis: ["Ambiances","Ambiances"],
-    sounds: ["Bruits de fond","Background sounds"],
     sun: ["Soleil","Sun"],
     countdown: ["Compte à rebours","Countdown"],
     habits: ["Habitudes","Habits"],
@@ -254,7 +251,6 @@ var icons = {
     battery: "zap",
     hero: "image",
     ambis: "palette",
-    sounds: "wave",
     sun: "sunset",
     countdown: "calendar",
     habits: "check",
@@ -280,7 +276,6 @@ var categories = [
    "pray",
    "hero",
    "ambis",
-   "sounds",
    "sun",
    "countdown",
    "habits",
@@ -318,8 +313,7 @@ var categories = [
    "viz",
    "mixer",
    "output",
-   "mic",
-   "sounds"
+   "mic"
   ]
  ],
  [
@@ -423,7 +417,7 @@ function available(id, hw) {
 
 
 function P(l) { return l.map(function (x) { return { id: x[0], col: x[1], row: x[2], cs: x[3], rs: x[4] }; }); }
-var base = {"home":[["hero",0,0,12,4],["toggles",0,4,5,5],["media",5,4,5,5],["sliders",10,4,2,5],["modes",0,9,6,3],["devices",6,9,3,3],["timer",9,9,3,3]],"agenda":[["notifs",0,0,6,6],["tasks",0,6,6,6],["calendar",6,0,6,6],["events",6,6,6,4],["clocks",6,10,6,2]],"audio":[["media",0,0,7,5],["output",7,0,5,5],["mixer",0,5,7,4],["mic",7,5,5,4],["sounds",0,9,12,3]],"sys":[["gauges",0,0,12,3],["cpuGraph",0,3,4,3],["gpuGraph",4,3,4,3],["netGraph",8,3,4,3],["procs",0,6,7,5],["updates",7,6,5,2],["disks",7,8,5,3],["temps",0,11,4,3],["fans",4,11,4,3],["servers",8,11,4,3],["kernel",0,14,5,2],["profile",5,14,5,2],["ping",10,14,2,2]],"apps":[["steam",0,0,12,4],["discord",0,4,5,2],["firefox",5,4,4,2],["phone",9,4,3,2],["shots",0,6,12,2],["gallery",0,8,12,4]]};
+var base = {"home":[["hero",0,0,12,4],["toggles",0,4,5,5],["media",5,4,5,5],["sliders",10,4,2,5],["modes",0,9,6,3],["devices",6,9,3,3],["timer",9,9,3,3]],"agenda":[["notifs",0,0,6,6],["tasks",0,6,6,6],["calendar",6,0,6,6],["events",6,6,6,4],["clocks",6,10,6,2]],"audio":[["media",0,0,7,5],["output",7,0,5,5],["mixer",0,5,7,4],["mic",7,5,5,4]],"sys":[["gauges",0,0,12,3],["cpuGraph",0,3,4,3],["gpuGraph",4,3,4,3],["netGraph",8,3,4,3],["procs",0,6,7,5],["updates",7,6,5,2],["disks",7,8,5,3],["temps",0,11,4,3],["fans",4,11,4,3],["servers",8,11,4,3],["kernel",0,14,5,2],["profile",5,14,5,2],["ping",10,14,2,2]],"apps":[["steam",0,0,12,4],["discord",0,4,5,2],["firefox",5,4,4,2],["phone",9,4,3,2],["shots",0,6,12,2],["gallery",0,8,12,4]]};
 function defaultPages() { var o = {}; for (var k in base) o[k] = P(base[k]); return o; }
 function gamePages() { var p = defaultPages(); p.home = P([["gauges",0,0,12,3],["media",0,3,7,4],["discord",7,3,5,2],["gamemode",7,5,5,2],["steam",0,7,10,4],["sliders",10,7,2,4]]); return p; }
 function workPages() { var p = defaultPages(); p.home = P([["hero",0,0,12,4],["tasks",0,4,5,5],["events",5,4,4,5],["timer",9,4,3,3],["ping",9,7,3,2],["clip",0,9,5,4],["notes",5,9,4,4],["countdown",9,9,3,4]]); return p; }

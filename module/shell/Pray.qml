@@ -70,10 +70,8 @@ Singleton {
     }
     function fire(d, i, before) {
         const n = { i: i, name: name(i, d), time: hm(d.t[i]), hour: ((d.t[i] % 24) + 24) % 24, before: before, city: city }
-        // en jeu, en « Ne pas déranger » ou écran verrouillé : le rappel attend dans les notifications
-        const busy = Bridge.gameFullscreen || ShellState.mode === "jeu" || Notifs.dnd
-        if (Bridge.locked || busy && !Config.prayAlways) keep(n)
-        if (busy && !Config.prayAlways) return
+        // il s'affiche toujours : en jeu, en plein écran, en « Ne pas déranger ». Écran verrouillé : il attend dans les notifications
+        if (Bridge.locked) keep(n)
         show(n)
     }
     function show(n) {

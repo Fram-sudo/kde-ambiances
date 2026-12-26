@@ -47,6 +47,7 @@ fi
 
 echo "3/6 Copie des fichiers"
 rm -rf "$S/shell" "$S/bridge"; cp -r module/shell module/bridge "$S/"
+pkill -u "$(id -u)" -f "ambiance-helper sound-play" 2>/dev/null || true; rm -f "$HOME/.cache/ambiances/sons/"*.s16   # bruits de fond, retirés en 4.3.0
 cp -f appliquer.sh "$S/appliquer.sh"
 cp -f polices.sh "$S/polices.sh"
 find module/bin -maxdepth 1 -type f -exec cp --remove-destination {} "$B/" \;   # fichier neuf : « ambiance update » est en train de tourner, on ne réécrit pas dessous

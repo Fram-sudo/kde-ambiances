@@ -394,11 +394,6 @@ Item {
                     Seg { cc: st.cc; value: Config.praySound; options: [["aucun", st.cc.tr("Aucun", "None")], ["son", st.cc.tr("Petit son", "Little sound")], ["adhan", "Adhan"]]; onPicked: (v) => { Config.praySound = v; if (v === "adhan" && !Config.prayFile) adhanDlg.open() } }
                 }
                 Row2 {
-                    visible: Config.prayOn && hit
-                    title: st.cc.tr("Même pendant un jeu ou Ne pas déranger", "Even in a game or Do not disturb"); hint: st.cc.tr("Sinon, le rappel t'attend dans les notifications", "Otherwise, the reminder waits in your notifications")
-                    Switch { cc: st.cc; checked: Config.prayAlways; onToggled: (on) => Config.prayAlways = on; anchors.verticalCenter: parent.verticalCenter }
-                }
-                Row2 {
                     visible: Config.prayOn && Pray.ready && hit
                     title: st.cc.tr("Essayer", "Try it"); hint: st.cc.tr("Un exemple de rappel, ou la tuile dans la page Agenda", "A sample reminder, or the tile on the Agenda page")
                     Chip { cc: st.cc; h: 34; text: st.cc.tr("Voir un rappel", "Show a reminder"); onClicked: Pray.sample() }

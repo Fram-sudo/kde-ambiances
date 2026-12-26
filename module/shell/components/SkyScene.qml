@@ -1,5 +1,5 @@
 // Le ciel de l'heure qu'il est, avec le temps qu'il fait : soleil, lune, étoiles, nuages, pluie, neige,
-// brume, orage, vent. Le lever, le coucher et la météo viennent de la ville choisie (Info.qml).
+// brume, brouillard, bruine, averses, grêle, verglas, canicule, orage, vent. Le lever, le coucher et la météo viennent de la ville choisie (Info.qml).
 import QtQuick
 import ".."
 import "MusicFx.js" as Fx
@@ -8,7 +8,7 @@ Canvas {
     id: c
     property var pulse
     property bool on: true
-    property var want: Info.scene       // [nuages, pluie, neige, brume, orage, vent]
+    property var want: Info.scene       // voir Info.scene
     property real hour: -1              // -1 : maintenant
     property real rise: Info.clock(Info.sunrise)
     property real set: Info.clock(Info.sunset)

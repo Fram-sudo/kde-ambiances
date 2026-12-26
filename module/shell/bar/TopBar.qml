@@ -75,13 +75,15 @@ PanelWindow {
     Item { x: bar.cutL; y: 0; width: bar.cutR - bar.cutL; height: revC.open ? 10 : 3; HoverHandler { id: zC } }
     Item { x: bar.cutR; y: 0; width: bar.width - bar.cutR; height: revR.open ? 10 : 3; HoverHandler { id: zR } }
 
+    // pendant un jeu, un rappel de prière s'affiche mais les clics continuent d'aller au jeu
+    readonly property bool through: hidden || (Bridge.gameFullscreen && !ShellState.ccOpen)
     mask: Region {
-        Region { x: 0; y: 0; width: bar.hidden ? 0 : bar.cutL; height: revL.open ? 10 : 3 }
-        Region { x: bar.cutL; y: 0; width: bar.hidden ? 0 : bar.cutR - bar.cutL; height: revC.open ? 10 : 3 }
-        Region { x: bar.cutR; y: 0; width: bar.hidden ? 0 : bar.width - bar.cutR; height: revR.open ? 10 : 3 }
-        Region { item: bar.hidden || !revL.open ? null : left }
-        Region { item: bar.hidden || !revC.open ? null : clock }
-        Region { item: bar.hidden || !revR.open ? null : right }
+        Region { x: 0; y: 0; width: bar.through ? 0 : bar.cutL; height: revL.open ? 10 : 3 }
+        Region { x: bar.cutL; y: 0; width: bar.through ? 0 : bar.cutR - bar.cutL; height: revC.open ? 10 : 3 }
+        Region { x: bar.cutR; y: 0; width: bar.through ? 0 : bar.width - bar.cutR; height: revR.open ? 10 : 3 }
+        Region { item: bar.through || !revL.open ? null : left }
+        Region { item: bar.through || !revC.open ? null : clock }
+        Region { item: bar.through || !revR.open ? null : right }
     }
 
     readonly property var t: Theme.t

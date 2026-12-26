@@ -34,7 +34,6 @@ var table = [
   ["ambiance-helper clipboard", J(["https://github.com/Fram-sudo/kde-ambiances", "Rendez-vous à 18 h devant la gare", "sudo pacman -Syu"])],
   ["ambiance-helper (agenda|rss)-check", J({ ok: true, count: 12 })],
   ["ambiance-helper ics", J({ configured: true, events: [] })],
-  ["ambiance-helper sounds", J({ pluie: true, feu: false, foret: false, vagues: false })],
   ["ambiance-helper keys$", J([{ id: "a", fr: "Recherche", en: "Search", keys: ["Meta"] }, { id: "b", fr: "Centre de contrôle", en: "Control centre", keys: ["Meta+C"] }, { id: "c", fr: "Capturer une zone", en: "Capture a region", keys: ["Meta+Shift+S"] }])],
   ["ambiance-helper downloads", J({ dir: "/x", files: [{ name: "cachyos-desktop.iso", path: "/x", size: 1932735283, busy: true, t: 1 }, { name: "rapport.pdf", path: "/x", size: 2411724, busy: false, t: 1 }] })],
   ["ambiance-helper folders", J([{ path: "/x", fr: "Reçus", en: "Downloads", icon: "download" }, { path: "/x", fr: "Images", en: "Pictures", icon: "image" }, { path: "/x", fr: "Documents", en: "Documents", icon: "note" }, { path: "/x", fr: "Vidéos", en: "Videos", icon: "film" }])],

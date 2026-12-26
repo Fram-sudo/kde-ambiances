@@ -231,7 +231,7 @@ Les pages de départ, à arranger comme tu veux :
 
 Laisse le curseur sur un élément : une bulle dit ce que c'est et ce qu'il fait. Le crayon passe en mode édition : déplacer, redimensionner, retirer, ajouter depuis le catalogue. Ctrl+Z annule, et un bandeau « Annuler » apparaît après chaque suppression. Les **modes** (Normal, Jeu, Vidéo, Travail, Custom) règlent plusieurs choses d'un coup : ne pas déranger, dock caché, profil Performances, pas de mise en veille, lumière de nuit…
 
-**Rappels de prière** (Réglages > Prières, éteints au départ) : la pastille du milieu te prévient à l'heure de chaque prière, et 5, 10 ou 15 minutes avant si tu veux. Les horaires sont calculés sur ton PC, pour la ville de la météo ou une autre, dans son fuseau horaire. Tu choisis la méthode de calcul, tu ajustes chaque prière à la minute pour coller à ta mosquée, et tu peux mettre ton propre fichier pour l'adhan. La tuile « Prières » montre la journée entière.
+**Rappels de prière** (Réglages > Prières, éteints au départ) : la pastille du milieu te prévient à l'heure de chaque prière, et 5, 10 ou 15 minutes avant si tu veux. Les horaires sont calculés sur ton PC, pour la ville de la météo ou une autre, dans son fuseau horaire. Le rappel s'affiche même en plein écran, en jeu ou en « Ne pas déranger ». Tu choisis la méthode de calcul, tu ajustes chaque prière à la minute pour coller à ta mosquée, et tu peux mettre ton propre fichier pour l'adhan. La tuile « Prières » montre la journée entière.
 
 </details>
 

@@ -48,7 +48,6 @@ Singleton {
     property alias prayBefore: a.prayBefore
     property alias praySound: a.praySound
     property alias prayFile: a.prayFile
-    property alias prayAlways: a.prayAlways
     property alias prayMute: a.prayMute
     property alias prayShift: a.prayShift
     property alias cityTz: a.cityTz
@@ -160,7 +159,6 @@ Singleton {
             property int prayBefore: 10   // minutes de rappel avant l'heure (0 = non)
             property string praySound: "aucun"   // aucun | son | adhan
             property string prayFile: ""   // fichier audio de l'adhan
-            property bool prayAlways: false   // même en jeu ou en « Ne pas déranger »
             property var prayMute: []   // prières sans rappel (0 à 4)
             property var prayShift: [0, 0, 0, 0, 0]   // minutes ajoutées à chaque prière
             property string cityTz: ""   // fuseau de la ville de la météo
@@ -225,7 +223,6 @@ Singleton {
         function onPrayBeforeChanged() { cfg.save() }
         function onPraySoundChanged() { cfg.save() }
         function onPrayFileChanged() { cfg.save() }
-        function onPrayAlwaysChanged() { cfg.save() }
         function onPrayMuteChanged() { cfg.save() }
         function onPrayShiftChanged() { cfg.save() }
         function onCityTzChanged() { cfg.save() }

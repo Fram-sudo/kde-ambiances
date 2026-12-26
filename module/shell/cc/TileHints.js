@@ -52,7 +52,6 @@ var text = {
     battery: ["Charge et temps restant", "Charge and time left"],
     hero: ["La date, la météo et tes ambiances", "Date, weather and your ambiances"],
     ambis: ["Clique sur une image pour changer", "Click a picture to switch"],
-    sounds: ["Se mélangent à ta musique", "They mix with your music"],
     sun: ["Lever et coucher du jour", "Today's sunrise and sunset"],
     countdown: ["Clique pour changer la date", "Click to change the date"],
     habits: ["Un clic par jour réussi", "One click per good day"],
