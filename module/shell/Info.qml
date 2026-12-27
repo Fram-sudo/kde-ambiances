@@ -8,10 +8,13 @@ import Quickshell.Io
 Singleton {
     id: inf
     property var cur: null            // { t, code, wind, clouds, sight }
-    property var hours: []            // [{ h, t, code, wind, clouds, sight }] prochaines heures, toutes les trois heures
-    property var ahead: []            // [{ h, code }] heure par heure, les 15 prochaines
+    property var hourly: []           // heure par heure sur cinq jours : [{ h, t, f (ressenti), code, wind, clouds, sight, mm, pc (% de pluie), snow (au sol) }]
+    property int at0: 0               // où on en était à la dernière réponse…
+    property double at0Ms: 0
+    readonly property int at: Math.max(0, Math.min(hourly.length - 24, at0 + Math.floor((now.getTime() - at0Ms) / 3600000)))      // … et maintenant, même si Internet est coupé depuis
+    property var suns: []             // [{ up, down }] lever et coucher, jour par jour
     property real shift: 0            // la ville est peut-être dans un autre fuseau que le PC, en heures
-    property var days: []             // [{ d, code, t }] les 3 jours suivants
+    property var days: []             // [{ d, code, t, m }] les 3 jours suivants
     property int tMin: 0
     property int tMax: 0
     property string sunrise: ""       // "08:33"
@@ -52,30 +55,54 @@ Singleton {
     function cityHour() { const d = new Date(); return (d.getHours() + d.getMinutes() / 60 + shift + 24) % 24 }
     // "20 h", "8 PM". plain : sans "minuit"
     function hh(h, plain) { return !h && !plain ? Config.tr("minuit", "midnight") : Config.use12h ? (h % 12 || 12) + (h < 12 ? " AM" : " PM") : h + (Config.fr ? " h" : ":00") }
-    // ce qui va changer dans les prochaines heures, en quelques mots
-    readonly property string change: {
-        if (!cur || !ahead.length) return ""
-        const T = Config.tr, kind = (c) => c >= 95 ? "o" : c >= 71 && c <= 77 || c === 85 || c === 86 ? "n" : c > 48 ? "p" : c > 3 ? "b" : "", name = { o: T("Orage", "Storm"), n: T("Neige", "Snow"), p: T("Pluie", "Rain"), b: T("Brouillard", "Fog") }
-        const a = kind(cur.code), to = (x) => { const s = sky(x.code); return s[0].toUpperCase() + s.slice(1) + T(" vers ", " around ") + hh(x.h) }
-        if (!a) { const x = ahead.find(x => kind(x.code)); return x ? to(x) : T("Pas de pluie prévue", "No rain expected") }
-        const x = ahead.find(x => kind(x.code) !== a)
-        return !x ? name[a] + T(" pour un moment", " for a while") : kind(x.code) && a !== "b" && kind(x.code) !== "b" ? to(x) : name[a] + T(" jusqu'à ", " until ") + hh(x.h)
+    function wet(c) { return c >= 95 ? "o" : c >= 71 && c <= 77 || c === 85 || c === 86 ? "n" : c > 48 ? "p" : c > 3 ? "b" : "" }      // orage, neige, pluie, brouillard, rien
+    // les 24 heures à montrer : 0 = à partir de maintenant, 1 à 3 = les jours suivants
+    function plan(d) {
+        if (hourly.length < 48) return []
+        if (d) return hourly.slice(d * 24 + 1, d * 24 + 25)
+        const a = hourly.slice(at, at + 24)
+        if (cur && at === at0) a[0] = Object.assign({}, a[0], cur)
+        return a
+    }
+    // ce qui va changer, en quelques mots
+    function change(A, d) {
+        if (!A.length) return ""
+        const T = Config.tr, name = { o: T("Orage", "Storm"), n: T("Neige", "Snow"), p: T("Pluie", "Rain"), b: T("Brouillard", "Fog") }, big = (x) => { const s = sky(x.code); return s[0].toUpperCase() + s.slice(1) }
+        const a = wet(A[0].code), to = (x) => big(x) + T(" vers ", " around ") + hh(x.h)
+        if (d) {
+            const w = A.filter(x => wet(x.code) && wet(x.code) !== "b")
+            if (!w.length) return A.slice(0, 11).some(x => wet(x.code)) ? T("Brouillard le matin", "Fog in the morning") : T("Pas de pluie", "No rain")
+            const x = w.reduce((m, v) => v.mm > m.mm ? v : m, w[0]), h = x.h
+            return big(x) + (h < 6 ? T(" la nuit", " at night") : h < 12 ? T(" le matin", " in the morning") : h < 18 ? T(" l'après-midi", " in the afternoon") : T(" le soir", " in the evening"))
+        }
+        const x = A.find((x, i) => i && wet(x.code) !== a)
+        if (!a) return x ? to(x) : T("Pas de pluie prévue", "No rain expected")
+        return !x ? name[a] + T(" toute la journée", " all day") : wet(x.code) && a !== "b" && wet(x.code) !== "b" ? to(x) : name[a] + T(" jusqu'à ", " until ") + hh(x.h)
+    }
+    // [printemps, été, automne, hiver], de 0 à 1 : l'une glisse dans l'autre. À l'envers au sud, toujours l'été près de l'équateur
+    readonly property var season: {
+        const la = +Config.cityLat || 0; if (Math.abs(la) < 23.5) return [0, 1, 0, 0]
+        const x = ((now.getMonth() + now.getDate() / 31) / 12 + (la < 0 ? 0.5 : 0)) % 1
+        return [0.29, 0.54, 0.79, 0.04].map(c => { const d = Math.abs(x - c); return Math.max(0, Math.min(1, (0.16 - Math.min(d, 1 - d)) / 0.07)) })
     }
     property int req: 0
     function get(url, cb) { const n = inf.req; const x = new XMLHttpRequest(); x.onreadystatechange = () => { if (x.readyState === 4 && x.status === 200 && n === inf.req) { try { cb(JSON.parse(x.responseText)) } catch (e) {} } }; x.open("GET", url); x.send() }
     function refresh() {
         if (!Config.loaded || !hasCity) { inf.cur = null; return }
         inf.req++
-        get("https://api.open-meteo.com/v1/forecast?latitude=" + Config.cityLat + "&longitude=" + Config.cityLon + "&current=temperature_2m,weather_code,wind_speed_10m,cloud_cover,visibility&hourly=temperature_2m,weather_code,wind_speed_10m,cloud_cover,visibility&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=4&timezone=auto", w => {
-            inf.cur = { t: Math.round(w.current.temperature_2m), code: w.current.weather_code, wind: w.current.wind_speed_10m || 0, clouds: w.current.cloud_cover, sight: w.current.visibility || 0 }
+        get("https://api.open-meteo.com/v1/forecast?latitude=" + Config.cityLat + "&longitude=" + Config.cityLon + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,cloud_cover,visibility&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,snow_depth,weather_code,wind_speed_10m,cloud_cover,visibility&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=5&timezone=auto", w => {
+            inf.cur = { t: Math.round(w.current.temperature_2m), f: Math.round(w.current.apparent_temperature), code: w.current.weather_code, wind: w.current.wind_speed_10m || 0, clouds: w.current.cloud_cover, sight: w.current.visibility || 0 }
             inf.shift = (w.utc_offset_seconds || 0) / 3600 + new Date().getTimezoneOffset() / 60
             if (w.timezone && w.timezone !== "GMT") Config.cityTz = w.timezone
             if (w.daily && w.daily.temperature_2m_min) { inf.tMin = Math.round(w.daily.temperature_2m_min[0]); inf.tMax = Math.round(w.daily.temperature_2m_max[0])
                 inf.sunrise = String(w.daily.sunrise[0]).slice(11, 16); inf.sunset = String(w.daily.sunset[0]).slice(11, 16)
-                inf.days = w.daily.time.slice(1).map((d, i) => ({ d: d, code: w.daily.weather_code[i + 1], t: Math.round(w.daily.temperature_2m_max[i + 1]) })) }
-            if (w.hourly) { const now = String(w.current.time || "").slice(0, 13); let i = w.hourly.time.findIndex(t => t.slice(0, 13) === now); if (i < 0) i = 0
-                inf.hours = [3, 6, 9, 12, 15].map(k => ({ h: String(w.hourly.time[i + k] || "").slice(11, 13), t: Math.round(w.hourly.temperature_2m[i + k]), code: w.hourly.weather_code[i + k], wind: w.hourly.wind_speed_10m[i + k] || 0, clouds: w.hourly.cloud_cover[i + k], sight: w.hourly.visibility[i + k] || 0 })).filter(x => x.h)
-                inf.ahead = w.hourly.time.slice(i + 1, i + 16).map((t, k) => ({ h: +String(t).slice(11, 13), code: w.hourly.weather_code[i + 1 + k] })) }
+                inf.days = w.daily.time.slice(1, 4).map((d, i) => ({ d: d, code: w.daily.weather_code[i + 1], t: Math.round(w.daily.temperature_2m_max[i + 1]), m: Math.round(w.daily.temperature_2m_min[i + 1]) }))
+                inf.suns = w.daily.sunrise.map((x, i) => ({ up: inf.clock(String(x).slice(11, 16)), down: inf.clock(String(w.daily.sunset[i]).slice(11, 16)) })) }
+            if (w.hourly) { const H = w.hourly, now = String(w.current.time || "").slice(0, 13), n = H.time.length
+                // la pluie est donnée pour l'heure écoulée : celle de 15 h est dans la case de 16 h
+                inf.hourly = H.time.map((t, i) => { const k = Math.min(n - 1, i + 1), mm = +(H.precipitation || [])[k] || 0, pc = (H.precipitation_probability || [])[k]
+                    return { h: +String(t).slice(11, 13), t: Math.round(H.temperature_2m[i]), f: Math.round((H.apparent_temperature || H.temperature_2m)[i]), code: H.weather_code[i] || 0, wind: H.wind_speed_10m[i] || 0, clouds: H.cloud_cover[i], sight: H.visibility[i] || 0, mm: mm, pc: pc === null || pc === undefined ? (mm > 0 ? 70 : 0) : pc, snow: ((H.snow_depth || [])[i] || 0) > 0.01 } })
+                inf.at0 = Math.max(0, H.time.findIndex(t => t.slice(0, 13) === now)); inf.at0Ms = Math.floor(Date.now() / 3600000) * 3600000; inf.now = new Date() }
         })
     }
     Connections { target: Config

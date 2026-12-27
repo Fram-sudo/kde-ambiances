@@ -47,7 +47,7 @@ Et ça ne touche pas que le fond d'écran : les couleurs de KDE et de tes applis
 
 ### Il fait quel temps ?
 
-Laisse la souris sur l'heure. Le ciel de ta ville s'ouvre dans la pastille, avec la vraie météo et la vraie heure. S'il pleut dehors, il pleut dedans. La tuile météo en fait un petit paysage : passe sur une heure, et il y va.
+Laisse la souris sur l'heure. Le ciel de ta ville s'ouvre dans la pastille, avec la vraie météo et la vraie heure. S'il pleut dehors, il pleut dedans. La tuile météo en fait un paysage : glisse la souris dessus, et les heures défilent.
 
 <br clear="all">
 

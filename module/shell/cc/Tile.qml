@@ -23,7 +23,7 @@ Rectangle {
     onTileIdChanged: loader.load()
     Connections { target: tile.cc; function onEverOpenedChanged() { loader.load() } }
 
-    Hint { whole: true; text: tile.cc.edit || tile.bare ? "" : tile.cc.tileName(tile.tileId); sub: { const h = Says.text[tile.tileId]; return h ? tile.cc.tr(h[0], h[1]) : "" } }
+    Hint { whole: true; text: tile.cc.edit || tile.bare || tile.tileId === "weather" ? "" : tile.cc.tileName(tile.tileId); sub: { const h = Says.text[tile.tileId]; return h ? tile.cc.tr(h[0], h[1]) : "" } }
     Loader {
         id: loader
         property bool noHints: tile.cc.edit
