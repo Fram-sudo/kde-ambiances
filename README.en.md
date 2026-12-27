@@ -87,7 +87,7 @@ Icons grow under the mouse. A dot for open apps, a bubble to count their windows
 
 ### Prayers and Ramadan
 
-Turn them on and the pill reminds you of the five prayers for your city. During Ramadan, it counts the minutes to iftar.
+Turn them on and the pill reminds you of the five prayers for your city. The tile also shows how long you have left for Fajr. During Ramadan, it counts the minutes to iftar.
 
 <br clear="all">
 

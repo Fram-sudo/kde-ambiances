@@ -87,7 +87,7 @@ Les icônes grossissent sous la souris. Un point pour les applis ouvertes, une b
 
 ### Prières et ramadan
 
-Si tu les actives, la pastille te rappelle les cinq prières de ta ville. Et pendant le ramadan, elle compte les minutes jusqu'à l'iftar.
+Si tu les actives, la pastille te rappelle les cinq prières de ta ville. La tuile te dit aussi jusqu'à quand prier Fajr. Et pendant le ramadan, elle compte les minutes jusqu'à l'iftar.
 
 <br clear="all">
 

@@ -65,6 +65,9 @@ function ramadanYear(n) { for (var a = HY; a < HY + HM.length; a++) if (n <= ram
 // la tuile : la journée est un chemin dans le ciel. s : { day, H (heure du lieu), next, t, y0, y1 (haut et bas du dessin), x0, cw (colonnes) }
 var KY = [-0.2, 1, 0.66, 0, -0.2], KM = [1.3, 0, -0.55, -0.5, -0.05]
 var STARS = []; for (var si = 0; si < 46; si++) STARS.push([Math.abs(Math.sin(si * 127.1 + 3.7) * 43758.5) % 1, Math.abs(Math.sin(si * 311.7 + 1.3) * 24634.6) % 1])
+// où le soleil se lève sur le chemin : [x, y], avec les mêmes mesures que scene()
+function way(v, y0, y1, q) { v = M.clamp(v, 0, 4); var ho = y0 + (y1 - y0) * 0.74, i = Math.min(3, Math.floor(v)), u = v - i, u2 = u * u, u3 = u2 * u; return ho - (ho - y0 - 0.7 * q) * ((2 * u3 - 3 * u2 + 1) * KY[i] + (u3 - 2 * u2 + u) * KM[i] + (3 * u2 - 2 * u3) * KY[i + 1] + (u3 - u2) * KM[i + 1]) }
+function rise(day, q, y0, y1, x0, cw) { var v = M.clamp((day.sun - day.t[0]) / Math.max(0.01, day.t[1] - day.t[0]), 0, 1); return [x0 + cw * (v + 0.5), way(v, y0, y1, q)] }
 function scene(g, w, h, q, s) {
     var S = s.day.t, up = s.day.sun, H = s.H, t = s.t, i, x, y, fa = S[0], ma = S[3], is = S[4], mix = M.mix, css = M.css, clamp = M.clamp
     var alt = H >= up && H < ma ? Math.sin(Math.PI * (H - up) / (ma - up)) : H < up ? (H < fa ? -0.4 - 0.6 * Math.min(1, (fa - H) / 2) : -0.4 * (up - H) / Math.max(0.01, up - fa)) : H < is ? -0.4 * (H - ma) / Math.max(0.01, is - ma) : -0.4 - 0.6 * Math.min(1, (H - is) / 2), nt = clamp(-alt * 2.6, 0, 1)
@@ -72,7 +75,7 @@ function scene(g, w, h, q, s) {
     var A = M.SKY[n - 1], B = M.SKY[n], f = clamp((alt - A[0]) / (B[0] - A[0]), 0, 1), top = mix(A[1], B[1], f), bot = mix(A[2], B[2], f)
     var y0 = s.y0, y1 = s.y1, ho = y0 + (y1 - y0) * 0.74, amp = ho - y0 - 0.7 * q
     function PX(i) { return s.x0 + s.cw * (i + 0.5) }
-    function PY(v) { v = clamp(v, 0, 4); var i = Math.min(3, Math.floor(v)), u = v - i, u2 = u * u, u3 = u2 * u; return ho - amp * ((2 * u3 - 3 * u2 + 1) * KY[i] + (u3 - 2 * u2 + u) * KM[i] + (3 * u2 - 2 * u3) * KY[i + 1] + (u3 - u2) * KM[i + 1]) }
+    function PY(v) { return way(v, y0, y1, q) }
     var G = g.createLinearGradient(0, 0, 0, ho); G.addColorStop(0, css(top)); G.addColorStop(1, css(bot)); g.globalAlpha = 1; g.fillStyle = G; g.fillRect(0, 0, w, h)
     if (nt > 0.02) { g.fillStyle = "#ffffff"; for (i = 0; i < STARS.length; i++) { var al = nt * (0.35 + 0.4 * Math.sin(t * 1.3 + i * 2.1)) * (1 - STARS[i][1] * 0.6); if (al > 0.01) { g.globalAlpha = al; M.disc(g, STARS[i][0] * w, STARS[i][1] * ho, (0.07 + (i % 4) * 0.03) * q) } } }
     // où en est la journée : 0 à Fajr, 4 à Isha
@@ -101,6 +104,7 @@ function scene(g, w, h, q, s) {
     for (i = 0; i <= 400; i++) { var v = i / 100; if (!night && v < pos) continue; x = PX(v); y = PY(v); if ((x - px) * (x - px) + (y - py) * (y - py) > 0.6 * q * q) { M.disc(g, x, y, 0.085 * q); px = x; py = y } }
     g.strokeStyle = "#ffffff"; g.lineCap = "round"; g.lineJoin = "round"
     if (!night && pos > 0) { g.globalAlpha = 0.75; g.lineWidth = 0.2 * q; g.beginPath(); g.moveTo(PX(0), PY(0)); for (i = 1; i <= 60; i++) g.lineTo(PX(pos * i / 60), PY(pos * i / 60)); g.stroke() }
+    var up1 = rise(s.day, q, y0, y1, s.x0, s.cw); g.globalAlpha = 1; g.fillStyle = "#ffd98a"; M.disc(g, up1[0], up1[1], 0.34 * q)      // le lever
     for (i = 0; i < 5; i++) { x = PX(i); y = PY(i); var on = i === s.next
         if (on) { var u = (t * 0.45) % 1; g.globalAlpha = (1 - u) * 0.7; g.lineWidth = 0.14 * q; g.beginPath(); g.arc(x, y, (0.6 + u * 1.3) * q, 0, 6.2832); g.stroke() }
         g.globalAlpha = 1; g.fillStyle = on || H >= S[i] && !night ? "#ffffff" : gd; M.disc(g, x, y, (on ? 0.62 : 0.42) * q); g.lineWidth = 0.16 * q; g.beginPath(); g.arc(x, y, (on ? 0.62 : 0.42) * q, 0, 6.2832); g.stroke()

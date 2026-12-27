@@ -447,13 +447,18 @@ Item {
                 }
                 RamCard { cc: st.cc; width: parent.width; height: implicitHeight; visible: !st.query && Ramadan.able && !!Ramadan.info && (Ramadan.question !== "" || Ramadan.day > 0 || Ramadan.info.s - Ramadan.dn <= 7) }
                 Card {   // les horaires du jour
-                    height: 214; visible: Config.prayOn && Pray.ready && (!st.query || st.words("horaires prière mosquée ajuster fajr dhuhr asr maghrib isha prayer times"))
+                    height: 214; visible: Config.prayOn && Pray.ready && (!st.query || st.words("horaires prière mosquée ajuster lever soleil sunrise fajr dhuhr asr maghrib isha prayer times"))
                     Label { x: 16; y: 15; cc: st.cc; px: 15; bold: true; text: st.cc.tr("Aujourd'hui, ", "Today, ") + Pray.city }
-                    Label { anchors.right: parent.right; anchors.rightMargin: 16; y: 16; cc: st.cc; px: 12.5; muted: true; text: Pray.day ? st.cc.tr("Lever du soleil à ", "Sunrise at ") + Pray.hm(Pray.day.sun) : "" }
-                    Row { x: 16; y: 46; width: parent.width - 32; spacing: 10
+                    Label { anchors.right: parent.right; anchors.rightMargin: 16; y: 16; cc: st.cc; px: 12.5; muted: true; text: st.cc.tr("Fajr se prie jusqu'au lever du soleil", "Fajr can be prayed until sunrise") }
+                    Item { x: 16; y: 46; width: parent.width - 32; height: 116
+                        Rectangle { id: lev; x: width + 8; width: (parent.width - 40) / 6; height: 116; radius: st.cc.t.radiusTile; color: "transparent"; border.width: 1; border.color: st.cc.t.track      // le lever, entre Fajr et Dhuhr
+                            Icon { name: "rise"; size: 17; color: st.cc.t.at; y: 11; anchors.horizontalCenter: parent.horizontalCenter }
+                            Label { y: 35; anchors.horizontalCenter: parent.horizontalCenter; cc: st.cc; px: 13.5; bold: true; text: st.cc.tr("Lever", "Sunrise") }
+                            Label { y: 53; anchors.horizontalCenter: parent.horizontalCenter; cc: st.cc; px: Config.use12h ? 17 : 22; bold: true; display: true; text: Pray.day ? Pray.hm(Pray.day.sun) : "" }
+                            Label { y: 90; anchors.horizontalCenter: parent.horizontalCenter; cc: st.cc; px: 11.5; muted: true; text: st.cc.tr("fin de Fajr", "Fajr ends") } }
                         Repeater { model: 5
-                            delegate: Rectangle { id: pd; required property int index; readonly property bool on: !!Pray.next && Pray.next.i === index; readonly property bool rings: Pray.active(index); readonly property int sh: (Config.prayShift || [])[index] || 0
-                                width: (parent.width - 40) / 5; height: 116; radius: st.cc.t.radiusTile; color: on ? st.cc.t.soft : st.cc.t.surf; border.width: on ? 2 : 0; border.color: st.cc.t.acc
+                            delegate: Rectangle { id: pd; required property int index; readonly property bool on: Pray.cur === index; readonly property bool rings: Pray.active(index); readonly property int sh: (Config.prayShift || [])[index] || 0
+                                x: (index ? index + 1 : 0) * (width + 8); width: (parent.width - 40) / 6; height: 116; radius: st.cc.t.radiusTile; color: on ? st.cc.t.soft : st.cc.t.surf; border.width: on ? 2 : 0; border.color: st.cc.t.acc
                                 IconButton { cc: st.cc; size: 28; round: true; bg: "transparent"; y: 5; anchors.horizontalCenter: parent.horizontalCenter; icon: pd.rings ? "bell" : "belloff"; tip: pd.rings ? st.cc.tr("Couper ce rappel", "Mute this reminder") : st.cc.tr("Remettre ce rappel", "Turn this reminder back on"); onClicked: Pray.toggle(pd.index) }
                                 Label { y: 35; anchors.horizontalCenter: parent.horizontalCenter; cc: st.cc; px: 13.5; bold: true; text: Pray.name(pd.index, Pray.day); opacity: pd.rings ? 1 : 0.55 }
                                 Label { y: 53; anchors.horizontalCenter: parent.horizontalCenter; cc: st.cc; px: Config.use12h ? 17 : 22; bold: true; display: true; text: Pray.day ? Pray.hm(Pray.day.t[pd.index]) : ""; opacity: pd.rings ? 1 : 0.55 }

@@ -40,6 +40,14 @@ Singleton {
         for (const d of days) for (let i = 0; i < 5; i++) if (at(d, i) > now) return { i: i, at: at(d, i), day: d }
         return null
     }
+    // entre Fajr et le lever du soleil : { at, t, left }, sinon null. Fajr se prie jusque-là
+    readonly property var dawn: {
+        if (days.length < 3) return null
+        const d = days[1], s = (d.n * 1440 + d.sun * 60 - d.off) * 60000
+        return now >= at(d, 0) && now < s ? { at: s, t: d.sun, left: s - now } : null
+    }
+    readonly property int cur: dawn ? 0 : next ? next.i : -1      // celle à mettre en avant
+    function till(d) { const s = Config.tr("usqu'au lever à ", "ntil sunrise at ") + hm(d.sun); return city.length > 11 ? Config.tr("J", "U") + s : Config.tr("À ", "In ") + city + Config.tr(", j", ", u") + s }
     readonly property var day: !days.length ? null : at(days[0], 4) > now ? days[0] : days[1]      // la journée à montrer
     readonly property real hour: day ? (now / 60000 + day.off - day.n * 1440) / 60 : 0
     function preview(id) { return make(day === days[0] ? -1 : 0, id) }
@@ -71,6 +79,7 @@ Singleton {
     }
     function fire(d, i, before) {
         let n = { i: i, name: name(i, d), time: hm(d.t[i]), hour: ((d.t[i] % 24) + 24) % 24, before: before, city: city }
+        if (i === 0 && !before) { n.till = till(d); n.sun = hm(d.sun) }
         if (i === 3 && !before) n = Ramadan.dress(n, d)
         // il s'affiche toujours : en jeu, en plein écran, en « Ne pas déranger ». Écran verrouillé : il attend dans les notifications
         if (Bridge.locked) keep(n)
@@ -88,10 +97,10 @@ Singleton {
         if (tone === "adhan" && Config.prayFile && !before) { player.running = false; player.command = [bin, "remind", Config.prayFile]; player.running = true }
         else Quickshell.execDetached([bin, "remind", tone === "adhan" ? "doux" : tone])
     }
-    function sample() { const d = day, k = next; if (d && k) show({ i: k.i, name: name(k.i, k.day), time: hm(k.day.t[k.i]), hour: ((k.day.t[k.i] % 24) + 24) % 24, before: 0, city: city }) }
+    function sample() { const d = day, k = next; if (d && k) show({ i: k.i, name: name(k.i, k.day), time: hm(k.day.t[k.i]), hour: ((k.day.t[k.i] % 24) + 24) % 24, before: 0, city: city, till: k.i ? "" : till(k.day) }) }
     function keep(n) {
         Notifs.history = [{ id: "pray", app: Config.tr("Prières", "Prayers"), desktop: "", icon: "", image: "", summary: n.name, urgency: 1, time: Date.now(), n: null,
-            body: n.sub ? n.sub : n.before ? Config.tr("À " + n.time + ", " + n.city, "At " + n.time + ", " + n.city) : Config.tr("C'était à " + n.time + ", " + n.city, "It was at " + n.time + ", " + n.city) }].concat(Notifs.history.filter(x => x.id !== "pray")).slice(0, 60)
+            body: n.sub ? n.sub : n.before ? Config.tr("À " + n.time + ", " + n.city, "At " + n.time + ", " + n.city) : Config.tr("C'était à " + n.time + ", " + n.city, "It was at " + n.time + ", " + n.city) + (n.sun ? Config.tr(". Lever du soleil à ", ". Sunrise at ") + n.sun : "") }].concat(Notifs.history.filter(x => x.id !== "pray")).slice(0, 60)
         Notifs.unread++
     }
     readonly property bool playing: player.running
