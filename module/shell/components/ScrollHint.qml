@@ -46,7 +46,7 @@ Item {
         Behavior on opacity { NumberAnimation { duration: Motion.normal } }
     }
     // barre : visible au survol et pendant le défilement
-    HoverHandler { id: hov }
+    HoverHandler { id: hov; parent: h.target || h }      // sur la zone elle-même : posé par-dessus, il privait tout le reste du survol
     Rectangle {
         visible: h.more
         x: parent.width - 4 + h.barOut; width: 3; radius: 1.5

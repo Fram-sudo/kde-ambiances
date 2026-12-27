@@ -47,7 +47,7 @@ And it's more than the wallpaper: KDE and app colours, the font, the cursor, the
 
 ### What's the weather like?
 
-Leave the mouse on the time. Your city's sky opens inside the pill, with the real weather and the real time. If it's raining outside, it's raining inside.
+Leave the mouse on the time. Your city's sky opens inside the pill, with the real weather and the real time. If it's raining outside, it's raining inside. The weather tile turns it into a little landscape: hover an hour and it goes there.
 
 <br clear="all">
 

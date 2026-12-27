@@ -8,7 +8,7 @@ var text = {
     viz: ["Suit le son du PC", "Follows the sound of your PC"],
     modes: ["Règle plusieurs choses d'un coup", "Sets several things at once"],
     sliders: ["Glisse pour régler", "Drag to adjust"],
-    weather: ["Les prochaines heures dans ta ville", "The next hours in your city"],
+    weather: ["Passe sur une heure pour voir le temps qu'il fera", "Hover an hour to see what the weather will be"],
     devices: ["Ce qu'il reste dans tes appareils sans fil", "What's left in your wireless devices"],
     screen: ["Luminosité et contraste de l'écran", "Screen brightness and contrast"],
     phone: ["Relié avec KDE Connect", "Linked with KDE Connect"],

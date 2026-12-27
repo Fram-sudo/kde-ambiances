@@ -94,6 +94,7 @@ var LEAVES = rnd(11, function () { return [Math.random(), 0.2 + Math.random() * 
 var PINES = rnd(17, function (i) { return [i / 16 + (Math.random() - 0.5) * 0.03, 0.75 + Math.random() * 0.6, i % 3] })
 // un nuage de brume, dessiné autour de l'origine
 function puff(g, r, c) { var G = g.createRadialGradient(0, 0, 0, 0, 0, r); G.addColorStop(0, css(c)); G.addColorStop(1, fade(c)); g.fillStyle = G; g.beginPath(); g.arc(0, 0, r, 0, 6.2832); g.fill() }
+// k.bare = { y0, y1 } : juste le ciel, sans chemin ni collines, le soleil dans cette bande (la tuile météo dessine son paysage dessus)
 function newSky() { return { w: null, drift: 0, gust: 0, bolt: 0, wait: 3, path: [] } }
 
 // k : état gardé d'une image à l'autre ; want : [nuages, pluie, neige, brume, orage, vent, brouillard, bruine, grêle, verglas, canicule, arc-en-ciel] de 0 à 1 ; hour, up, down : heure, lever et coucher (8.5 = 8 h 30)
@@ -113,12 +114,12 @@ function sky(g, w, h, q, k, dt, t, want, hour, up, down, kick) {
     var G = g.createLinearGradient(0, 0, 0, h); G.addColorStop(0, css(top)); G.addColorStop(1, css(bot)); g.globalAlpha = 1; g.fillStyle = G; g.fillRect(0, 0, w, h)
     if (alt < 0.02) { g.fillStyle = "#ffffff"; for (i = 0; i < STARS.length; i++) { z = clamp(-alt * 3 + 0.1, 0, 1) * (1 - Math.min(1, cl * 1.05)) * (1 - fg) * (0.45 + 0.45 * Math.sin(t * 1.6 + STARS[i][2])); if (z > 0.01) { g.globalAlpha = z; disc(g, STARS[i][0] * w, STARS[i][1] * h, 0.11 * q) } } }
     // la course du soleil (ou de la lune), en pointillés
-    function X(v) { return (0.1 + v * 0.8) * w } function Y(v) { return (0.86 - Math.sin(Math.PI * v) * 0.66) * h }
-    g.globalAlpha = 0.35; g.fillStyle = "#ffffff"; for (i = 0; i <= 24; i++) disc(g, X(i / 24), Y(i / 24), 0.075 * q)
+    function X(v) { return (0.1 + v * 0.8) * w } function Y(v) { return k.bare ? k.bare.y1 - Math.sin(Math.PI * v) * (k.bare.y1 - k.bare.y0) : (0.86 - Math.sin(Math.PI * v) * 0.66) * h }
+    if (!k.bare) { g.globalAlpha = 0.35; g.fillStyle = "#ffffff"; for (i = 0; i <= 24; i++) disc(g, X(i / 24), Y(i / 24), 0.075 * q) }
     // canicule : des ronds de chaleur partent du soleil ; averses : un arc-en-ciel
     if (ho > 0.02 && day) { g.strokeStyle = "#fff0c4"; g.lineWidth = 0.3 * q; for (i = 0; i < 3; i++) { z = (t * 0.22 + i / 3) % 1; g.globalAlpha = ho * (1 - z) * 0.3; g.beginPath(); g.arc(X(u), Y(u), (1.4 + z * 5.5) * q, 0, 6.2832); g.stroke() } }
     if (bo > 0.02 && day) { var RB = ["#ff6b6b", "#ffb14e", "#ffe66d", "#6fdc8c", "#5bb8ff", "#a98bff"]; g.globalAlpha = bo * 0.42; g.lineWidth = 0.34 * q; for (i = 0; i < 6; i++) { g.strokeStyle = RB[i]; g.beginPath(); g.arc(w * 0.5, h * 1.12, h * 0.98 - i * 0.31 * q, Math.PI, 2 * Math.PI); g.stroke() } }
-    var pale = day && fg > 0.5, sun = clamp(1.25 - cl * 0.95 - fo * 0.3 - fg * 0.45, 0.12, 1)
+    var pale = day && fg > 0.5, sun = clamp(1.25 - cl * 0.95 - fo * 0.3 - fg * 0.45, 0.12, 1) * (k.bare ? clamp((1 - cl) * 6, 0, 1) : 1), cz = k.bare ? (1.15 + cl * 0.5) * clamp(h / q / 26, 0.55, 1) : 1, more = k.bare ? 2 : 1
     g.globalAlpha = 0.55 * sun; blob(g, w, h, X(u), Y(u), 3.6 * q * (1 + kick * 0.12 + (1 - sun) * 0.5), day ? (pale ? [255, 248, 232] : [255, 214, 130]) : [200, 210, 255])
     g.globalAlpha = sun; g.fillStyle = day ? (pale ? "#fffaf0" : "#ffe2a0") : "#eef0ff"; disc(g, X(u), Y(u), (1.05 + ho * 0.5) * q)
     // nuages
@@ -126,7 +127,7 @@ function sky(g, w, h, q, k, dt, t, want, hour, up, down, kick) {
     g.fillStyle = css([cc[0] * dim, cc[1] * dim, cc[2] * dim])
     var P = [[-1.5, 0.3, 0.9], [-0.4, -0.2, 1.3], [1, 0.1, 1.05], [2, 0.4, 0.7]]
     for (i = 0; i < CLOUDS.length; i++) { var c = CLOUDS[i], al = clamp(cl * 8.4 - i, 0, 1) * (alt > 0 ? 0.42 + cl * 0.3 : 0.3 + cl * 0.25); if (al < 0.01) continue
-        var cx = ((c[0] + k.drift * c[3]) % 1.5 - 0.25) * w, cy = c[1] * h; z = c[2] * (1 + cl * 0.35) * q; g.globalAlpha = al; g.beginPath()
+        var cx = ((c[0] + k.drift * c[3]) % 1.5 - 0.25) * w, cy = c[1] * h; z = c[2] * (1 + cl * 0.35) * q * cz; g.globalAlpha = al; g.beginPath()
         for (var j = 0; j < 4; j++) { var b = P[j]; g.moveTo(cx + (b[0] + b[2]) * z, cy + b[1] * z); g.arc(cx + b[0] * z, cy + b[1] * z, b[2] * z, 0, 6.2832) }
         g.fill() }
     function hills(col, a) { g.globalAlpha = a; g.fillStyle = col; g.beginPath(); g.moveTo(0, h); for (var i = 0; i <= 30; i++) g.lineTo(i / 30 * w, h * (0.74 - 0.1 * Math.sin(i * 0.33 + 1) - 0.05 * Math.sin(i * 0.8))); g.lineTo(w, h); g.closePath(); g.fill() }
@@ -148,11 +149,11 @@ function sky(g, w, h, q, k, dt, t, want, hour, up, down, kick) {
             for (i = 0; i < 5; i++) { var by = [0.95, 0.72, 0.5][l], bx = (i / 5 * 1.6 + t * [0.03, -0.022, 0.014][l] + by * 3) % 1.6; if (bx < 0) bx += 1.6
                 g.save(); g.translate((bx - 0.3) * w, by * h + Math.sin(t * 0.25 + i) * 0.3 * q); g.scale(3, 1); g.globalAlpha = fg * [0.62, 0.66, 0.55][l] * (0.7 + 0.3 * Math.sin(t * 0.35 + i * 1.7))
                 puff(g, [0.34, 0.36, 0.34][l] * h * (1 + 0.15 * Math.sin(t * 0.3 + i * 2.1)), mist); g.restore() } } }
-    hills(css(mix(top, [10, 10, 26], 0.55)), (0.5 + gm * 0.2) * (1 - fg))
+    if (!k.bare) { hills(css(mix(top, [10, 10, 26], 0.55)), (0.5 + gm * 0.2) * (1 - fg))
     if (ic > 0.02) { z = clamp(lit + 0.15, 0.4, 1); hills(css([176 * z, 206 * z, 232 * z]), ic * 0.8) }
-    if (sn > 0.02) { z = clamp(lit + 0.2, 0.5, 1); hills(css([236 * z, 242 * z, 252 * z]), sn * 0.95) }
-    if (ra > 0.02) { g.strokeStyle = "#dbe8ff"; g.lineWidth = 0.1 * q; for (i = 0; i < 70 * ra; i++) { z = DROPS[i][2]; var y0 = ((DROPS[i][1] + t * 1.5 * z) % 1.1) * h, x0 = ((DROPS[i][0] + k.gust * 0.8 * z) % 1) * w; g.globalAlpha = 0.5 * z * ra; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + (wi * 1.1 - 0.1) * z * q, y0 + 1.25 * z * q); g.stroke() } }
-    if (sn > 0.02) { g.fillStyle = "#ffffff"; for (i = 0; i < 55 * sn; i++) { z = DROPS[i][2]; g.globalAlpha = 0.9 * sn * z; disc(g, ((DROPS[i][0] + Math.sin(t * 0.8 + i) * 0.018 + k.gust * 0.5 * z + 1) % 1) * w, ((DROPS[i][1] + t * 0.13 * z) % 1.06) * h, 0.17 * z * q) } }
+    if (sn > 0.02) { z = clamp(lit + 0.2, 0.5, 1); hills(css([236 * z, 242 * z, 252 * z]), sn * 0.95) } }
+    if (ra > 0.02) { g.strokeStyle = "#dbe8ff"; g.lineWidth = 0.1 * q; for (m = 0; m < more; m++) for (i = 0; i < 70 * ra; i++) { z = DROPS[i][2]; var y0 = ((DROPS[i][1] + m * 0.43 + t * 1.5 * z) % 1.1) * h, x0 = ((DROPS[i][0] + m * 0.37 + k.gust * 0.8 * z) % 1) * w; g.globalAlpha = 0.5 * z * ra; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + (wi * 1.1 - 0.1) * z * q, y0 + 1.25 * z * q); g.stroke() } }
+    if (sn > 0.02) { g.fillStyle = "#ffffff"; for (m = 0; m < more; m++) for (i = 0; i < 55 * sn; i++) { z = DROPS[i][2]; g.globalAlpha = 0.9 * sn * z; disc(g, ((DROPS[i][0] + m * 0.37 + Math.sin(t * 0.8 + i) * 0.018 + k.gust * 0.5 * z + 1) % 1) * w, ((DROPS[i][1] + m * 0.43 + t * 0.13 * z) % 1.06) * h, 0.17 * z * q) } }
     // la bruine, très fine, qui flotte
     if (dr > 0.02) { g.strokeStyle = "#eaf2ff"; g.lineWidth = 0.07 * q; g.globalAlpha = 0.5 * dr; g.beginPath()
         for (m = 0; m < 2; m++) for (i = 0; i < DROPS.length; i++) { z = DROPS[i][2]; y = ((DROPS[i][1] + m * 0.37 + t * 0.42 * z) % 1.05) * h; x = ((DROPS[i][0] + m * 0.51 + Math.sin(t * 0.6 + DROPS[i][1] * 9) * 0.012 + 1) % 1) * w; g.moveTo(x, y); g.lineTo(x - 0.05 * q, y + 0.42 * z * q) }
@@ -178,5 +179,6 @@ function sky(g, w, h, q, k, dt, t, want, hour, up, down, kick) {
     if (fo > 0.02) { z = clamp(lit + 0.1, 0.35, 1); g.globalAlpha = fo * 0.3; g.fillStyle = css([205 * z, 211 * z, 222 * z]); g.fillRect(0, 0, w, h); z = clamp(lit + 0.2, 0.35, 1); var fc = [225 * z, 230 * z, 238 * z]
         for (i = 0; i < 4; i++) { var fy = h * (0.42 + i * 0.16) + Math.sin(t * 0.22 + i * 2) * 0.6 * q, F = g.createLinearGradient(0, fy - 2 * q, 0, fy + 2 * q); F.addColorStop(0, fade(fc)); F.addColorStop(0.5, css(fc)); F.addColorStop(1, fade(fc)); g.globalAlpha = fo * (0.6 + 0.2 * Math.sin(t * 0.5 + i * 1.7)); g.fillStyle = F; g.fillRect(0, fy - 2 * q, w, 4 * q) } }
     // le bas s'assombrit un peu : l'heure reste lisible par tous les temps
+    if (k.bare) return
     var V = g.createLinearGradient(0, h * 0.35, 0, h); V.addColorStop(0, "rgba(12,14,30,0)"); V.addColorStop(1, "rgba(12,14,30," + (0.5 - sn * 0.12) + ")"); g.globalAlpha = 1; g.fillStyle = V; g.fillRect(0, 0, w, h)
 }
