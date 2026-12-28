@@ -8,8 +8,17 @@ FABRIQUE=(g++ cmake ninja-build pkgconf qt6-base-dev qt6-base-private-dev qt6-de
   qt6-wayland-dev qt6-wayland-dev-tools qt6-wayland-private-dev libcli11-dev libwayland-dev wayland-protocols libpipewire-0.3-dev libdrm-dev
   libjemalloc-dev libgl-dev libegl-dev libxkbcommon-dev libvulkan-dev spirv-tools)
 
-_existe() {   # garde, parmi les noms donnés, ceux que les dépôts proposent
-  local p; for p in "$@"; do LC_ALL=C apt-cache policy "$p" 2>/dev/null | grep '^  Candidate: [^(]' >/dev/null && echo "$p"; done; return 0
+_propose() { LC_ALL=C apt-cache policy "$1" 2>/dev/null | sed -n 's/^  Candidate: \([0-9][^ ]*\).*/\1/p'; }
+_mm() { sed 's/^[0-9]*://; s/^\([0-9]*\.[0-9]*\).*/\1/' <<<"$1"; }     # 6.10.2+dfsg-7~tux1 -> 6.10
+# garde, parmi les noms donnés, ceux que les dépôts proposent. Un paquet Qt resté à une ancienne version (son contenu
+# a changé de paquet depuis) est écarté : apt refuserait tout le reste à cause de lui
+_existe() {
+  local p v q; q=$(_mm "$(_propose libqt6core6t64)")
+  for p in "$@"; do
+    v=$(_propose "$p"); [ -n "$v" ] || continue
+    case "$p" in *webengine*) ;; qt6-*|qml6-module-qt*) [ -z "$q" ] || [ "$(_mm "$v")" = "$q" ] || continue ;; esac
+    echo "$p"
+  done
 }
 _pose() { [ "$(dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null)" = installed ]; }
 
@@ -33,7 +42,7 @@ paquets_manquants() {
 # apt peut-il tout installer sans rien retirer du bureau ? (regarde seulement, sans mot de passe)
 paquets_possibles() {
   local m s; mapfile -t m < <(paquets_manquants); [ ${#m[@]} -gt 0 ] || return 0
-  s=$(LC_ALL=C apt-get -s install --no-install-recommends "${m[@]}" 2>&1) || { tail -15 <<<"$s"; echo; echo "apt ne peut pas installer ces paquets, je m'arrête là sans rien changer."; return 1; }
+  s=$(LC_ALL=C apt-get -s install --no-install-recommends "${m[@]}" 2>&1) || { sed -n '/unmet dependencies/,$p' <<<"$s"; echo; echo "Versions de Qt proposées :"; for s in libqt6core6t64 "${m[@]}"; do case "$s" in *qt6*|qml6*) echo "  $s $(_propose "$s")" ;; esac; done; echo; echo "apt ne peut pas installer ces paquets, je m'arrête là sans rien changer."; return 1; }
   if grep -q '^Remv ' <<<"$s"; then
     echo "apt voudrait retirer ces paquets, je m'arrête là sans rien changer :"; sed -n 's/^Remv \([^ ]*\).*/  \1/p' <<<"$s"; return 1
   fi
