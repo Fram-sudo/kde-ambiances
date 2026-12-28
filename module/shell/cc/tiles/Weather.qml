@@ -62,7 +62,7 @@ Item {
             }
             property real cost: 0      // sur un PC lent, une image sur deux suffit
             onPaint: if (s.W && s.sea && s.n) { const a = Date.now(); Land.PAY.scene(getContext("2d"), width, height, 10, s); cost += (Date.now() - a - cost) * 0.05 }
-            FrameAnimation { running: r.ok && r.visible && r.cc.expanded; onTriggered: { c.acc += Math.min(0.1, frameTime); if (c.acc < (c.cost > 7 ? 0.031 : 0.0155)) return; const d = c.acc; c.acc = 0; c.step(d) } } }
+            FrameAnimation { running: r.ok && r.visible && r.cc.expanded && !r.cc.edit; onTriggered: { c.acc += Math.min(0.1, frameTime); if (c.acc < (c.cost > 7 ? 0.031 : 0.0155)) return; const d = c.acc; c.acc = 0; c.step(d) } } }
         // la souris sur le paysage : les heures défilent
         Item { visible: r.ok && r.tall; width: parent.width; height: foot.y + foot.height
             HoverHandler { onPointChanged: if (hovered) { r.on = true; r.to = Math.max(0, Math.min(23, ((point.position.x - foot.x) / foot.width * r.cells - 0.5) * r.per)) }

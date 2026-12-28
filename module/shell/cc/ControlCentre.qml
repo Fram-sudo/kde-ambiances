@@ -128,16 +128,23 @@ Item {
     // tuiles visibles de la page (idx = place dans pageList). L'ordre ne change jamais pendant
     // l'édition : les délégués restent les mêmes, seules leurs cases bougent.
     readonly property var tileList: pageList.map((x, i) => ({ id: x.id, cs: x.cs, rs: x.rs, col: x.col, row: x.row, idx: i })).filter(x => Tiles.sizes[x.id] && Tiles.available(x.id, hw))
-    property var drag: null      // { idx, col, row, x, y } : tuile en train d'être déplacée
+    // tuile en train d'être déplacée : { idx, col, row }, changé seulement quand elle change de case (toute la
+    // page est recalculée à ce moment-là). Sa position exacte sous la souris est à part.
+    property var drag: null
+    property real dragX: 0
+    property real dragY: 0
+    property real dragOffX: 0
+    property real dragOffY: 0
     property var sizing: null    // { idx, cs, rs } : tuile en train d'être redimensionnée
     // disposition affichée : celle de la page, avec l'aperçu du geste en cours (les autres tuiles s'écartent)
     readonly property var layoutNow: {
         const l = tileList.map(t => drag && drag.idx === t.idx ? Object.assign({}, t, { col: drag.col, row: drag.row })
                                   : sizing && sizing.idx === t.idx ? Object.assign({}, t, { cs: sizing.cs, rs: sizing.rs }) : t)
         const res = Tiles.place(l, drag ? drag.idx : sizing ? sizing.idx : -1)
-        const by = {}
-        l.forEach((t, i) => { by[t.idx] = { col: res.pos[i].col, row: res.pos[i].row, cs: t.cs, rs: t.rs } })
-        return { by: by, rows: res.rows }
+        const by = {}, used = {}       // used : les cases occupées, pour la grille du mode Modifier
+        l.forEach((t, i) => { const p = res.pos[i]; by[t.idx] = { col: p.col, row: p.row, cs: t.cs, rs: t.rs }
+            if (edit) for (let r = 0; r < t.rs; r++) for (let c = 0; c < t.cs; c++) used[(p.row + r) * Tiles.COLS + p.col + c] = true })
+        return { by: by, rows: res.rows, used: used }
     }
     function setPage(list) {
         const set = store.sets[layoutId] || Tiles.defaultPages()
@@ -360,7 +367,7 @@ Item {
                 required property int index
                 x: (index % Tiles.COLS) * (ctl.cellW + ctl.gap); y: Math.floor(index / Tiles.COLS) * (ctl.cellH + ctl.gap)
                 width: ctl.cellW; height: ctl.cellH; radius: 10; color: ctl.t.tl
-                readonly property bool taken: { const c = index % Tiles.COLS, w = Math.floor(index / Tiles.COLS), by = ctl.layoutNow.by; for (const k in by) { const g = by[k]; if (c >= g.col && c < g.col + g.cs && w >= g.row && w < g.row + g.rs) return true } return false }
+                readonly property bool taken: !!ctl.layoutNow.used[index]
                 opacity: taken ? 0 : 0.8
                 Behavior on opacity { NumberAnimation { duration: Motion.fast } }
             }
@@ -393,8 +400,8 @@ Item {
                 cw: g.cs; ch: g.rs
                 listIndex: e.idx
                 z: held ? 20 : (ctl.sizing && ctl.sizing.idx === e.idx ? 10 : 0)
-                x: held ? ctl.drag.x : g.col * (ctl.cellW + ctl.gap)
-                y: held ? ctl.drag.y : g.row * (ctl.cellH + ctl.gap)
+                x: held ? ctl.dragX : g.col * (ctl.cellW + ctl.gap)
+                y: held ? ctl.dragY : g.row * (ctl.cellH + ctl.gap)
                 width: cw * ctl.cellW + (cw - 1) * ctl.gap
                 height: ch * ctl.cellH + (ch - 1) * ctl.gap
                 scale: held ? 1.03 : 1
@@ -430,15 +437,16 @@ Item {
     function dragStart(idx, px, py, offX, offY) {
         const g = layoutNow.by[idx]; if (!g) return
         const p = gridPoint(px, py)
-        drag = { idx: idx, col: g.col, row: g.row, x: p.x - offX, y: p.y - offY, offX: offX, offY: offY }
+        dragX = p.x - offX; dragY = p.y - offY; dragOffX = offX; dragOffY = offY
+        drag = { idx: idx, col: g.col, row: g.row }
         dragging = true
     }
     function dragMove(px, py) {
         if (!drag) return
         const g = layoutNow.by[drag.idx], p = gridPoint(px, py)
-        const tx = p.x - drag.offX, ty = p.y - drag.offY
-        const c = cellAt(px - drag.offX + (cellW + gap) * 0, py - drag.offY, g.cs)
-        drag = { idx: drag.idx, col: c.col, row: c.row, x: tx, y: ty, offX: drag.offX, offY: drag.offY }
+        dragX = p.x - dragOffX; dragY = p.y - dragOffY
+        const c = cellAt(px - dragOffX, py - dragOffY, g.cs)
+        if (c.col !== drag.col || c.row !== drag.row) drag = { idx: drag.idx, col: c.col, row: c.row }
         updateEdge(py)
     }
     function dragEnd(px, py) {

@@ -8,7 +8,8 @@ change (casque, enceinte Bluetooth...), cava est relancé pour écouter la nouve
 Chaque message : 48 valeurs de 0 à 1000 séparées par des « ; ».
 
 Sur ws://127.0.0.1:47800/reglages, il donne au fond d'écran la langue et le format de l'heure, dès la
-connexion puis à chaque changement. Passer par KDE seul ne suffisait pas : un ordre pouvait se perdre.
+connexion puis à chaque changement. Et sur /centre, la coque reste connectée tant que le centre de contrôle est
+ouvert : le fond le sait et se fige. Passer par KDE seul ne suffisait pas : un ordre pouvait se perdre.
 """
 import asyncio, base64, hashlib, json, os, shutil, struct, subprocess, sys, time
 
@@ -20,6 +21,7 @@ GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 clients = set()
 watchers = set()     # fonds d'écran qui suivent les réglages
+centres = set()      # centre de contrôle ouvert : le fond se fige derrière le flou, et repart quand la connexion se ferme
 cava = None
 starting = False
 heard = 0.0          # dernier niveau non nul reçu de cava
@@ -196,6 +198,14 @@ async def watch_settings():
                     watchers.discard(w)
 
 
+def tell_hold(only=None):
+    for w in [only] if only else list(watchers):
+        try:
+            w.write(frame(json.dumps({"hold": bool(centres)})))
+        except Exception:
+            watchers.discard(w)
+
+
 async def handle(reader, writer):
     global stop_task
     try:
@@ -213,8 +223,23 @@ async def handle(reader, writer):
     acc = base64.b64encode(hashlib.sha1((key + GUID).encode()).digest()).decode()
     writer.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                   f"Sec-WebSocket-Accept: {acc}\r\n\r\n").encode())
-    if req.split(b" ", 2)[1:2] == [b"/reglages"]:
+    path = req.split(b" ", 2)[1:2]
+    if path == [b"/centre"]:
+        centres.add(writer)
+        tell_hold()
+        try:
+            while await reader.read(1024):
+                pass
+        except Exception:
+            pass
+        centres.discard(writer)
+        tell_hold()
+        writer.close()
+        return
+    if path == [b"/reglages"]:
         watchers.add(writer)
+        if centres:
+            tell_hold(writer)
         first = clock_settings()
         if first:
             writer.write(frame(first))

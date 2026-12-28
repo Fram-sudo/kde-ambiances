@@ -47,6 +47,7 @@ WallpaperItem {
             item.mode = Qt.binding(() => wp.mode)
             item.font = Qt.binding(() => wp.t.fontBody)
             item.paused = Qt.binding(() => wp.paused)
+            item.hold = Qt.binding(() => wp.hold)
         }
     }
 
@@ -62,6 +63,7 @@ WallpaperItem {
 
     // réglages reçus en direct ; ceux gardés par KDE servent en attendant (démarrage, service arrêté)
     Loader { id: direct; source: "SettingsSocket.qml" }
+    readonly property bool hold: direct.item ? direct.item.hold : false   // centre de contrôle ouvert : flouter une image fixe ne coûte rien
     readonly property var live: direct.item ? direct.item.values : null
 
     DesktopClock {
@@ -81,6 +83,8 @@ WallpaperItem {
         anchors.fill: parent
         visible: wp.configuration.ShowHalo
         paused: wp.paused
+        hold: wp.hold
+        eco: wp.mode !== "anim"
         t: wp.t
         k: wp.height / 900
         ambianceId: wp.ambianceId

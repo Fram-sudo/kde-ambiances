@@ -50,6 +50,9 @@ ShellRoot {
     IpcHandler { target: "aide"; function toggle(): void { helpWin.toggle() } }
     Variants { model: Quickshell.screens; delegate: Greeting {} }   // en dernier : par-dessus le voile des ambiances
 
+    // le fond animé se fige derrière le centre et l'écran Quitter : KWin n'a plus tout l'écran à reflouter à chaque image
+    Loader { active: ShellState.ccOpen || !!ShellState.leaving; source: "HoldSocket.qml" }
+
     // raccourcis clavier (déclarés dans KDE, ils appellent « qs ipc call ... »)
     IpcHandler {
         target: "cc"

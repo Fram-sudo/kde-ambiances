@@ -3,7 +3,6 @@
 // seulement quand quelque chose joue. Sans cava, il reste une animation calme.
 // Réglages (centre de contrôle > Effet sonore) : FxStyle, FxPlace, FxPower, FxGlow, FxSparks.
 import QtQuick
-import QtQuick.Shapes
 
 Item {
     id: h
@@ -27,6 +26,9 @@ Item {
     Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutQuad } }
 
     Loader { id: probe; source: "MprisProbe.qml" }   // isolé : si le module MPRIS manque, l'effet reste calme
+    property bool eco: false
+    property bool hold: false       // centre de contrôle ouvert : l'image reste figée derrière le flou
+    property real acc: 0
     property bool paused: false     // fond caché (fenêtre agrandie, plein écran...) : on n'écoute plus le son
     AudioLevels { id: audio; enabled: h.visible && !h.paused && h.style !== "aucun" }
 
@@ -69,9 +71,11 @@ Item {
         return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))
     }
     FrameAnimation {
-        running: h.visible && h.opacity > 0 && !h.paused
+        running: h.visible && h.opacity > 0 && !h.paused && !h.hold
+        // 60 images par seconde au plus (30 en Économe), même sur un écran à 120 ou 165 Hz
         onTriggered: {
-            const dt = Math.min(0.05, frameTime); h.clock += dt
+            h.acc += Math.min(0.1, frameTime); if (h.acc < (h.eco ? 0.0315 : 0.0155)) return
+            const dt = Math.min(0.05, h.acc); h.acc = 0; h.clock += dt
             const t = h.clock, l = h.lv, src = h.live ? audio.levels : null
             let hit = false
             if (!src) { const b = t * 1.4, n = Math.floor(b); if (h.playing && n !== h.demoN) { h.demoN = n; if (n % 2 === 0) { h.demoKick = 0.8; hit = true } } h.demoKick *= Math.exp(-dt * 4) }
@@ -95,50 +99,38 @@ Item {
     }
 
     // ------------------------------------------------------------------ lueur derrière l'heure
-    SoftBlob {
-        visible: h.glow
-        cx: h.width / 2; cy: h.centerY > 0 ? h.centerY : 250 * h.k
-        rx: (330 + 65 * h.beat) * h.k; ry: (185 + 36 * h.beat) * h.k
-        core: 0.06
-        color: h.al(h.ca, (h.t.light && !h.pair ? 0.2 : 0.32) * (0.4 + 0.75 * h.beat) * (0.45 + 0.75 * h.power))
+    // la tache est dessinée une fois, seules sa taille et sa force changent
+    Item {
+        visible: h.glow; x: h.width / 2; y: h.centerY > 0 ? h.centerY : 250 * h.k; width: 0; height: 0
+        scale: 1 + 0.196 * h.beat
+        opacity: (0.4 + 0.75 * h.beat) / 1.15
+        SoftBlob { rx: 330 * h.k; ry: 185 * h.k; core: 0.06; color: h.al(h.ca, (h.t.light && !h.pair ? 0.2 : 0.32) * 1.15 * (0.45 + 0.75 * h.power)) }
     }
 
     // ------------------------------------------------------------------ vagues : trois rubans de lumière
+    // dessinées par la carte graphique (sources et commande : tools/vagues). Le processeur ne donne que
+    // les 48 niveaux ; avant, il refaisait tout le tracé à chaque image et c'était le plus lourd du thème.
     Loader {
         id: waves; active: h.style === "vagues"; anchors.fill: parent
         sourceComponent: Item {
-            id: wv
-            function step(t) { for (let i = 0; i < 3; i++) rib.itemAt(i).step(t) }
-            Repeater { id: rib; model: 3
-                delegate: Shape { id: sh
-                    required property int index
-                    readonly property int n: 2 - index          // les rubans du fond d'abord
-                    readonly property real am: h.amp * [1, 0.8, 0.58][n]
-                    property var crest: []
-                    property var area: []
-                    anchors.fill: parent
-                    preferredRendererType: Shape.CurveRenderer
-                    function step(t) {
-                        const N = 128, sp = [0.23, -0.17, 0.31][n], a = new Array(N + 1), y0 = h.yy - (h.mid ? 0 : h.height * 0.012)
-                        for (let i = 0; i <= N; i++) {
-                            const u = i / N, m = h.mid ? Math.abs(u - 0.5) * 2 : Math.sqrt((u - 0.5) * (u - 0.5) * 4 + 0.006), e = Math.pow(Math.sin(Math.PI * u), 0.55), v = h.softAt(h.fold(m)) * 1.5
-                            a[i] = Qt.point(h.x0 + u * h.w0, y0 - e * am * (v * (0.75 + 0.5 * Math.sin(u * 9 + t * sp * 6 + n * 2)) + 0.07 * (1 + Math.sin(u * 7 - t * sp * 9 + n * 1.7))))
-                        }
-                        const b = a.slice()
-                        if (h.mid) for (let i = N; i >= 0; i--) b.push(Qt.point(a[i].x, 2 * h.yy - a[i].y))
-                        else { b.push(Qt.point(h.width, h.height + 2)); b.push(Qt.point(0, h.height + 2)) }
-                        b.push(a[0]); crest = a; area = b
-                    }
-                    ShapePath {
-                        strokeWidth: -1
-                        fillGradient: LinearGradient { x1: 0; x2: 0; y1: h.yy - sh.am; y2: h.mid ? h.yy + sh.am : h.height
-                            GradientStop { position: 0; color: h.al(sh.n ? h.ca : h.cb, 0.62 * h.power) }
-                            GradientStop { position: h.mid ? 0.5 : 0.55; color: h.al(h.ca, 0.3 * h.power) }
-                            GradientStop { position: 1; color: h.al(h.ca, (h.mid ? 0.5 : 0.05) * h.power) } }
-                        PathPolyline { path: sh.area } }
-                    ShapePath { strokeWidth: sh.n ? -1 : 9 * h.k; strokeColor: h.al(h.ca, 0.2 * h.power); fillColor: "transparent"; joinStyle: ShapePath.RoundJoin; PathPolyline { path: sh.n ? [] : sh.crest } }
-                    ShapePath { strokeWidth: [2.4, 1.6, 1.2][sh.n] * h.k; strokeColor: h.al(h.cb, [0.95, 0.5, 0.3][sh.n] * (0.25 + 0.75 * h.power)); fillColor: "transparent"; joinStyle: ShapePath.RoundJoin; PathPolyline { path: sh.crest } }
-                } }
+            function step(t) { const s = h.soft, m = i => Qt.matrix4x4(s[i], s[i + 4], s[i + 8], s[i + 12], s[i + 1], s[i + 5], s[i + 9], s[i + 13], s[i + 2], s[i + 6], s[i + 10], s[i + 14], s[i + 3], s[i + 7], s[i + 11], s[i + 15]); fx.s0 = m(0); fx.s1 = m(16); fx.s2 = m(32); fx.t = t }
+            ShaderEffect { id: fx
+                readonly property real haut: Math.max(0, h.yy - h.amp * 2.1)
+                x: 0; y: haut; width: h.width; height: (h.mid ? Math.min(h.height, h.yy + h.amp * 2.1) : h.height) - haut
+                property matrix4x4 s0; property matrix4x4 s1; property matrix4x4 s2
+                property real t: 0
+                property real mid: h.mid ? 1 : 0
+                property real yy: h.yy - (h.mid ? 0 : h.height * 0.012) - haut
+                property real amp: h.amp
+                property real k: h.k
+                property real power: h.power
+                property real px: 1 / Screen.devicePixelRatio
+                property vector4d size: Qt.vector4d(h.x0, h.w0, width, height)
+                property color ca: h.ca
+                property color cb: h.cb
+                mesh: GridMesh { resolution: Qt.size(192, 1) }
+                vertexShader: "vagues.vert.qsb"; fragmentShader: "vagues.frag.qsb"
+            }
         }
     }
 
