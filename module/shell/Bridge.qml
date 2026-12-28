@@ -37,7 +37,7 @@ Singleton {
                 br.desktops = (m.desktops && m.desktops.list) || []
                 br.currentDesktop = (m.desktops && m.desktops.current) || ""
                 br.outputs = (m.desktops && m.desktops.outputs) || []
-                br.showing = !!(m.desktops && m.desktops.showingDesktop)
+                br.showing = !!m.showing
                 br.gameFullscreen = !!m.gameFullscreen
                 if (br.locked && !m.locked) br.unlocked()
                 br.locked = !!m.locked

@@ -42,7 +42,7 @@ function sendActive() {
 function sendDesktops() {
     const list = workspace.desktops.map(d => ({ id: String(d.id), name: String(d.name) }));
     const outputs = (workspace.screens || []).map(s => String(s.name));
-    callDBus(BUS, PATH, IFACE, "desktops", JSON.stringify({ list: list, current: workspace.currentDesktop ? String(workspace.currentDesktop.id) : "", outputs: outputs, showingDesktop: !!workspace.showingDesktop }));
+    callDBus(BUS, PATH, IFACE, "desktops", JSON.stringify({ list: list, current: workspace.currentDesktop ? String(workspace.currentDesktop.id) : "", outputs: outputs }));
 }
 
 // regroupe les rafales de changements (une fenêtre qui s'ouvre en émet plusieurs)
@@ -68,7 +68,6 @@ workspace.windowRemoved.connect(soon);
 workspace.windowActivated.connect(soon);
 workspace.currentDesktopChanged.connect(() => { sendDesktops(); soon(); });
 if (workspace.screensChanged) workspace.screensChanged.connect(sendDesktops);
-if (workspace.showingDesktopChanged) workspace.showingDesktopChanged.connect(sendDesktops);   // Afficher le bureau : le fond redevient visible
 workspace.desktopsChanged.connect(() => { wireDesktops(); sendDesktops(); });
 // renommer un bureau ne change pas la liste : on suit le nom de chacun
 const wiredD = [];

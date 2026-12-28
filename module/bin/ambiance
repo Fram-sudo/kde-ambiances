@@ -162,6 +162,8 @@ try:
     import subprocess
     m = subprocess.run(["kreadconfig6", "--file", "plasma-org.kde.plasma.desktop-appletsrc", "--group", "Containments", "--group", "1", "--group", "Wallpaper", "--group", "com.framana.ambiances.wallpaper", "--group", "General", "--key", "Mode"], capture_output=True, text=True).stdout.strip()
     if m: print(f"Fond d'écran : {dict(anim='animé, 60 images par seconde (profil Complet)', eco='animé, 30 images par seconde (profil Léger)', fixe='fixe').get(m, m)}")
+    e = subprocess.run(["qs", "-p", os.path.expanduser("~/.local/share/ambiances/shell"), "ipc", "call", "fond", "etat"], capture_output=True, text=True, timeout=5).stdout.strip()
+    if e: print(f"En ce moment : {e}")
 except Exception: pass
 PY
 ;;

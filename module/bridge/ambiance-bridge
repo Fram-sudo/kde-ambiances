@@ -33,7 +33,7 @@ RUNTIME = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
 SOCK = os.path.join(RUNTIME, "ambiances.sock")
 GAME_CLASSES = ("steam_app_", "gamescope", "steam_proton", "lutris-wrapper", "heroic-game", "minecraft")
 
-state = {"windows": [], "active": None, "desktops": {"list": [], "current": ""}, "gamemode": False, "locked": False}
+state = {"showing": False, "windows": [], "active": None, "desktops": {"list": [], "current": ""}, "gamemode": False, "locked": False}
 clients = []
 lock = threading.Lock()
 bus = None
@@ -53,7 +53,7 @@ def game_fullscreen():
 
 
 def snapshot():
-    return {"type": "state", "windows": state["windows"], "active": state["active"], "desktops": state["desktops"],
+    return {"type": "state", "windows": state["windows"], "active": state["active"], "desktops": state["desktops"], "showing": state["showing"],
             "gameFullscreen": game_fullscreen(), "locked": state["locked"]}
 
 
@@ -98,7 +98,7 @@ pause_timer = None
 
 def fullscreen_everywhere():
     """Chaque écran est occupé par une fenêtre en vrai plein écran (jeu, vidéo) du bureau affiché."""
-    if state["desktops"].get("showingDesktop"):
+    if state["showing"]:
         return False
     cur = state["desktops"].get("current", "")
     outs = state["desktops"].get("outputs") or []
@@ -332,6 +332,21 @@ def watch_lock():
     bus.signal_subscribe(None, "org.freedesktop.ScreenSaver", "ActiveChanged", None, None, Gio.DBusSignalFlags.NONE, changed)
 
 
+def watch_showing():
+    """« Afficher le bureau » : les scripts KWin n'en savent rien, seul son D-Bus le dit."""
+    def put(v):
+        if v != state["showing"]:
+            state["showing"] = v
+            check_wall_pause()
+            broadcast()
+    bus.signal_subscribe(None, "org.kde.KWin", "showingDesktopChanged", "/KWin", None, Gio.DBusSignalFlags.NONE, lambda *a: put(bool(a[5].unpack()[0])))
+    try:
+        put(bool(bus.call_sync("org.kde.KWin", "/KWin", "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", ("org.kde.KWin", "showingDesktop")),
+                               None, Gio.DBusCallFlags.NONE, 1000, None).unpack()[0]))
+    except GLib.Error:
+        pass
+
+
 def main():
     global bus
     bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
@@ -343,6 +358,7 @@ def main():
         load_watcher()
         watch_gamemode()
         watch_lock()
+        watch_showing()
         check_wall_pause()      # au démarrage : on enlève une pause restée d'une session précédente
         log("prêt, socket", SOCK)
 

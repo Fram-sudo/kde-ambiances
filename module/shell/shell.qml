@@ -65,6 +65,7 @@ ShellRoot {
         function set(id: string): void { Theme.apply(id) }
         function next(): void { const l = Theme.list; Theme.apply(l[(l.findIndex(a => a.id === Theme.id) + 1) % l.length].id) }
     }
+    IpcHandler { target: "fond"; function etat(): string { return Profil.why || "il tourne" } }
     IpcHandler {
         target: "dnd"
         function set(minutes: int): void { Notifs.setDnd(minutes) }

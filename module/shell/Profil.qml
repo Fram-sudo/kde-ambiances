@@ -38,6 +38,9 @@ Singleton {
     Timer { id: later; interval: 500; onTriggered: pf.rest = pf.quiet }
     readonly property bool hold: ShellState.ccOpen || !!ShellState.leaving || rest
 
+    // pour « ambiance diag » : pourquoi le fond est figé, ou vide s'il tourne
+    readonly property string why: Config.wallMode === "fixe" ? "réglé sur Fixe" : Bridge.locked ? "session verrouillée" : ShellState.ccOpen ? "centre de contrôle ouvert" : ShellState.leaving ? "écran Quitter ouvert" : rest && covered ? "caché par une fenêtre" : rest ? "personne devant le PC" : ""
+
     // ---- mesurer ce que le thème utilise : le centre se ferme (il fige le fond), puis revient avec le résultat
     property var used: ({})             // { complet: %, leger: % } de tout le processeur
     property bool measuring: false
