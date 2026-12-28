@@ -5,6 +5,7 @@
 #   quickshell.sh fabriquer   le fabrique s'il le faut ; celui d'avant reste en place tant que le nouveau ne marche pas
 #   quickshell.sh retirer
 set -euo pipefail
+PATH="$PATH:/usr/sbin:/sbin"     # ldconfig y est, et le service qui lance le dock ne regarde pas là
 V=0.3.0; COMMIT=59e9c47b0eb48a9e4bcf9631fa062ee939bd2e83; CORRECTIF=1
 DEPOT="https://github.com/quickshell-mirror/quickshell.git"
 D="${HOME:?}/.local/lib/ambiances/quickshell"; SRC="${HOME:?}/.cache/ambiances/quickshell-src"; T="${HOME:?}/.cache/ambiances/quickshell-build"
