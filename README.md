@@ -112,15 +112,27 @@ Il y a aussi les captures à annoter, un écran de verrouillage avec ta musique,
 
 ## Installer
 
-Il te faut KDE Plasma 6 en session Wayland, sur CachyOS, EndeavourOS, Manjaro ou une autre distribution basée sur Arch. TUXEDO OS marche aussi, avec la même commande. Ouvre un terminal et colle ça :
+Il te faut KDE Plasma 6 en session Wayland. Chaque système a sa commande : prends la tienne, colle-la dans un terminal. Si tu te trompes, elle s'arrête sans rien toucher.
+
+### Arch et dérivées
+
+CachyOS, EndeavourOS, Manjaro, Arch…
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/Fram-sudo/kde-ambiances/main/install.sh)"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Fram-sudo/kde-ambiances/main/systemes/arch/install.sh)"
 ```
 
-Le script vérifie ta configuration avant de toucher à quoi que ce soit, puis demande ton mot de passe pour installer quelques paquets. Déconnecte-toi, reconnecte-toi, et voilà.
+### TUXEDO OS
 
-**Sur TUXEDO OS**, il fabrique aussi Quickshell, le moteur du dock, absent des dépôts. Compte 2 à 10 minutes en plus, la première fois. Les autres systèmes basés sur Ubuntu ou Debian avec Plasma 6 devraient passer, mais ils n'ont pas été essayés.
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Fram-sudo/kde-ambiances/main/systemes/tuxedo/install.sh)"
+```
+
+Ici, le script fabrique aussi Quickshell, le moteur du dock, absent des dépôts de TUXEDO. Compte 2 à 10 minutes en plus, la première fois. Les autres systèmes basés sur Ubuntu ou Debian ne sont pas pris en charge.
+
+### Ensuite
+
+Le script vérifie ta configuration avant de toucher à quoi que ce soit, puis demande ton mot de passe pour installer quelques paquets. Déconnecte-toi, reconnecte-toi, et voilà. Le thème et ses commandes sont les mêmes partout.
 
 **Ça ne te plaît pas ?** Tape `ambiance uninstall`. Ta barre des tâches et ton écran de connexion d'avant reviennent.
 
@@ -302,7 +314,7 @@ Laisse le curseur sur un élément : une bulle dit ce que c'est et ce qu'il fait
 |---|---|
 | Tu ne trouves pas le dossier du thème | `ambiance ouvrir` |
 | `ambiance` : commande introuvable | `~/.local/bin/ambiance infos`. Si ça ne marche pas non plus, relance la commande d'installation |
-| Le dock n'est plus là après une mise à jour du système | `ambiance reparer` |
+| TUXEDO OS : le dock n'est plus là après une mise à jour du système | `ambiance reparer` |
 | Le thème ne te plaît pas | `ambiance uninstall`, puis déconnexion |
 | Bureau vide, plus de barre ni de dock | Alt+F2, tape `konsole`, puis `ambiance uninstall` |
 | Écran verrouillé qui refuse le mot de passe | Ctrl+Alt+F3, connecte-toi, `loginctl unlock-sessions`, puis Ctrl+Alt+F1 (ou F2) |

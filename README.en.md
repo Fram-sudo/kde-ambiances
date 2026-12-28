@@ -112,15 +112,27 @@ There are also screenshots you can annotate, a lock screen with your music, desk
 
 ## Install
 
-You need KDE Plasma 6 in a Wayland session, on CachyOS, EndeavourOS, Manjaro or another Arch-based distro. TUXEDO OS works too, with the same command. Open a terminal and paste this:
+You need KDE Plasma 6 in a Wayland session. Each system has its own command: pick yours and paste it in a terminal. If you pick the wrong one, it stops without touching anything.
+
+### Arch and derivatives
+
+CachyOS, EndeavourOS, Manjaro, Arch…
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/Fram-sudo/kde-ambiances/main/install.sh)"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Fram-sudo/kde-ambiances/main/systemes/arch/install.sh)"
 ```
 
-The script checks your setup before touching anything, then asks for your password to install a few packages. Log out, log back in, and that's it.
+### TUXEDO OS
 
-**On TUXEDO OS**, it also builds Quickshell, the engine behind the dock, which isn't in the repositories. Allow 2 to 10 extra minutes the first time. Other Ubuntu or Debian-based systems with Plasma 6 should work, but haven't been tried.
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Fram-sudo/kde-ambiances/main/systemes/tuxedo/install.sh)"
+```
+
+Here the script also builds Quickshell, the engine behind the dock, which isn't in TUXEDO's repositories. Allow 2 to 10 extra minutes the first time. Other Ubuntu or Debian-based systems aren't supported.
+
+### Then
+
+The script checks your setup before touching anything, then asks for your password to install a few packages. Log out, log back in, and that's it. The theme and its commands are the same everywhere.
 
 **Not your thing?** Type `ambiance uninstall`. Your previous taskbar and login screen come back.
 
@@ -300,7 +312,7 @@ Rest the cursor on anything: a bubble says what it is and what it does. The penc
 |---|---|
 | You can't find the theme's folder | `ambiance ouvrir` |
 | `ambiance`: command not found | `~/.local/bin/ambiance infos`. If that fails too, run the install command again |
-| The dock is gone after a system update | `ambiance reparer` |
+| TUXEDO OS: the dock is gone after a system update | `ambiance reparer` |
 | You don't like the theme | `ambiance uninstall`, then log out |
 | Empty desktop, no bar or dock | Alt+F2, type `konsole`, then `ambiance uninstall` |
 | Lock screen refuses your password | Ctrl+Alt+F3, log in, `loginctl unlock-sessions`, then Ctrl+Alt+F1 (or F2) |

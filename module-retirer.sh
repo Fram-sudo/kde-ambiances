@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Retire le module (dock, pastilles, centre de contrôle) et remet ta barre des tâches d'avant
 set -uo pipefail
+cd "$(dirname "$0")"; . ./systeme.sh
 S="$HOME/.local/share/ambiances"; B="$HOME/.local/bin"; SAVE="$S/sauvegarde"
 systemctl --user disable --now ambiances-shell.service ambiances-bridge.service ambiances-audio.service ambiances-detect.service ambiances-clip.service ambiances-usb.service 2>/dev/null
 rm -f "$HOME"/.config/systemd/user/ambiances-*.service; systemctl --user daemon-reload
@@ -34,22 +35,9 @@ if [ -f "$SAVE/plasma-org.kde.plasma.desktop-appletsrc" ]; then
   cp -f "$SAVE/plasma-org.kde.plasma.desktop-appletsrc" "$HOME/.config/"
   systemctl --user start plasma-plasmashell.service
 fi
-[ -x "$S/quickshell.sh" ] && "$S/quickshell.sh" retirer; rm -rf "$S/quickshell" "$S/quickshell.sh"
+moteur_retirer
 sudo rm -f /etc/sudoers.d/ambiances /usr/local/bin/ambiance-connexion; sudo rm -rf /usr/share/icons/Ambiance-*
-# écran de connexion : il reprend son image, ses couleurs et sa police d'origine (seulement si c'est bien nous qui les avions mises)
-I=(--file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key Image)
-if [ -f /etc/plasmalogin.conf ] && [[ "$(kreadconfig6 "${I[@]}" 2>/dev/null)" == */usr/local/share/ambiances/* ]]; then sudo kwriteconfig6 "${I[@]}" --delete; fi
-H=$(getent passwd plasmalogin | cut -d: -f6)
-if [ -n "$H" ] && sudo grep -qs '^name=ambiance-' "$H/.config/plasmarc"; then sudo rm -f "$H/.config/plasmarc" "$H/.config/kdeglobals"; fi
-# SDDM : pareil, il reprend son réglage et ses couleurs d'avant
-for f in /usr/share/sddm/themes/*/theme.conf.user; do
-  grep -qs /usr/local/share/ambiances "$f" || continue
-  if [ -f "$f.avant-ambiances" ]; then sudo mv -f "$f.avant-ambiances" "$f"; else sudo rm -f "$f"; fi
-done
-H=$(getent passwd sddm | cut -d: -f6)
-if [ -n "$H" ] && sudo grep -qs '^name=ambiance-' "$H/.config/plasmarc"; then
-  for f in plasmarc kdeglobals; do if sudo test -f "$H/.config/$f.avant-ambiances"; then sudo mv -f "$H/.config/$f.avant-ambiances" "$H/.config/$f"; else sudo rm -f "$H/.config/$f"; fi; done
-fi
+connexion_retirer   # l'écran de connexion d'avant revient
 sudo rm -rf /usr/local/share/ambiances /usr/local/share/fonts/ambiances /usr/local/share/plasma/desktoptheme/ambiance-*
-rm -rf "$S/shell" "$S/bridge" "$SAVE"; rm -f "$S/appliquer.sh" "$S/polices.sh" "$S/root.sig" "$S/VERSION"
+rm -rf "$S/shell" "$S/bridge" "$SAVE"; rm -f "$S/appliquer.sh" "$S/polices.sh" "$S/systeme.py" "$S/root.sig" "$S/VERSION"
 echo "OK : module retiré, barre des tâches remise. Reconnecte-toi pour remettre les raccourcis d'origine."

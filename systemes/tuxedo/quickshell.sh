@@ -8,7 +8,7 @@ set -euo pipefail
 V=0.3.0; COMMIT=59e9c47b0eb48a9e4bcf9631fa062ee939bd2e83; CORRECTIF=1
 DEPOT="https://github.com/quickshell-mirror/quickshell.git"
 D="${HOME:?}/.local/lib/ambiances/quickshell"; SRC="${HOME:?}/.cache/ambiances/quickshell-src"; T="${HOME:?}/.cache/ambiances/quickshell-build"
-ici="$(cd "$(dirname "$0")" && pwd)"; PATCH="$ici/quickshell/flou-kde.patch"
+ici="$(cd "$(dirname "$0")" && pwd)"; PATCH="$ici/flou-kde.patch"
 # version de Qt en place : Quickshell dépend de ses parties internes, il faut le refaire quand elle change
 qt() { local f; f=$(ldconfig -p 2>/dev/null | sed -n 's/.*libQt6Core\.so\.6 .*=> //p' | head -1); [ -n "$f" ] || { echo inconnue; return; }; basename "$(readlink -f "$f")" | sed 's/.*\.so\.//'; }
 marque() { echo "$V-$CORRECTIF qt$(qt)"; }

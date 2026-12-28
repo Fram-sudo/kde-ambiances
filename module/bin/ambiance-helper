@@ -197,34 +197,22 @@ def renice(pid, level):
     out({"ok": ok})
 
 
-APT = os.path.exists("/var/lib/dpkg/status") and not os.path.isdir("/var/lib/pacman/local")     # Debian, Ubuntu, TUXEDO OS
+def _systeme():
+    """Ce qui change d'un système à l'autre (mises à jour, puissance) : systemes/<nom>/systeme.py, posé par l'installeur."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ambiances_systeme", os.path.expanduser("~/.local/share/ambiances/systeme.py"))
+    m = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True
+    spec.loader.exec_module(m)
+    return m
 
 
 def updates():
-    if APT:                               # simulation : rien n'est installé. La liste est celle que le système rafraîchit tout seul
-        try:
-            r = subprocess.run(["apt-get", "-s", "-q", "dist-upgrade"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=60, env={**os.environ, "LC_ALL": "C"})
-            n = sum(l.startswith("Inst ") for l in r.stdout.splitlines()) if r.returncode == 0 else -1
-        except (OSError, subprocess.TimeoutExpired):
-            n = -1
-        return out({"repo": n, "aur": 0, "helper": ""})
-    # checkupdates : code 0 = des mises à jour, 2 = aucune, autre = échec (réseau…) → -1, jamais « à jour » par erreur
-    repo = -1
-    if shutil.which("checkupdates"):
-        try:
-            r = subprocess.run(["checkupdates"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=90)
-            repo = len(r.stdout.strip().splitlines()) if r.returncode == 0 and r.stdout.strip() else (0 if r.returncode == 2 else -1)
-        except subprocess.TimeoutExpired:
-            repo = -1
-    helper = next((h for h in ("paru", "yay") if shutil.which(h)), "")
-    aur = len(run(helper, "-Qua", timeout=60).splitlines()) if helper else 0
-    out({"repo": repo, "aur": aur, "helper": helper})
+    out(_systeme().updates())
 
 
 def upgrade():
-    helper = next((h for h in ("paru", "yay") if shutil.which(h)), "")
-    cmd = "sudo apt update && sudo apt full-upgrade" if APT else f"{helper} -Syu" if helper else "sudo pacman -Syu"
-    spawn("konsole", "--hold", "-e", "bash", "-lc", cmd)
+    spawn("konsole", "--hold", "-e", "bash", "-lc", _systeme().upgrade_cmd())
     out({"ok": True})
 
 
@@ -427,55 +415,13 @@ def night_set(on):
     out({"ok": True})
 
 
-# PC TUXEDO : c'est leur centre de contrôle (tccd) qui gère la puissance et les ventilateurs, on passe par lui.
-# Selon le modèle, il propose des profils différents : le premier de la liste qui existe est le bon.
-TCC = {"power-saver": ["__profile_max_energy_save__", "__profile_mobile__", "__legacy_powersave_extreme__", "__profile_silent__"],
-       "balanced": ["__office__", "__profile_quiet_workstation__", "__legacy_cool_and_breezy__"],
-       "performance": ["__high_performance__", "__profile_max_performance__", "__legacy_default__"]}
-
-
-def tcc(method, *args):
-    try:
-        from gi.repository import Gio, GLib
-        b = Gio.bus_get_sync(Gio.BusType.SYSTEM)
-        v = GLib.Variant("(s)", args) if args else None
-        # NO_AUTO_START : sur les autres PC, il n'y a personne et ça répond tout de suite
-        return b.call_sync("com.tuxedocomputers.tccd", "/com/tuxedocomputers/tccd", "com.tuxedocomputers.tccd", method, v, None, Gio.DBusCallFlags.NO_AUTO_START, 3000, None).unpack()[0]
-    except Exception:
-        return None
-
-
-def tcc_ids():
-    try:
-        return [p["id"] for p in json.loads(tcc("GetProfilesJSON") or "[]")]
-    except (ValueError, KeyError, TypeError):
-        return []
-
-
-def profile_now():
-    """power-saver, balanced, performance ; ou « tcc:… » pour un profil TUXEDO fait à la main."""
-    ids = tcc_ids()
-    if not ids:
-        return run("powerprofilesctl", "get")
-    try:
-        i = json.loads(tcc("GetActiveProfileJSON") or "{}").get("id", "")
-    except ValueError:
-        i = ""
-    return next((k for k, l in TCC.items() if i in l), "tcc:" + i if i else "")
-
-
 def profile():
-    p = profile_now()
+    p = _systeme().profile_now()
     out({"profile": p, "available": bool(p)})
 
 
 def profile_set(p):
-    ids = tcc_ids()
-    if ids:
-        i = p[4:] if p.startswith("tcc:") else next((x for x in TCC.get(p, []) if x in ids), "")
-        return out({"ok": bool(i in ids and tcc("SetTempProfileById", i))})
-    run("powerprofilesctl", "set", p)
-    out({"ok": True})
+    out({"ok": bool(_systeme().profile_set(p))})
 
 
 def ddc_get():
@@ -1500,7 +1446,7 @@ CMDS = {
     "bt-set": lambda on: (run("bluetoothctl", "power", on), out({"ok": True})),
     "bt-connect": lambda mac: out({"ok": "successful" in run("bluetoothctl", "connect", mac, timeout=20)}),
     "bt-disconnect": lambda mac: out({"ok": "Successful" in run("bluetoothctl", "disconnect", mac, timeout=20)}),
-    "profile-set": profile_set, "profile-now": lambda: print(profile_now()),
+    "profile-set": profile_set, "profile-now": lambda: print(_systeme().profile_now()),
     "agenda-url": agenda_url, "agenda-check": agenda_check, "rss-check": rss_check, "modes-save": modes_save, "avatar": avatar, "volume": volume, "pa": pa, "nosleep": nosleep, "sleep-status": sleep_status, "sleep-set": sleep_set, "vpn": vpn,
     "vpn-set": lambda name, on: (run("nmcli", "connection", "up" if on == "on" else "down", name, timeout=30), out({"ok": True})),
     "dnd": dnd, "dnd-set": dnd_set, "app-notif": app_notif, "app-notif-get": app_notif_get,

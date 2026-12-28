@@ -7,10 +7,10 @@ S="$HOME/.local/share/ambiances"; B="$HOME/.local/bin"; U="$HOME/.config/systemd
 SAVE="$S/sauvegarde"
 [ "${1:-}" = --besoin-root ] || [ -d "$HOME/.local/share/plasma/look-and-feel/com.framana.ambiances.sakura" ] || { echo "Installe d'abord la base : ./installer.sh"; exit 1; }
 
-. ./paquets.sh   # FAMILLE (arch ou debian), PAQUETS et de quoi les installer
+. ./systeme.sh   # SYSTEME, PAQUETS et ce qui est propre à ce système (dossier systemes/)
 # Tout ce qui demande le mot de passe est ici. Si rien n'y a changé depuis la dernière fois, on saute :
 # la plupart des mises à jour se font donc sans mot de passe.
-signature() { { sed -n '/^# >>> root/,/^# <<< root/p' module-installer.sh; echo "${PAQUETS[*]} ${FABRIQUE[*]:-}"; grep '\.ttf ' installer.sh; find color-schemes desktoptheme cursors module/ambiance-connexion \( -type f -o -type l \) | LC_ALL=C sort | while IFS= read -r f; do if [ -L "$f" ]; then readlink "$f"; else sha1sum "$f"; fi; done; } | sha1sum | cut -d' ' -f1; }
+signature() { { sed -n '/^# >>> root/,/^# <<< root/p' module-installer.sh; echo "${PAQUETS[*]} ${FABRIQUE[*]:-}"; grep '\.ttf ' installer.sh; find color-schemes desktoptheme cursors "systemes/$SYSTEME/systeme.sh" "systemes/$SYSTEME/ambiance-connexion" \( -type f -o -type l \) | LC_ALL=C sort | while IFS= read -r f; do if [ -L "$f" ]; then readlink "$f"; else sha1sum "$f"; fi; done; } | sha1sum | cut -d' ' -f1; }
 besoin_root() { [ "$(cat "$S/root.sig" 2>/dev/null)" != "$(signature)" ] || [ -n "$(paquets_manquants)" ] || [ ! -x /usr/local/bin/ambiance-connexion ]; }
 if [ "${1:-}" = --besoin-root ]; then if besoin_root; then echo oui; else echo non; fi; exit 0; fi
 if besoin_root; then
@@ -26,17 +26,7 @@ if [ -d "$HOME/.local/share/fonts/ambiances" ]; then sudo mkdir -p /usr/local/sh
 # image de l'écran de connexion, mise à jour à chaque changement d'ambiance
 sudo install -d -m 755 /usr/local/share/ambiances
 [ -f /usr/local/share/ambiances/connexion.png ] || sudo install -m 644 -o "$USER" "$HOME/.local/share/wallpapers/Ambiances/ambiance-sakura.jpg" /usr/local/share/ambiances/connexion.png
-# l'écran de connexion lit directement cette image (ses réglages copient sinon une image figée ailleurs)
-[ -f /etc/plasmalogin.conf ] && sudo kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file:///usr/local/share/ambiances/connexion.png"
-
-# SDDM (Ubuntu, TUXEDO OS, KDE neon…) : son thème prend la même image ; son réglage d'avant est gardé à côté
-if command -v sddm >/dev/null && [ ! -f /etc/plasmalogin.conf ]; then
-  t=$(cat /usr/lib/sddm/sddm.conf.d/*.conf /etc/sddm.conf.d/*.conf /etc/sddm.conf 2>/dev/null | sed -n 's/^Current=\(.*\)$/\1/p' | tail -1 || true); t="/usr/share/sddm/themes/${t:-breeze}"
-  if grep -qs '^background=' "$t/theme.conf"; then
-    [ ! -f "$t/theme.conf.user" ] || grep -qs /usr/local/share/ambiances "$t/theme.conf.user" || sudo cp -f "$t/theme.conf.user" "$t/theme.conf.user.avant-ambiances"
-    printf '[General]\ntype=image\nbackground=/usr/local/share/ambiances/connexion.png\n' | sudo tee "$t/theme.conf.user" >/dev/null
-  fi
-fi
+connexion_image
 
 # écran de connexion : couleurs, police et style de l'ambiance (règle sudo limitée à un seul script)
 C=/usr/local/share/ambiances/connexion; T=$(mktemp -d)
@@ -50,19 +40,16 @@ sudo install -m 644 "$T"/*.kdeglobals "$C/"; rm -rf "$T"
 sudo cp -r desktoptheme/ambiance-* /usr/local/share/plasma/desktoptheme/
 # curseurs dans le dossier système : KWin et l'outil de KDE les trouvent tout de suite, quel que soit XCURSOR_PATH
 for d in cursors/Ambiance-*; do sudo rm -rf "/usr/share/icons/$(basename "$d")"; sudo cp -a "$d" /usr/share/icons/; done
-sudo install -m 755 module/ambiance-connexion /usr/local/bin/ambiance-connexion
+sudo install -m 755 "systemes/$SYSTEME/ambiance-connexion" /usr/local/bin/ambiance-connexion
 echo "$USER ALL=(root) NOPASSWD: /usr/local/bin/ambiance-connexion" | sudo tee /etc/sudoers.d/ambiances >/dev/null
 sudo chmod 440 /etc/sudoers.d/ambiances
 sudo visudo -cf /etc/sudoers.d/ambiances >/dev/null || sudo rm -f /etc/sudoers.d/ambiances
 # <<< root
 mkdir -p "$S"; signature > "$S/root.sig"
 else echo "1/6 Paquets et écran de connexion : rien de nouveau, pas besoin du mot de passe"; fi
-# Quickshell : celui des paquets, ou le nôtre quand le système n'en a pas (Ubuntu 24.04, TUXEDO OS). Avant de toucher au bureau.
-mkdir -p "$S"; cp -f quickshell.sh "$S/"; rm -rf "$S/quickshell"; cp -r quickshell "$S/"; chmod +x "$S/quickshell.sh"
-if [ "$FAMILLE" = debian ] && ! quickshell_du_systeme; then "$S/quickshell.sh" fabriquer
-else "$S/quickshell.sh" retirer; fi
+# le moteur du dock, prêt avant de toucher au bureau
+mkdir -p "$S"; moteur_preparer
 QS=qs; [ ! -x "$B/qs" ] || QS="$B/qs"   # un raccourci clavier ne connaît pas toujours ~/.local/bin
-verifier_outils
 
 echo "2/6 Sauvegarde de ta disposition actuelle"
 mkdir -p "$SAVE" "$B" "$U" "$A"
@@ -75,6 +62,7 @@ echo "3/6 Copie des fichiers"
 rm -rf "$S/shell" "$S/bridge"; cp -r module/shell module/bridge "$S/"
 pkill -u "$(id -u)" -f "ambiance-helper sound-play" 2>/dev/null || true; rm -f "$HOME/.cache/ambiances/sons/"*.s16   # bruits de fond, retirés en 4.3.0
 cp -f appliquer.sh "$S/appliquer.sh"
+cp -f "systemes/$SYSTEME/systeme.py" "$S/systeme.py"
 cp -f polices.sh "$S/polices.sh"
 find module/bin -maxdepth 1 -type f -exec cp --remove-destination {} "$B/" \;   # fichier neuf : « ambiance update » est en train de tourner, on ne réécrit pas dessous
 ln -sf "$S/bridge/ambiance-bridge" "$B/ambiance-bridge"

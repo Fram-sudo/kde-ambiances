@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Ambiances : installation complète en une commande.
 #   bash -c "$(curl -fsSL https://raw.githubusercontent.com/Fram-sudo/kde-ambiances/main/install.sh)"
+# C'est la commande d'Arch et dérivées ; celle de TUXEDO OS est systemes/tuxedo/install.sh.
 # Lancé depuis le web, il récupère le dépôt dans ~/.local/share/ambiances-src puis se relance de là.
 # Lancé depuis un clone (./install.sh), il installe ce clone. Relancer = mettre à jour.
 set -euo pipefail
@@ -22,8 +23,10 @@ recuperer() { local d="$1" b t
 
 # ---------------------------------------------------------------- vérifications
 [ "$(id -u)" -ne 0 ] || { rouge "Lance-le avec ton compte, pas avec sudo : il demandera le mot de passe quand il le faut."; exit 1; }
-if [ -d /var/lib/pacman/local ]; then FAMILLE=arch; elif [ -f /var/lib/dpkg/status ]; then FAMILLE=debian
-else rouge "Ambiances s'installe sur Arch (CachyOS, EndeavourOS, Manjaro…) et sur Debian ou Ubuntu (TUXEDO OS, KDE neon, Kubuntu…). Je ne reconnais pas ce système."; exit 1; fi
+RAW="https://raw.githubusercontent.com/Fram-sudo/kde-ambiances/$BRANCH"
+if [ -n "${AMBIANCES_FORCER:-}" ]; then SYS="$AMBIANCES_FORCER"; elif [ -d /var/lib/pacman/local ]; then SYS=arch
+elif grep -qiE '^(ID|NAME|PRETTY_NAME)=.*tuxedo' /etc/os-release 2>/dev/null; then SYS=tuxedo
+else rouge "Ambiances marche sur Arch et ses dérivées (CachyOS, EndeavourOS, Manjaro…) et sur TUXEDO OS. Je ne reconnais pas ce système, je ne touche à rien."; exit 1; fi
 v=$(plasmashell --version 2>/dev/null | grep -oE '[0-9]+' | head -1 || true)
 [ "${v:-0}" -ge 6 ] || { rouge "Il faut KDE Plasma 6 (trouvé : ${v:-aucun})."; exit 1; }
 [ "${XDG_SESSION_TYPE:-}" = wayland ] || { rouge "Ouvre une session Plasma (Wayland) puis relance. Session actuelle : ${XDG_SESSION_TYPE:-inconnue}."; exit 1; }
@@ -31,14 +34,16 @@ v=$(plasmashell --version 2>/dev/null | grep -oE '[0-9]+' | head -1 || true)
 # ---------------------------------------------------------------- dépôt
 here="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
 if [ -z "$here" ] || [ ! -f "$here/installer.sh" ] || [ ! -f "$here/module-installer.sh" ]; then
-  command -v git >/dev/null || if [ "$FAMILLE" = arch ]; then sudo pacman -S --needed --noconfirm git; else sudo apt-get update -q; sudo apt-get install -y -q git; fi
+  # chaque système a sa commande : celle-ci, lancée depuis le web, est celle d'Arch
+  [ "$SYS" = "${AMBIANCES_POUR:-arch}" ] || { rouge "Cette commande est pour Arch, et tu es sur TUXEDO OS. La tienne est :"; echo "  bash -c \"\$(curl -fsSL $RAW/systemes/tuxedo/install.sh)\""; exit 1; }
+  command -v git >/dev/null || if [ "$SYS" = arch ]; then sudo pacman -S --needed --noconfirm git; else sudo apt-get update -qq; sudo apt-get install -y -q git; fi
   if [ -d "$SRC/.git" ]; then etape "Mise à jour du dépôt"; recuperer "$SRC"
   else etape "Téléchargement du dépôt"; git clone --depth 1 -b "$BRANCH" "$REPO" "$SRC"; fi
   exec bash "$SRC/install.sh"
 fi
 cd "$here"
 # avant de toucher à quoi que ce soit : est-ce que tout ce qu'il faut peut s'installer ici ?
-. ./paquets.sh; paquets_possibles || exit 1
+. ./systeme.sh; paquets_possibles || exit 1
 
 etape "Ambiances $(cat VERSION 2>/dev/null)"
 echo "Base : couleurs, styles, curseurs, polices, fonds animés, écran de chargement"
