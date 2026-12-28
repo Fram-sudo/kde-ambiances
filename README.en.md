@@ -312,6 +312,7 @@ Rest the cursor on anything: a bubble says what it is and what it does. The penc
 |---|---|
 | You can't find the theme's folder | `ambiance ouvrir` |
 | `ambiance`: command not found | `~/.local/bin/ambiance infos`. If that fails too, run the install command again |
+| Your PC runs hot or loud | Settings > Power use, pick Light (already the automatic choice on a laptop) |
 | TUXEDO OS: the dock is gone after a system update | `ambiance reparer` |
 | You don't like the theme | `ambiance uninstall`, then log out |
 | Empty desktop, no bar or dock | Alt+F2, type `konsole`, then `ambiance uninstall` |

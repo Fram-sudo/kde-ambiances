@@ -216,6 +216,29 @@ def upgrade():
     out({"ok": True})
 
 
+def usage(dur="5"):
+    """Ce que le thème et le bureau KDE utilisent, en % de tout le processeur (Réglages > Consommation)."""
+    mine = ("qs", "quickshell", "cava", "plasmashell", "QtWebEngineProcess", "kwin_wayland")
+    def snap():
+        r = {}
+        for p in glob.glob("/proc/[0-9]*"):
+            try:
+                a = [x.decode(errors="ignore") for x in open(p + "/cmdline", "rb").read().split(b"\0") if x]
+                if not a or os.stat(p).st_uid != os.getuid():
+                    continue
+                if a[0].rsplit("/", 1)[-1] in mine or any("ambiance-" in x for x in a[:2]):
+                    st = open(p + "/stat").read().rsplit(")", 1)[1].split()
+                    r[p] = int(st[11]) + int(st[12])
+            except OSError:
+                pass
+        return r
+    d = min(15.0, float(dur))
+    a, t = snap(), time.monotonic()
+    time.sleep(d)
+    b, t = snap(), time.monotonic() - t
+    out({"pct": round(sum(v - a[p] for p, v in b.items() if p in a) / os.sysconf("SC_CLK_TCK") / t / (os.cpu_count() or 1) * 100, 1)})
+
+
 def sysinfo():
     up = float(read("/proc/uptime", "0 0").split()[0])
     plasma = run("plasmashell", "--version").replace("plasmashell", "").strip()
@@ -1434,7 +1457,7 @@ CMDS = {
     "shots": shots, "shot-done": shot_done, "cap-dir": lambda w="": out({"dir": cap_dir(w)}), "trash": trash, "downloads": downloads, "folders": folders, "servers": servers, "github": github,
     "screentime": screentime, "keys": keys, "keys-set": keys_set, "lock-state": lock_state,
     "inhib": inhibitors,
-    "sensors": sensors, "procs": procs, "kill": kill, "renice": renice, "updates": updates, "upgrade": upgrade, "sys": sysinfo, "ping": ping,
+    "sensors": sensors, "procs": procs, "kill": kill, "renice": renice, "usage": usage, "updates": updates, "upgrade": upgrade, "sys": sysinfo, "ping": ping,
     "devices": devices, "battery": battery, "wifi": wifi, "bt": bt, "night": night, "night-set": night_set, "profile": profile,
     "ddc-get": ddc_get, "ddc-set": ddc_set, "backlight-set": backlight_set, "steam": steam, "obs": obs,
     "gamemode": gamemode, "gamemode-set": gamemode_set, "mangohud": mangohud, "mangohud-set": mangohud_set,

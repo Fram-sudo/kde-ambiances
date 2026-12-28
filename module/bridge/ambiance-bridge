@@ -332,35 +332,6 @@ def watch_lock():
     bus.signal_subscribe(None, "org.freedesktop.ScreenSaver", "ActiveChanged", None, None, Gio.DBusSignalFlags.NONE, changed)
 
 
-def watch_power():
-    """PC portable sur batterie : le fond animé passe tout seul en Économe (réglage OnBattery du fond
-    d'écran), et revient en Animé sur secteur. Rien à faire sur un PC fixe."""
-    sysbus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
-    last = [None]
-
-    def update(*_):
-        try:
-            v = sysbus.call_sync("org.freedesktop.UPower", "/org/freedesktop/UPower", "org.freedesktop.DBus.Properties", "Get",
-                                 GLib.Variant("(ss)", ("org.freedesktop.UPower", "OnBattery")), None, Gio.DBusCallFlags.NONE, 1000, None).unpack()[0]
-        except GLib.Error:
-            return
-        on = bool(v)
-        if on == last[0]:
-            return
-        last[0] = on
-        js = ("desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; "
-              "d.writeConfig('OnBattery', %s) })" % ("true" if on else "false"))
-        subprocess.Popen(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
-                          "--method", "org.kde.PlasmaShell.evaluateScript", js],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    try:
-        sysbus.signal_subscribe("org.freedesktop.UPower", "org.freedesktop.DBus.Properties", "PropertiesChanged",
-                                "/org/freedesktop/UPower", None, Gio.DBusSignalFlags.NONE, update)
-        update()
-    except GLib.Error:
-        pass
-
-
 def main():
     global bus
     bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
@@ -372,7 +343,6 @@ def main():
         load_watcher()
         watch_gamemode()
         watch_lock()
-        watch_power()
         check_wall_pause()      # au démarrage : on enlève une pause restée d'une session précédente
         log("prêt, socket", SOCK)
 

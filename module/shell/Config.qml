@@ -90,20 +90,15 @@ Singleton {
     property alias wallMode: a.wallMode
     property alias sysFont: a.sysFont
     property alias reduceMotion: a.reduceMotion
-    property alias ecoOnBattery: a.ecoOnBattery
+    property alias profile: a.profile
     property alias deskTz: a.deskTz
     property alias deskTzLabel: a.deskTzLabel
     readonly property bool fr: (a.lang || Quickshell.env("LANGUAGE") || Quickshell.env("LANG") || Qt.locale().name || "fr").indexOf("fr") === 0   // la langue du système
     onLangChanged: Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
         "--method", "org.kde.PlasmaShell.evaluateScript",
         "desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; d.writeConfig('Lang', '" + (lang === "en" ? "en_GB" : lang === "fr" ? "fr_FR" : "") + "') })"])
-    // fond d'écran animé : anim | eco | fixe (réglage du fond d'écran Plasma)
-    onWallModeChanged: Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
-        "--method", "org.kde.PlasmaShell.evaluateScript",
-        "desktops().forEach(d => { d.currentConfigGroup = ['Wallpaper', 'com.framana.ambiances.wallpaper', 'General']; d.writeConfig('Mode', '" + (wallMode || "anim") + "') })"])
-    onEcoOnBatteryChanged: wallKey("EcoOnBattery", ecoOnBattery ? "true" : "false")
-    // au chargement : le fond d'écran reprend les réglages enregistrés (au cas où il les aurait perdus)
-    onLoadedChanged: if (loaded) { wallKey("Mode", "'" + (wallMode || "anim") + "'"); wallKey("EcoOnBattery", ecoOnBattery ? "true" : "false"); pushFx() }
+    // au chargement : le fond d'écran reprend les réglages enregistrés (au cas où il les aurait perdus). Sa vitesse vient de Profil.qml
+    onLoadedChanged: if (loaded) pushFx()
     function wallKey(k, v) {
         Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
             "--method", "org.kde.PlasmaShell.evaluateScript",
@@ -129,14 +124,16 @@ Singleton {
         id: fv
         path: cfg.dir + "/settings.json"
         printErrors: false
-        onLoaded: { if (a.praySound === "adhan") { a.prayTone = "adhan"; a.praySound = "" } cfg.loaded = true }
+        onLoaded: { if (a.praySound === "adhan") { a.prayTone = "adhan"; a.praySound = "" }
+            cfg.loaded = true
+            if (a.wallMode === "eco") { a.wallMode = "anim"; a.profile = "leger" } }     // « Économe », avant la 4.10
         onLoadFailed: (err) => { if (err === 2) writeAdapter(); cfg.loaded = true }   // 2 = fichier absent : on le crée
         JsonAdapter {
             id: a
             property string lang: ""
-            property string wallMode: "anim"
+            property string wallMode: "anim"   // anim | fixe ; la vitesse vient du profil
             property bool reduceMotion: false  // animations quasi instantanées
-            property bool ecoOnBattery: true   // portable débranché : fond en Économe
+            property string profile: "auto"   // consommation : auto | complet | leger
             property string sysFont: ""      // police du système (vide = celle de l'ambiance)
             property string deskTz: ""       // fuseau de l'heure du bureau (vide = celui du système)
             property string deskTzLabel: ""  // ville affichée à côté de la date
@@ -302,6 +299,7 @@ Singleton {
         function onLockWarnChanged() { cfg.save() }
         function onQuitDelayChanged() { cfg.save() }
         function onWallModeChanged() { cfg.save() }
+        function onProfileChanged() { cfg.save() }
         function onReduceMotionChanged() { cfg.save() }
         function onSysFontChanged() { cfg.save(); if (cfg.loaded) Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/ambiance", "police", cfg.sysFont]) }
         function onDeskTzChanged() { cfg.save() }

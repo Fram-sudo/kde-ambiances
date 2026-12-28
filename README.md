@@ -314,6 +314,7 @@ Laisse le curseur sur un élément : une bulle dit ce que c'est et ce qu'il fait
 |---|---|
 | Tu ne trouves pas le dossier du thème | `ambiance ouvrir` |
 | `ambiance` : commande introuvable | `~/.local/bin/ambiance infos`. Si ça ne marche pas non plus, relance la commande d'installation |
+| Ça chauffe ou ça souffle | Réglages > Consommation, choisis Léger (c'est déjà le choix automatique sur un portable) |
 | TUXEDO OS : le dock n'est plus là après une mise à jour du système | `ambiance reparer` |
 | Le thème ne te plaît pas | `ambiance uninstall`, puis déconnexion |
 | Bureau vide, plus de barre ni de dock | Alt+F2, tape `konsole`, puis `ambiance uninstall` |

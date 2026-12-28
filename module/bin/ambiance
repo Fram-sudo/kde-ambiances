@@ -161,7 +161,7 @@ print(f"\nCPU en % d'un cœur ({ncpu} cœurs au total), mesuré sur {dur:g} s.")
 try:
     import subprocess
     m = subprocess.run(["kreadconfig6", "--file", "plasma-org.kde.plasma.desktop-appletsrc", "--group", "Containments", "--group", "1", "--group", "Wallpaper", "--group", "com.framana.ambiances.wallpaper", "--group", "General", "--key", "Mode"], capture_output=True, text=True).stdout.strip()
-    if m: print(f"Fond d'écran : {dict(anim='Animé', eco='Économe', fixe='Fixe').get(m, m)}")
+    if m: print(f"Fond d'écran : {dict(anim='animé, 60 images par seconde (profil Complet)', eco='animé, 30 images par seconde (profil Léger)', fixe='fixe').get(m, m)}")
 except Exception: pass
 PY
 ;;

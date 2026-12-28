@@ -21,7 +21,7 @@ Item {
     readonly property var groups: [["", "", [["gen", "Général", "General", "gear"]]],
         ["Ton bureau", "Your desktop", [["look", "Ambiances", "Ambiances", "palette"], ["fond", "Fond d'écran", "Wallpaper", "image"], ["barre", "Pastilles et dock", "Pills and dock", "monitor"], ["lays", "Centre de contrôle", "Control centre", "grid"]]],
         ["Au quotidien", "Every day", [["notif", "Notifications", "Notifications", "bell"], ["pray", "Prières", "Prayers", "mosque"], ["cap", "Captures", "Captures", "scan"], ["modes", "Modes", "Modes", "layers"], ["keys", "Raccourcis", "Shortcuts", "kbd"]]],
-        ["Ton PC", "Your PC", [["lock", "Verrouillage et veille", "Lock and sleep", "lock"], ["maj", "Mises à jour", "Updates", "up"], ["hw", "Matériel", "Hardware", "cpu"]]]]
+        ["Ton PC", "Your PC", [["conso", "Consommation", "Power use", "leaf"], ["lock", "Verrouillage et veille", "Lock and sleep", "lock"], ["maj", "Mises à jour", "Updates", "up"], ["hw", "Matériel", "Hardware", "cpu"]]]]
     readonly property var tabs: groups.reduce((l, g) => l.concat(g[2]), [])
     readonly property var alias: ({ ecran: "barre", son: "fond" })      // noms d'avant le rangement
 
@@ -250,13 +250,8 @@ Item {
                 Sec { text: st.cc.tr("Le fond animé", "The living wallpaper") }
                 Row2 {
                     title: st.cc.tr("Fond d'écran", "Wallpaper")
-                    hint: ({ anim: st.cc.tr("60 images par seconde", "60 frames per second"), eco: st.cc.tr("30 images par seconde", "30 frames per second"), fixe: st.cc.tr("Une image, plus rien ne bouge", "One picture, nothing moves") })[Config.wallMode || "anim"]
-                    Seg { cc: st.cc; value: Config.wallMode; options: [["anim", st.cc.tr("Animé", "Animated")], ["eco", st.cc.tr("Économe", "Saver")], ["fixe", st.cc.tr("Fixe", "Still")]]; onPicked: (v) => Config.wallMode = v }
-                }
-                Row2 {
-                    visible: !!st.cc.hw.battery && hit
-                    title: st.cc.tr("Sur batterie", "On battery"); hint: st.cc.tr("Portable débranché", "Unplugged laptop")
-                    Seg { cc: st.cc; value: Config.ecoOnBattery; options: [[true, st.cc.tr("Économe", "Saver")], [false, st.cc.tr("Comme réglé", "As set")]]; onPicked: (v) => Config.ecoOnBattery = v }
+                    hint: Config.wallMode === "fixe" ? st.cc.tr("Une image, plus rien ne bouge", "One picture, nothing moves") : st.cc.tr("La vitesse suit le profil, dans Consommation", "Its speed follows the profile, in Power use")
+                    Seg { cc: st.cc; value: Config.wallMode; options: [["anim", st.cc.tr("Animé", "Animated")], ["fixe", st.cc.tr("Fixe", "Still")]]; onPicked: (v) => Config.wallMode = v }
                 }
                 Row2 {
                     title: st.cc.tr("Heure du bureau", "Desktop clock")
@@ -281,7 +276,7 @@ Item {
                     Row { x: 16; y: 46; spacing: 10; width: parent.width - 32
                         Repeater { model: [["vagues", "Vagues", "Waves", "Des rubans de lumière", "Ribbons of light"], ["barres", "Barres", "Bars", "Comme avant, plus fines", "As before, thinner"], ["couronne", "Couronne", "Crown", "Autour de l'heure", "Around the clock"], ["aucun", "Aucun", "None", "Rien ne bouge", "Nothing moves"]]
                             delegate: Rectangle { id: fx; required property var modelData; readonly property bool on: Config.fxStyle === modelData[0]; width: (parent.width - 30) / 4; height: 138; radius: st.cc.t.radiusTile; color: fma.containsMouse ? st.cc.t.surf : st.cc.t.tl; border.width: on ? 2 : 0; border.color: st.cc.t.acc
-                                FxPreview { x: 6; y: 6; width: parent.width - 12; height: 76; style: fx.modelData[0]; color: st.cc.t.at; running: st.visible && st.tab === "son" && st.cc.expanded }
+                                FxPreview { x: 6; y: 6; width: parent.width - 12; height: 76; style: fx.modelData[0]; color: st.cc.t.at; running: st.visible && st.tab === "fond" && st.cc.expanded }
                                 Label { x: 12; y: 88; cc: st.cc; px: 14; bold: true; text: st.cc.fr ? fx.modelData[1] : fx.modelData[2] } Label { x: 12; y: 108; width: parent.width - 18; cc: st.cc; px: 12; muted: true; text: st.cc.fr ? fx.modelData[3] : fx.modelData[4] }
                                 MouseArea { id: fma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Config.fxStyle = fx.modelData[0] } } } }
                 }
@@ -350,7 +345,7 @@ Item {
                 }
                 Card {   // musique, au survol de la pastille du milieu
                     height: 210; visible: !st.query || st.words("musique pastille survol halo vagues vinyle lucioles animation pochette music pill hover vinyl fireflies cover")
-                    Pulse { id: hp; running: parent.visible && st.visible && st.tab === "son" && st.cc.expanded; levels: hpl.levels; live: hpl.live && Media.playing }
+                    Pulse { id: hp; running: parent.visible && st.visible && st.tab === "barre" && st.cc.expanded; levels: hpl.levels; live: hpl.live && Media.playing }
                     AudioLevels { id: hpl; enabled: hp.running && Media.playing }
                     CoverTint { id: hpt; source: hp.running && Media.player ? String(Media.player.trackArtUrl || "") : "" }
                     Label { x: 16; y: 15; cc: st.cc; px: 15; bold: true; text: st.cc.tr("Quand tu survoles la pastille du milieu", "When you hover the middle pill") }
@@ -727,6 +722,12 @@ Item {
                         Seg { cc: st.cc; value: Config.quitDelay; options: [[0, st.cc.tr("Aucun", "None")], [5, "5 s"], [10, "10 s"]]; onPicked: (v) => Config.quitDelay = v }
                     }
                 }
+            }
+            Page {   // ---- conso
+                page: "conso"
+                ConsoCard { cc: st.cc; part: "profil"; visible: !st.query || st.words("consommation profil portable batterie léger complet automatique fluide performance économe power battery laptop light") }
+                ConsoCard { cc: st.cc; part: "table"; visible: !st.query }
+                ConsoCard { cc: st.cc; part: "mesure"; visible: !st.query || st.words("processeur mesurer utilise cpu measure") }
             }
             Page {   // ---- maj
                 page: "maj"

@@ -28,9 +28,11 @@ Item {
     Loader { id: probe; source: "MprisProbe.qml" }   // isolé : si le module MPRIS manque, l'effet reste calme
     property bool eco: false
     property bool hold: false       // centre de contrôle ouvert : l'image reste figée derrière le flou
-    property real acc: 0
     property bool paused: false     // fond caché (fenêtre agrandie, plein écran...) : on n'écoute plus le son
-    AudioLevels { id: audio; enabled: h.visible && !h.paused && h.style !== "aucun" }
+    property bool asleep: false     // figé depuis un moment (fenêtre agrandie) : l'analyse du son s'arrête aussi
+    onHoldChanged: if (hold) sleepT.restart(); else { sleepT.stop(); asleep = false }
+    Timer { id: sleepT; interval: 4000; onTriggered: h.asleep = true }
+    AudioLevels { id: audio; enabled: h.visible && !h.paused && !h.asleep && h.style !== "aucun" }
 
     // deux couleurs : le corps et la crête. Bien lisibles sur la scène de l'ambiance.
     readonly property var pair: ({ chocolat: ["#f0a35e", "#ffe3b8"], golden: ["#ff7d5a", "#fff1cc"], lofi: ["#ff9d8a", "#ffe1d6"] })[ambianceId] || null
@@ -70,32 +72,32 @@ Item {
         const s = h.soft, i = Math.min(46, Math.floor(u)), f = u - i, a = s[Math.max(0, i - 1)], b = s[i], c = s[i + 1], d = s[Math.min(47, i + 2)]
         return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))
     }
-    FrameAnimation {
-        running: h.visible && h.opacity > 0 && !h.paused && !h.hold
-        // 60 images par seconde au plus (30 en Économe), même sur un écran à 120 ou 165 Hz
-        onTriggered: {
-            h.acc += Math.min(0.1, frameTime); if (h.acc < (h.eco ? 0.0315 : 0.0155)) return
-            const dt = Math.min(0.05, h.acc); h.acc = 0; h.clock += dt
-            const t = h.clock, l = h.lv, src = h.live ? audio.levels : null
-            let hit = false
-            if (!src) { const b = t * 1.4, n = Math.floor(b); if (h.playing && n !== h.demoN) { h.demoN = n; if (n % 2 === 0) { h.demoKick = 0.8; hit = true } } h.demoKick *= Math.exp(-dt * 4) }
-            const ph = Math.floor(t * 0.7) * 2.4
-            for (let i = 0; i < 48; i++) {
-                const u = i / 47
-                const v = src ? (src[i] || 0) : !h.playing ? 0 : 0.7 * h.demoKick * Math.exp(-u * u * 34) + 0.35 * Math.exp(-Math.pow((u - 0.25) * 7, 2)) * (0.6 + 0.4 * Math.sin(t * 2.6 + ph)) + 0.25 * Math.exp(-Math.pow((u - 0.6) * 6, 2)) * (0.6 + 0.4 * Math.sin(t * 3.7 + i))
-                l[i] += (v - l[i]) * (1 - Math.exp(-(v > l[i] ? 24 : 7.5) * dt))
-            }
-            const bass = src ? Math.min(1, audio.bass * 1.5) : h.demoKick
-            h.beat += (bass - h.beat) * (1 - Math.exp(-(bass > h.beat ? 24 : 6) * dt))
-            // temps fort : les basses dépassent nettement leur niveau des dernières secondes
-            if (src && bass > h.avg * 1.35 + 0.1 && t - h.lastKick > 0.22) hit = true
-            h.avg += (bass - h.avg) * (1 - Math.exp(-1.6 * dt))
-            if (hit) { h.lastKick = t; if (h.sparks && h.playing) dust.burst(3 + Math.round(5 * h.power)) }
-            if (waves.active && waves.item) { h.blur(); waves.item.step(t) }
-            if (bars.active && bars.item) bars.item.step()
-            if (crown.active && crown.item) crown.item.step()
-            if (h.sparks) dust.step(dt)
+    // Surtout pas de FrameAnimation ici : tant qu'elle tourne, Qt redessine tout l'écran à chaque rafraîchissement
+    // (120 fois par seconde sur un écran 120 Hz), même quand rien n'a changé. Un Timer ne redessine que ce qu'il faut.
+    readonly property bool run: visible && opacity > 0 && !paused && !hold
+    property real last: 0
+    Timer { interval: h.eco ? 33 : 16; repeat: true; running: h.run; onTriggered: h.step() }
+    function step() {
+        const now = Date.now(), dt = Math.max(0.001, Math.min(0.05, (now - h.last) / 1000)); h.last = now; h.clock += dt
+        const t = h.clock, l = h.lv, src = h.live ? audio.levels : null
+        let hit = false
+        if (!src) { const b = t * 1.4, n = Math.floor(b); if (h.playing && n !== h.demoN) { h.demoN = n; if (n % 2 === 0) { h.demoKick = 0.8; hit = true } } h.demoKick *= Math.exp(-dt * 4) }
+        const ph = Math.floor(t * 0.7) * 2.4
+        for (let i = 0; i < 48; i++) {
+            const u = i / 47
+            const v = src ? (src[i] || 0) : !h.playing ? 0 : 0.7 * h.demoKick * Math.exp(-u * u * 34) + 0.35 * Math.exp(-Math.pow((u - 0.25) * 7, 2)) * (0.6 + 0.4 * Math.sin(t * 2.6 + ph)) + 0.25 * Math.exp(-Math.pow((u - 0.6) * 6, 2)) * (0.6 + 0.4 * Math.sin(t * 3.7 + i))
+            l[i] += (v - l[i]) * (1 - Math.exp(-(v > l[i] ? 24 : 7.5) * dt))
         }
+        const bass = src ? Math.min(1, audio.bass * 1.5) : h.demoKick
+        h.beat += (bass - h.beat) * (1 - Math.exp(-(bass > h.beat ? 24 : 6) * dt))
+        // temps fort : les basses dépassent nettement leur niveau des dernières secondes
+        if (src && bass > h.avg * 1.35 + 0.1 && t - h.lastKick > 0.22) hit = true
+        h.avg += (bass - h.avg) * (1 - Math.exp(-1.6 * dt))
+        if (hit) { h.lastKick = t; if (h.sparks && h.playing) dust.burst(3 + Math.round(5 * h.power)) }
+        if (waves.active && waves.item) { h.blur(); waves.item.step(t) }
+        if (bars.active && bars.item) bars.item.step()
+        if (crown.active && crown.item) crown.item.step()
+        if (h.sparks) dust.step(dt)
     }
 
     // ------------------------------------------------------------------ lueur derrière l'heure

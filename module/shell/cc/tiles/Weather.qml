@@ -33,7 +33,6 @@ Item {
     ClippingRectangle { anchors.fill: parent; radius: Theme.rc; color: r.ok ? "transparent" : r.cc.t.tl
         Canvas { id: c; anchors.fill: parent; visible: r.ok
             property var s: ({ T: [], H: -1, W: null, sn: -1, sea: null, bow: 0, p: 0, t: 0, up: -1 })
-            property real acc: 0
             // une heure de prévision → [nuages, pluie, neige, brouillard, orage, vent, chaleur], de 0 à 1
             function sky(o) {
                 const k = Info.wet(o.code), m = (v) => Math.max(0, Math.min(1, v)), mm = k === "p" || k === "o" ? Math.max(o.mm, 0.12) : k ? 0 : o.mm > 0.1 ? o.mm : 0
@@ -62,7 +61,9 @@ Item {
             }
             property real cost: 0      // sur un PC lent, une image sur deux suffit
             onPaint: if (s.W && s.sea && s.n) { const a = Date.now(); Land.PAY.scene(getContext("2d"), width, height, 10, s); cost += (Date.now() - a - cost) * 0.05 }
-            FrameAnimation { running: r.ok && r.visible && r.cc.expanded && !r.cc.edit; onTriggered: { c.acc += Math.min(0.1, frameTime); if (c.acc < (c.cost > 7 ? 0.031 : 0.0155)) return; const d = c.acc; c.acc = 0; c.step(d) } } }
+            // un Timer, pas une FrameAnimation : elle ferait redessiner tout le centre à la vitesse de l'écran
+            property real last: 0
+            Timer { interval: Profil.light || c.cost > 7 ? 33 : 16; repeat: true; running: r.ok && r.visible && r.cc.expanded && !r.cc.edit; onTriggered: { const n = Date.now(), d = Math.min(0.1, (n - c.last) / 1000); c.last = n; c.step(d) } } }
         // la souris sur le paysage : les heures défilent
         Item { visible: r.ok && r.tall; width: parent.width; height: foot.y + foot.height
             HoverHandler { onPointChanged: if (hovered) { r.on = true; r.to = Math.max(0, Math.min(23, ((point.position.x - foot.x) / foot.width * r.cells - 0.5) * r.per)) }

@@ -13,6 +13,8 @@ Singleton {
     onActiveChanged: if (active && active.id && recent[0] !== active.id) recent = [active.id].concat(recent.filter(i => i !== active.id)).slice(0, 40)
     property var desktops: []
     property string currentDesktop: ""
+    property var outputs: []          // noms des écrans
+    property bool showing: false      // « Afficher le bureau »
     property bool gameFullscreen: false
     property bool locked: false
     readonly property bool connected: sock.connected
@@ -34,6 +36,8 @@ Singleton {
                 br.active = m.active
                 br.desktops = (m.desktops && m.desktops.list) || []
                 br.currentDesktop = (m.desktops && m.desktops.current) || ""
+                br.outputs = (m.desktops && m.desktops.outputs) || []
+                br.showing = !!(m.desktops && m.desktops.showingDesktop)
                 br.gameFullscreen = !!m.gameFullscreen
                 if (br.locked && !m.locked) br.unlocked()
                 br.locked = !!m.locked

@@ -5,13 +5,15 @@ const BUS = "fr.framana.Ambiances", PATH = "/Bridge", IFACE = "fr.framana.Ambian
 function tracked(w) {
     return w && w.normalWindow && !w.skipTaskbar && !w.specialWindow && !w.dock && !w.desktopWindow;
 }
-function covers(w) {
+// la fenêtre cache tout son écran, sans laisser voir un bout du fond (ni bord, ni transparence)
+function full(w) {
     try {
+        if (w.opacity < 1) return false;
         const g = w.frameGeometry, o = w.output && w.output.geometry;
         if (!g || !o) return false;
         const ix = Math.max(0, Math.min(g.x + g.width, o.x + o.width) - Math.max(g.x, o.x));
         const iy = Math.max(0, Math.min(g.y + g.height, o.y + o.height) - Math.max(g.y, o.y));
-        return ix * iy >= 0.92 * o.width * o.height;
+        return ix * iy >= 0.998 * o.width * o.height;
     } catch (e) { return false; }
 }
 function info(w) {
@@ -25,7 +27,7 @@ function info(w) {
         fullScreen: !!w.fullScreen,
         desktops: w.onAllDesktops ? ["*"] : (w.desktops || []).map(d => String(d.id)),
         output: w.output ? String(w.output.name) : "",
-        covers: covers(w)      // la fenêtre cache tout son écran (agrandie ou presque) : fond animé invisible
+        full: full(w)
     };
 }
 function sendWindows() {
@@ -58,7 +60,7 @@ function soon() {
 }
 
 function wire(w) {
-    for (const s of ["captionChanged", "minimizedChanged", "demandsAttentionChanged", "fullScreenChanged", "desktopsChanged", "outputChanged", "skipTaskbarChanged", "frameGeometryChanged"])
+    for (const s of ["captionChanged", "minimizedChanged", "demandsAttentionChanged", "fullScreenChanged", "desktopsChanged", "outputChanged", "skipTaskbarChanged", "frameGeometryChanged", "opacityChanged"])
         if (w[s]) w[s].connect(soon);
 }
 workspace.windowAdded.connect(w => { wire(w); soon(); });

@@ -12,7 +12,7 @@ Kirigami.FormLayout {
     property bool cfg_ShowClock
     property bool cfg_Animated
     property string cfg_Mode
-    readonly property var modes: [["anim", "Animé"], ["eco", "Économe (moins d'images par seconde)"], ["fixe", "Fixe (image, aucune animation)"]]
+    readonly property var modes: [["anim", "Animé (vitesse : centre de contrôle, Réglages > Consommation)"], ["fixe", "Fixe (image, aucune animation)"]]
 
     QQC2.ComboBox {
         Kirigami.FormData.label: "Ambiance :"

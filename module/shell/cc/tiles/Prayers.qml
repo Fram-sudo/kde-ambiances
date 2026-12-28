@@ -15,10 +15,10 @@ Item {
     ClippingRectangle { anchors.fill: parent; radius: Theme.rc; color: Pray.ready ? "transparent" : r.cc.t.tl
         Canvas { id: c; anchors.fill: parent; visible: Pray.ready
             property real t: 0
-            property real acc: 0
             onPaint: { if (!r.day || width < 10) return
                 Fx.scene(getContext("2d"), width, height, 10, { day: r.day, H: Pray.hour, next: Pray.cur, t: t, y0: head.y + head.height + 6, y1: foot.y - 5, x0: foot.x, cw: foot.width / 5 }) }
-            FrameAnimation { running: Pray.ready && r.visible && r.cc.expanded && !r.cc.edit; onTriggered: { c.acc += Math.min(0.1, frameTime); if (c.acc < 0.0155) return; c.t += c.acc; c.acc = 0; c.requestPaint() } } }
+            property real last: 0
+            Timer { interval: Profil.light ? 33 : 16; repeat: true; running: Pray.ready && r.visible && r.cc.expanded && !r.cc.edit; onTriggered: { const n = Date.now(); c.t += Math.min(0.1, (n - c.last) / 1000); c.last = n; c.requestPaint() } } }
         Item { id: head; visible: Pray.ready; x: 15; y: 11; width: parent.width - 30; height: 46
             White { id: nm; text: Ramadan.day ? r.cc.tr("Jour ", "Day ") + Ramadan.day + r.cc.tr(" du ramadan", " of Ramadan") : r.dawn ? "Fajr" : r.nx ? Pray.name(r.nx.i, r.nx.day) : ""; font.family: r.cc.t.fontDisplay; font.pixelSize: 24; font.weight: Font.Bold; width: Math.min(implicitWidth, parent.width - lf.width - 12) }
             White { id: lf; anchors.right: parent.right; text: r.dawn ? r.cc.tr("encore ", "") + Pray.span(r.dawn.left) + r.cc.tr("", " left") : Ramadan.now ? (Ramadan.now.k === "ift" ? r.cc.tr("Iftar dans ", "Iftar in ") : r.cc.tr("Suhoor, encore ", "Suhoor, ")) + Ramadan.until(Ramadan.now.at - Pray.now) : r.nx ? Config.tr("dans ", "in ") + Pray.span(r.nx.at - Pray.now) : ""; font.family: r.cc.t.fontDisplay; font.pixelSize: 24; font.weight: Font.Bold }

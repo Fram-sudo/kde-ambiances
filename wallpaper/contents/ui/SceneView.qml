@@ -50,18 +50,21 @@ WebEngineView {
     onRenderProcessTerminated: (status, code) => { web.ready = false; if (status !== WebEngineView.NormalTerminationStatus) crashT.restart() }
     Timer { id: crashT; interval: 800; onTriggered: if (!web.paused) web.again("moteur web arrêté"); else web.lifecycleState = WebEngineView.LifecycleState.Discarded }
     FrameAnimation { id: drawn; property int n: 0; running: probeT.running; onTriggered: n++ }
-    Timer { id: watchT; interval: 3000; repeat: true; running: web.ready && !web.still
+    // vérifier force le bureau à se dessiner à pleine vitesse un instant : souvent au début et après une pause, rarement ensuite
+    property int good: 0
+    onStillChanged: good = 0
+    Timer { id: watchT; interval: web.good < 3 ? 3000 : 20000; repeat: true; running: web.ready && !web.still
         onTriggered: { web.answered = false; web.n0 = -1; drawn.n = 0; web.runJavaScript("window.ambBeat()", v => { if (!web.answered) web.n0 = v }); probeT.restart() } }
     Timer { id: probeT; interval: 900; onTriggered: {
         if (!web.ready || web.still) return
         web.answered = true
         const seen = drawn.n >= 15, a = web.n0      // le bureau caché ne se dessine pas : là, ne rien conclure
         let back = false
-        web.runJavaScript("window.ambBeat()", v => { back = true; if (web.still || !web.ready) return; if (!seen || (a >= 0 && v > a + 2)) { web.stuck = 0; return } web.wake() })
+        web.runJavaScript("window.ambBeat()", v => { back = true; if (web.still || !web.ready) return; if (!seen || (a >= 0 && v > a + 2)) { web.stuck = 0; web.good++; return } web.wake() })
         lateT.check = () => { if (!back && seen && web.ready && !web.still) web.wake() }; lateT.restart() } }
     Timer { id: lateT; property var check: null; interval: 1500; onTriggered: if (check) check() }
     function wake() {
-        stuck++
+        stuck++; good = 0
         if (stuck >= 3) { again("figé"); return }
         console.warn("ambiances: fond réveillé (" + stuck + ")")
         web.visible = false; showT.restart()
