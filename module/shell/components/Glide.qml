@@ -10,10 +10,12 @@ Item {
     property real up: 28        // vitesse de montée
     property real down: 9       // vitesse de descente
     visible: false
+    property real acc: 0
     FrameAnimation {
         running: Math.abs(gl.target - gl.value) > 0.0005
         onTriggered: {
-            const dt = Math.min(0.05, frameTime)
+            gl.acc += Math.min(0.05, frameTime); if (gl.acc < 0.0155) return      // 60 par seconde au plus, même sur un écran à 165 Hz
+            const dt = gl.acc; gl.acc = 0
             const r = gl.target > gl.value ? gl.up : gl.down
             gl.value += (gl.target - gl.value) * (1 - Math.exp(-r * dt))
         }

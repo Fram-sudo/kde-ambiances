@@ -16,6 +16,7 @@ Glass {
     readonly property var t: Theme.t
     readonly property alias hovered: hv.hovered
     readonly property bool playing: Media.playing
+    readonly property bool out: y + height > 0     // rangée au-dessus de l'écran : rien ne bouge, donc rien à redessiner
     readonly property string rest: Pomo.on ? "timer" : Ramadan.pill ? "ram" : playing ? "music" : "idle"
     property string ev: ""                         // évènement en cours : vol | notif | track | pray | peek | hear
     readonly property string mode: ev || rest
@@ -78,7 +79,7 @@ Glass {
     Timer { interval: 1000; running: true; repeat: true; onTriggered: is.now = new Date() }
     readonly property string hhmm: Qt.formatTime(now, Config.use12h ? "h:mm AP" : "HH:mm")
     readonly property var loc: Qt.locale(Config.fr ? "fr_FR" : "en_GB")
-    AudioLevels { id: audio; enabled: is.main && is.playing && is.visible }
+    AudioLevels { id: audio; enabled: is.main && is.playing && is.visible && is.out }
 
     component Txt: Text { color: is.t.tx; font.family: is.t.fontBody; font.pixelSize: 14; elide: Text.ElideRight; maximumLineCount: 1; textFormat: Text.PlainText }
     component Eq: Row {   // cinq petites barres qui suivent le son
@@ -87,7 +88,7 @@ Glass {
             delegate: Rectangle { required property int index
                 property real fake: 0.4
                 Glide { id: g; target: audio.live && audio.levels.length ? Math.min(1, (audio.levels[[1, 7, 15, 25, 36][index]] || 0) * 1.35) : parent.fake; up: audio.live ? 28 : 7; down: audio.live ? 9 : 5 }
-                Timer { interval: [790, 530, 310, 620, 450][index]; repeat: true; running: is.playing && is.visible && !audio.live; onTriggered: parent.fake = 0.15 + Math.random() * 0.85 }
+                Timer { interval: [790, 530, 310, 620, 450][index]; repeat: true; running: is.playing && is.visible && is.out && !audio.live; onTriggered: parent.fake = 0.15 + Math.random() * 0.85 }
                 width: 3.2; radius: 1.6; height: 3 + 14 * g.value; anchors.bottom: parent.bottom; color: is.t.at } }
     }
     component View: Item {   // un état : il apparaît en fondu, légèrement agrandi
