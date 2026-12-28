@@ -162,6 +162,22 @@ Singleton {
         leaving = { kind: kind || "" }
         checkSession(kind || "power", items => { leaveItems = items; leaveKnown = true })
     }
+    // --- « éteindre dans 30 min » (lanceur) : prévenu une minute avant, puis l'écran Quitter avec son compte à rebours
+    property var planned: null      // { kind, at } ; se perd si la session se ferme
+    property bool plannedWarned: false
+    function plan(kind, min) { planned = { kind: kind, at: Date.now() + min * 60000 }; plannedWarned = min <= 1 }
+    function unplan() { planned = null }
+    function plannedName(k) { return ({ power: Config.tr("Extinction", "Shutdown"), restart: Config.tr("Redémarrage", "Restart"), sleep: Config.tr("Mise en veille", "Sleep"), lock: Config.tr("Verrouillage", "Lock") })[k] || k }
+    Timer { interval: 1000; repeat: true; running: !!st.planned
+        onTriggered: {
+            const p = st.planned, left = p.at - Date.now()
+            if (left < -120000) { st.unplan(); return }      // le PC dormait à ce moment-là : on n'éteint pas au réveil
+            if (left <= 0) { st.unplan(); st.leave(p.kind); return }
+            if (left > 60000 || st.plannedWarned) return
+            st.plannedWarned = true
+            Quickshell.execDetached(["notify-send", "-a", "Ambiances", "-i", "system-shutdown", st.plannedName(p.kind) + Config.tr(" dans une minute", " in one minute"), Config.tr("Pour annuler : Meta, puis « annuler ».", "To cancel: Meta, then \"cancel\".")])
+        } }
+
     // le centre s'ouvre sur une rubrique des réglages, ou en mode modification
     signal settingsAsked(string tab)
     signal editAsked()

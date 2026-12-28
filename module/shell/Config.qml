@@ -22,6 +22,7 @@ Singleton {
     property alias dockMagnify: a.dockMagnify
     property alias launcherPins: a.launcherPins
     property alias appUsage: a.appUsage
+    property alias launcherMemory: a.launcherMemory
     property alias darkLight: a.darkLight
     // --- v4
     property alias keepL: a.keepL
@@ -149,6 +150,7 @@ Singleton {
             // lanceur : logiciels épinglés en haut, et combien de fois chacun a été ouvert
             property var launcherPins: []
             property var appUsage: ({})
+            property var launcherMemory: ({})   // ce que tu as choisi pour chaque début de mot tapé dans le lanceur
             // ambiances claires passées en version sombre (identifiants)
             property var darkLight: []
             property bool keepL: false   // pastille de gauche toujours visible

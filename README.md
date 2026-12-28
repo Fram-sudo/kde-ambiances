@@ -71,11 +71,19 @@ Donne une ambiance à chaque moment de la journée. Le bureau change tout seul, 
 
 ### Tape, c'est trouvé
 
-<kbd>Meta</kbd> ouvre la recherche : applis, fichiers, réglages. Elle compte aussi : écris `128*12`, puis Entrée pour copier le résultat.
+<kbd>Meta</kbd> ouvre le lanceur. Il trouve tes applis, tes fichiers, tes fenêtres ouvertes, et retient ce que tu choisis. Il comprend aussi des demandes : `minuteur 10 min`, `volume 30`, `25 km en miles`, `heure à Tokyo`, `éteindre dans 30 min`, `yt lofi`, `:feu`.
 
 <br clear="all">
 
-<img src="docs/media/dock.webp" align="right" width="462" alt="Un dock qui réagit">
+<img src="docs/media/presse-papiers.webp" align="right" width="462" alt="Tout ce que tu as copié">
+
+### Tout ce que tu as copié
+
+<kbd>Meta</kbd>+<kbd>V</kbd>. Tes copies en cartes : l'image, la couleur, le code se voient tout de suite. Donne un nom à ce que tu épingles, copie plusieurs textes d'un coup, modifie avant de copier. Un mot de passe signalé par son appli reste caché et s'efface au bout de 8 minutes.
+
+<br clear="all">
+
+<img src="docs/media/dock.webp" align="left" width="462" alt="Un dock qui réagit">
 
 ### Un dock qui réagit
 
@@ -83,7 +91,7 @@ Les icônes grossissent sous la souris. Un point pour les applis ouvertes, une b
 
 <br clear="all">
 
-<img src="docs/media/ramadan.webp" align="left" width="462" alt="Prières et ramadan">
+<img src="docs/media/ramadan.webp" align="right" width="462" alt="Prières et ramadan">
 
 ### Prières et ramadan
 
@@ -91,7 +99,7 @@ Si tu les actives, la pastille te rappelle les cinq prières de ta ville. La tui
 
 <br clear="all">
 
-<img src="docs/media/consommation.webp" align="right" width="462" alt="Léger sur un portable">
+<img src="docs/media/consommation.webp" align="left" width="462" alt="Léger sur un portable">
 
 ### Léger sur un portable
 
@@ -110,7 +118,6 @@ Il y a aussi les captures à annoter, un écran de verrouillage avec ta musique,
 <img src="docs/media/sombre.webp" width="49%" alt="Passer en sombre" title="Passer en sombre">
 <img src="docs/media/modes.webp" width="49%" alt="Les modes Jeu, Vidéo et Travail" title="Les modes Jeu, Vidéo et Travail">
 <img src="docs/media/bureaux.webp" width="49%" alt="Passer d'un bureau à l'autre" title="Passer d'un bureau à l'autre">
-<img src="docs/media/presse-papiers.webp" width="49%" alt="L'historique du presse-papiers" title="L'historique du presse-papiers">
 
 </div>
 

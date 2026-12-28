@@ -71,11 +71,19 @@ Give each part of the day its own ambiance. The desktop changes by itself, follo
 
 ### Type it, found it
 
-<kbd>Meta</kbd> opens search: apps, files, settings. It does maths too: write `128*12`, then Enter to copy the result.
+<kbd>Meta</kbd> opens the launcher. It finds your apps, your files and your open windows, and remembers what you pick. It takes requests too: `timer 10 min`, `volume 30`, `25 km to miles`, `time in Tokyo`, `shut down in 30 min`, `yt lofi`, `:fire`.
 
 <br clear="all">
 
-<img src="docs/media/dock.webp" align="right" width="462" alt="A dock that reacts">
+<img src="docs/media/presse-papiers.webp" align="right" width="462" alt="Everything you copied">
+
+### Everything you copied
+
+<kbd>Meta</kbd>+<kbd>V</kbd>. Your copies as cards: you see the picture, the colour, the code right away. Name what you pin, copy several texts at once, edit before copying. A password flagged by its app stays hidden and is gone after 8 minutes.
+
+<br clear="all">
+
+<img src="docs/media/dock.webp" align="left" width="462" alt="A dock that reacts">
 
 ### A dock that reacts
 
@@ -83,7 +91,7 @@ Icons grow under the mouse. A dot for open apps, a bubble to count their windows
 
 <br clear="all">
 
-<img src="docs/media/ramadan.webp" align="left" width="462" alt="Prayers and Ramadan">
+<img src="docs/media/ramadan.webp" align="right" width="462" alt="Prayers and Ramadan">
 
 ### Prayers and Ramadan
 
@@ -91,7 +99,7 @@ Turn them on and the pill reminds you of the five prayers for your city. The til
 
 <br clear="all">
 
-<img src="docs/media/consommation.webp" align="right" width="462" alt="Light on a laptop">
+<img src="docs/media/consommation.webp" align="left" width="462" alt="Light on a laptop">
 
 ### Light on a laptop
 
@@ -110,7 +118,6 @@ There are also screenshots you can annotate, a lock screen with your music, desk
 <img src="docs/media/sombre.webp" width="49%" alt="Going dark" title="Going dark">
 <img src="docs/media/modes.webp" width="49%" alt="Game, Video and Work modes" title="Game, Video and Work modes">
 <img src="docs/media/bureaux.webp" width="49%" alt="Moving between desktops" title="Moving between desktops">
-<img src="docs/media/presse-papiers.webp" width="49%" alt="Clipboard history" title="Clipboard history">
 
 </div>
 

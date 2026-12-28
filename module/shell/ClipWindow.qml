@@ -1,7 +1,7 @@
-// Presse-papiers (Meta+V) : tout ce que tu as copié, dans la même fenêtre que la recherche.
-// Filtres en haut, la liste à gauche, à droite l'aperçu et ce qu'on peut en faire selon ce que c'est
-// (texte, commande, lien, adresse mail, fichier, couleur, image). Les épinglés restent toujours.
-// Flèches pour choisir, Entrée pour copier, Tab pour le filtre, Ctrl+P pour épingler, Suppr pour retirer.
+// Presse-papiers (Meta+V) : ce que tu as copié, en cartes. On voit l'image, la couleur, le code, et d'où ça vient.
+// En haut, les épinglés avec leur nom. Entrée ou double-clic copie, Espace coche (les textes cochés se copient
+// ensemble), Tab change de filtre, Ctrl+E modifie avant de copier, Ctrl+P épingle, Suppr retire.
+// Un mot de passe signalé par son appli reste caché et s'efface tout seul (voir clip_store dans ambiance-helper).
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -21,30 +21,42 @@ PanelWindow {
     property bool open: false
     visible: open || box.opacity > 0.01
 
+    readonly property bool alive: open || box.opacity > 0.01
     readonly property var t: Theme.t
+    readonly property int cols: 4
     property var items: []
     property bool loaded: false
     property string query: ""
-    property int filter: 0          // 0 tout, 1 textes, 2 liens, 3 images, 4 épinglés
+    property int filter: 0
+    readonly property var kinds: [["spark", "Tout", "All", x => true], ["note", "Textes", "Text", x => x.kind === "text" || x.kind === "mail"], ["globe", "Liens", "Links", x => x.kind === "link"], ["image", "Images", "Images", x => x.kind === "image"],
+        ["code", "Code", "Code", x => x.kind === "code"], ["palette", "Couleurs", "Colours", x => x.kind === "color"], ["folder", "Fichiers", "Files", x => x.kind === "file"]]
 
     // ------------------------------------------------------------------ données
     component Ask: Process { property var done: null; stdout: StdioCollector { onStreamFinished: { let o = null; try { o = JSON.parse(text) } catch (e) {} if (o && done) done(o) } } }
     function cmd(p, args) { p.command = [ShellState.bin + "ambiance-helper"].concat(args); p.running = true }
-    Ask { id: list; done: o => { const k = cw.cur ? cw.cur.id : ""; cw.items = o.map(cw.describe); cw.loaded = true
-        const i = k && !cw.fresh ? cw.shown.findIndex(x => x.id === k) : 0; cw.fresh = false; cw.sel = Math.max(0, i >= 0 ? i : Math.min(cw.sel, cw.shown.length - 1)) } }
-    Ask { id: act; onExited: if (cw.open) cw.reload() }      // épingler, retirer : on relit la liste après
-    Ask { id: full; done: o => { if (cw.cur && o.id === cw.cur.id) cw.detail = o } }
+    Ask { id: list; done: o => { const k = cw.cur ? cw.cur.id : "", y = lv.contentY; cw.items = o.map(cw.describe); cw.loaded = true
+        if (cw.fresh) { cw.fresh = false; cw.first() } else { const i = cw.shown.findIndex(x => x.id === k); cw.sel = Math.max(0, i >= 0 ? i : Math.min(cw.sel, cw.shown.length - 1)); lv.contentY = Math.min(y, Math.max(0, lv.contentHeight - lv.height)) } } }
+    Ask { id: act; onExited: if (cw.open) cw.reload() }      // épingler, nommer, retirer : on relit la liste après
+    Ask { id: full; done: o => { if (cw.cur && o.id === cw.cur.id) { cw.detail = o; if (cw.mode === "edit" && edit.text === cw.cur.text) edit.text = o.text } } }
     Ask { id: save; done: o => { cw.saved = o.ok ? 1 : 2; savedT.restart() } }
-    property bool fresh: false      // on vient d'ouvrir : la sélection part du haut
+    Ask { id: phoneAsk; done: o => cw.phone = !!o.connected }
+    property bool phone: false
+    property bool fresh: false      // on vient d'ouvrir : on se place sur la dernière chose copiée
     property var detail: null       // texte entier de l'entrée choisie
     property int saved: 0           // image enregistrée : 1 oui, 2 raté
     Timer { id: savedT; interval: 2200; onTriggered: cw.saved = 0 }
     function reload() { cmd(list, ["clip-list"]) }
+    // heures : relues chaque seconde tant qu'un mot de passe attend, sinon chaque minute
+    property double now: Date.now()
+    readonly property bool secrets: items.some(x => x.sec)
+    Timer { interval: cw.secrets ? 1000 : 60000; repeat: true; running: cw.open; onTriggered: { cw.now = Date.now(); if (cw.items.some(x => x.sec && x.until <= cw.now)) cw.items = cw.items.filter(x => !x.sec || x.until > cw.now) } }
 
     // ce que c'est, et comment le montrer
     function size(n) { const f = Config.fr; return n > 1048576 ? (n / 1048576).toFixed(1).replace(".", f ? "," : ".") + (f ? " Mo" : " MB") : Math.max(1, Math.round(n / 1024)) + (f ? " Ko" : " KB") }
     function describe(o) {
         const T = Config.tr
+        o = Object.assign({ from: (e => e ? e.name : "")(cw.entry(o.app)) }, o)
+        if (o.sec) return Object.assign({ kind: "secret", icon: "key", name: "••••••••••••", sub: T("Mot de passe", "Password"), until: Date.now() + o.left * 1000 }, o)
         if (o.img) return Object.assign({ kind: "image", icon: "image", name: T("Image", "Image") + (o.w ? " " + o.w + " × " + o.h : ""), sub: String(o.ext || "").toUpperCase().replace("JPEG", "JPG") + ", " + size(o.size) }, o)
         const x = String(o.text || ""), one = x.indexOf(" ") < 0
         let k = "text", icon = "note", name = x, sub = T("Texte", "Text")
@@ -58,39 +70,78 @@ PanelWindow {
     function pathOf(x) { let p = x.replace(/^file:\/\//, ""); if (p !== x) { try { p = decodeURIComponent(p) } catch (e) {} } return p.replace(/^~/, Quickshell.env("HOME")) }
 
     function nrm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") }
+    // il y a combien de temps
+    function days(ts) { return Math.floor((new Date(now).setHours(23, 59, 59, 999) - ts) / 86400000) }
+    function ago(ts) {
+        if (!ts) return ""
+        const T = Config.tr, m = Math.floor((now - ts) / 60000), h = Qt.formatTime(new Date(ts), Config.use12h ? "h:mm AP" : "HH:mm"), d = days(ts)
+        return m < 1 ? T("à l'instant", "just now") : m < 60 ? T("il y a " + m + " min", m + " min ago") : d < 1 ? h : d < 2 ? T("hier, ", "yesterday, ") + h : new Date(ts).toLocaleDateString(Qt.locale(Config.fr ? "fr_FR" : "en_GB"), "d MMM") + ", " + h
+    }
+    function entry(app) { return app ? DesktopEntries.byId(app) || DesktopEntries.heuristicLookup(app) : null }
+
     readonly property var shown: {
-        const q = nrm(query.trim()), f = filter
-        return items.filter(x => (f === 0 || (f === 1 && x.kind !== "image" && x.kind !== "link") || (f === 2 && x.kind === "link") || (f === 3 && x.kind === "image") || (f === 4 && x.pin))
-            && (!q || nrm((x.text || "") + " " + x.name + " " + x.sub).indexOf(q) >= 0))
+        const q = nrm(query.trim()), f = kinds[filter][3]
+        return items.filter(x => f(x) && (!q || (!x.sec && nrm((x.text || "") + " " + (x.label || "") + " " + x.name + " " + x.sub + " " + x.from).indexOf(q) >= 0)))
     }
     readonly property int nPin: shown.filter(x => x.pin).length
+    // rangées : { sec } = titre, { pins } ou { cards } = éléments, i = numéro du premier
+    readonly property var rows: {
+        const r = [], cut = (l, n, k, i) => { for (let a = 0; a < l.length; a += n) r.push({ [k]: l.slice(a, a + n), i: i + a }) }
+        if (nPin) { r.push({ sec: Config.tr("Toujours sous la main", "Always at hand") }); cut(shown.slice(0, nPin), 3, "pins", 0) }
+        const old = shown.slice(nPin), day = x => x.t ? Math.min(2, days(x.t)) : 2, names = [Config.tr("Aujourd'hui", "Today"), Config.tr("Hier", "Yesterday"), Config.tr("Plus ancien", "Older")]
+        let i = nPin, a = 0
+        while (a < old.length) { const d = day(old[a]); let b = a; while (b < old.length && (day(old[b]) === d || old[b].sec)) b++; r.push({ sec: names[Math.max(0, d)] }); cut(old.slice(a, b), cols, "cards", i + a); a = b }
+        return r
+    }
     property int sel: 0
     readonly property var cur: shown[sel] || null
     readonly property string curId: cur ? cur.id : ""
-    onCurIdChanged: { detail = null; saved = 0; textFlick.contentY = 0; if (cur && !cur.img) fullT.restart() }
+    onCurIdChanged: { detail = null; saved = 0; seen = false; if (mode) leaveMode(); if (cur && !cur.img && !cur.sec) fullT.restart() }
     onShownChanged: if (sel >= shown.length) sel = Math.max(0, shown.length - 1)
     Timer { id: fullT; interval: 90; onTriggered: { if (!cw.cur || cw.cur.img) return; if (full.running) { restart(); return } cw.cmd(full, ["clip-full", cw.cur.id]) } }
-    function go(d) { sel = Math.max(0, Math.min(shown.length - 1, sel + d)); if (sel === 0) { lv.positionViewAtBeginning(); return }
-        const y0 = lv.contentY; lv.positionViewAtIndex(sel, ListView.Contain)
-        if (sel === shown.length - 1) lv.positionViewAtEnd(); else if (lv.contentY !== y0) lv.contentY += lv.contentY > y0 ? 26 : -26     // pas sous le fondu du bord
+    property bool seen: false       // mot de passe montré
+    function first() { sel = nPin < shown.length ? nPin : 0; lv.positionViewAtBeginning() }
+    function rowOf(i) { return rows.findIndex(r => !r.sec && i >= r.i && i < r.i + (r.pins || r.cards).length) }
+    function reveal(i) { const r = rowOf(i); if (r < 0) return; if (r <= 1) lv.positionViewAtBeginning(); else lv.positionViewAtIndex(rows[r - 1] && rows[r - 1].sec ? r - 1 : r, ListView.Contain); lv.positionViewAtIndex(r, ListView.Contain) }
+    function move(dr, dc) {
+        if (!shown.length) return
+        if (dc) sel = Math.max(0, Math.min(shown.length - 1, sel + dc))
+        else { let r = rowOf(sel); const from = rows[r], c = sel - from.i, wide = from.pins ? 3 : cols
+            do r += dr; while (rows[r] && rows[r].sec)
+            if (!rows[r]) return
+            const l = rows[r].pins || rows[r].cards, w = rows[r].pins ? 3 : cols
+            sel = rows[r].i + Math.min(l.length - 1, w === wide ? c : Math.floor((c + 0.5) / wide * w)) }
+        reveal(sel)
     }
-    function setFilter(i) { filter = (i + 5) % 5; sel = 0; lv.positionViewAtBeginning(); field.forceActiveFocus() }
+    function setFilter(i) { filter = (i + kinds.length) % kinds.length; picks = []; first(); field.forceActiveFocus() }
 
     // ------------------------------------------------------------------ actions
     Connections { target: ShellState; function onHideAllRequested() { cw.open = false } }
     function toggle() {
         if (open) { open = false; return }
         ShellState.hideAll()
-        field.text = ""; query = ""; filter = 0; sel = 0; confirmWipe = false; fresh = true; detail = null
-        lv.positionViewAtBeginning(); reload(); if (cur && !cur.img) fullT.restart()
+        field.text = ""; query = ""; filter = 0; picks = []; mode = ""; seen = false; confirmWipe = false; fresh = true; detail = null; now = Date.now()
+        first(); reload(); cmd(phoneAsk, ["phone"])
         open = true; focusT.restart()
     }
     function sh(p) { return "'" + String(p).replace(/'/g, "'\\''") + "'" }
     function copyText(x) { Quickshell.execDetached(["wl-copy", "--", x]); open = false }
     function pick(it) { if (!it) return; Quickshell.execDetached([ShellState.bin + "ambiance-helper", "clip-copy", String(it.id)]); open = false }
-    function pin(it) { if (it && !act.running) cmd(act, ["clip-pin", String(it.id)]) }
-    function remove(it) { if (!it || act.running) return; items = items.filter(x => x.id !== it.id); cmd(act, ["clip-del", String(it.id)]) }
+    function pin(it) { if (it && !it.sec && !act.running) cmd(act, ["clip-pin", String(it.id)]) }
+    function remove(it) { if (!it || act.running) return; picks = picks.filter(x => x !== it.id); items = items.filter(x => x.id !== it.id); cmd(act, ["clip-del", String(it.id)]) }
     function run(c) { open = false; ShellState.openCmd(c) }
+    // cocher plusieurs textes : ils se copient l'un sous l'autre, dans l'ordre
+    property var picks: []
+    function canCheck(it) { return !!it && !it.img && !it.sec }
+    function check(it) { if (!canCheck(it)) return; picks = picks.indexOf(it.id) >= 0 ? picks.filter(x => x !== it.id) : picks.concat([it.id]) }
+    readonly property bool many: picks.length > 1
+    function copy() { if (many) { Quickshell.execDetached([ShellState.bin + "ambiance-helper", "clip-join"].concat(picks.map(String))); open = false } else pick(cur) }
+    // sous la grille : les actions, ou un champ (« edit » : modifier avant de copier, « name » : nommer un épinglé)
+    property string mode: ""
+    function startEdit() { if (!cur || cur.img || cur.sec) return; edit.text = whole(cur); mode = "edit"; edit.forceActiveFocus(); edit.cursorPosition = edit.length; reveal(sel) }
+    function startName() { if (!cur || !cur.pin) return; nameF.text = cur.label || ""; mode = "name"; nameF.forceActiveFocus(); nameF.selectAll() }
+    function leaveMode() { mode = ""; field.forceActiveFocus() }
+    function whole(it) { return detail && detail.id === it.id ? detail.text : it.text || "" }
     property bool confirmWipe: false
     Timer { id: wipeT; interval: 3000; onTriggered: cw.confirmWipe = false }
     function wipe() {       // les épinglés restent
@@ -102,16 +153,29 @@ PanelWindow {
     readonly property var doable: {
         const it = cur, T = Config.tr
         if (!it) return []
-        const r = [["copy", T("Copier", "Copy"), () => pick(it)]], x = it.text || ""
-        const whole = () => detail && detail.id === it.id ? detail.text.trim() : x
-        if (it.kind === "link") r.push(["globe", T("Ouvrir le lien", "Open link"), () => run("xdg-open " + sh(whole()))])
-        else if (it.kind === "mail") r.push(["edit", T("Écrire un mail", "Write an email"), () => run("xdg-open " + sh("mailto:" + x))])
-        else if (it.kind === "file") { r.push(["playi", T("Ouvrir", "Open"), () => run("xdg-open " + sh(pathOf(whole())))]); r.push(["folder", T("Montrer le dossier", "Show in folder"), () => run("dolphin --select " + sh(pathOf(whole())))]) }
-        else if (it.kind === "color") r.push(["palette", T("Copier en rgb", "Copy as rgb"), () => copyText(it.sub)])
-        else if (it.kind === "image") { r.push(["eye", T("Ouvrir en grand", "Open full size"), () => run("xdg-open " + sh(it.path))])
-            r.push([saved === 1 ? "check" : "download", saved === 1 ? T("Enregistrée dans Images", "Saved to Pictures") : saved === 2 ? T("Ça n'a pas marché", "That didn't work") : T("Enregistrer dans Images", "Save to Pictures"), () => { if (!save.running) cmd(save, ["clip-save", String(it.id)]) }]) }
-        else if (it.kind === "text" && x.length < 120) r.push(["search", T("Chercher sur le web", "Search the web"), () => run("xdg-open " + sh("https://duckduckgo.com/?q=" + encodeURIComponent(x)))])
-        r.push(["pin", it.pin ? T("Ne plus épingler", "Unpin") : T("Épingler", "Pin"), () => pin(it)])
+        const r = [], x = (it.text || ""), text = () => whole(it).trim()
+        if (it.sec) return [[seen ? "eyeoff" : "eye", seen ? T("Cacher", "Hide") : T("Voir", "Show"), () => { seen = !seen; if (seen && !detail) cmd(full, ["clip-full", it.id]) }]]
+        if (!it.img) r.push(["edit", T("Modifier", "Edit"), startEdit])
+        if (it.kind === "link") r.push(["globe", T("Ouvrir", "Open"), () => run("xdg-open " + sh(text()))])
+        else if (it.kind === "mail") r.push(["send", T("Écrire", "Write"), () => run("xdg-open " + sh("mailto:" + x))])
+        else if (it.kind === "file") { r.push(["playi", T("Ouvrir", "Open"), () => run("xdg-open " + sh(pathOf(text())))]); r.push(["folder", T("Montrer le dossier", "Show in folder"), () => run("dolphin --select " + sh(pathOf(text())))]) }
+        else if (it.kind === "color") r.push(["palette", T("En rgb", "As rgb"), () => copyText(it.sub)])
+        else if (it.kind === "code" && detail && detail.id === it.id && detail.lines < 2)      // écrite dans Konsole, à valider avec Entrée
+            r.push(["term", T("Dans un terminal", "In a terminal"), () => { open = false; Quickshell.execDetached(["konsole", "-e", "bash", "-c", "read -e -r -p '$ ' -i \"$1\" c; s=${SHELL:-bash}; \"$s\" -ic \"$c\"; exec \"$s\"", "bash", text().replace(/^\$ /, "")]) }])
+        else if (it.kind === "image") {
+            r.push(["eye", T("En grand", "Full size"), () => run("xdg-open " + sh(it.path))])
+            r.push(["edit", T("Annoter", "Annotate"), () => { open = false; cmd(annot, ["clip-save", it.id]) }])
+            r.push([saved === 1 ? "check" : "download", saved === 1 ? T("Enregistrée", "Saved") : saved === 2 ? T("Raté", "Failed") : T("Dans Images", "To Pictures"), () => { if (!save.running) cmd(save, ["clip-save", it.id]) }]) }
+        else if (it.kind === "text" && x.length < 120) r.push(["search", T("Chercher", "Search"), () => run("xdg-open " + sh("https://duckduckgo.com/?q=" + encodeURIComponent(x)))])
+        if (phone) r.push(["phone", T("Au téléphone", "To phone"), () => { Quickshell.execDetached([ShellState.bin + "ambiance-helper", "phone-send", "clip", String(it.id)]); open = false }])
+        return r
+    }
+    Ask { id: annot; done: o => { if (o.ok) ShellState.annotate(o.path) } }
+    readonly property var aside: {
+        const it = cur, T = Config.tr, r = []
+        if (!it) return r
+        if (it.pin && !it.img) r.push(["note", it.label ? T("Renommer", "Rename") : T("Nommer", "Name it"), startName])
+        if (!it.sec) r.push(["pin", it.pin ? T("Détacher", "Unpin") : T("Épingler", "Pin"), () => pin(it)])
         r.push(["trash", T("Retirer", "Remove"), () => remove(it)])
         return r
     }
@@ -123,11 +187,56 @@ PanelWindow {
 
     component Txt: Text { color: cw.t.tx; font.family: cw.t.fontBody; font.pixelSize: 14; elide: Text.ElideRight; textFormat: Text.PlainText }
     component Key: Rectangle { property alias text: kt.text; width: Math.max(26, kt.implicitWidth + 16); height: 24; radius: 8; color: cw.t.surf; Txt { id: kt; anchors.centerIn: parent; font.pixelSize: 12; font.weight: Font.Bold; color: cw.t.mu } }
+    component Btn: Rectangle { id: bt; property string icon: ""; property string text: ""; property bool strong: false; signal clicked()
+        width: br.width + 28; height: 40; radius: 15; color: strong ? Theme.acc : bm.containsMouse ? cw.t.track : cw.t.surf; opacity: strong && bm.containsMouse ? 0.9 : 1
+        Row { id: br; anchors.centerIn: parent; spacing: 8
+            Icon { visible: bt.icon !== ""; name: bt.icon || "circle"; size: 15; color: bt.strong ? cw.t.af : cw.t.at; anchors.verticalCenter: parent.verticalCenter }
+            Txt { text: bt.text; font.pixelSize: 13; font.weight: Font.Bold; color: bt.strong ? cw.t.af : cw.t.tx; anchors.verticalCenter: parent.verticalCenter } }
+        MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bt.clicked() } }
+    // la coche : un rond vide au survol, le numéro d'ordre une fois cochée
+    component Tick: Rectangle { id: tk; property var it; property bool show: false; property color ink: cw.t.mu
+        readonly property int n: it ? cw.picks.indexOf(it.id) : -1
+        visible: cw.canCheck(it) && (n >= 0 || show); width: 22; height: 22; radius: 11; color: n >= 0 ? Theme.acc : "transparent"; border.width: n >= 0 ? 0 : 2; border.color: ink
+        Txt { visible: tk.n >= 0; anchors.centerIn: parent; text: tk.n + 1; font.pixelSize: 12; font.weight: Font.ExtraBold; color: cw.t.af }
+        MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: cw.check(tk.it) } }
+
+    component PinCard: Rectangle { id: pc; property var it; property int n; readonly property bool on: cw.sel === n
+        height: 62; radius: cw.t.radiusTile; color: on ? cw.t.soft : pm.containsMouse ? cw.t.track : cw.t.surf; border.width: on ? 2 : 0; border.color: Theme.acc
+        MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: (m) => { cw.sel = pc.n; if (m.modifiers & Qt.ControlModifier) cw.check(pc.it) } onDoubleClicked: cw.pick(pc.it) }
+        Icon { visible: !pt.ready; x: 15; anchors.verticalCenter: parent.verticalCenter; name: "pin"; size: 17; color: cw.t.at }
+        RoundArt { id: pt; visible: ready; x: 8; anchors.verticalCenter: parent.verticalCenter; width: 58; height: 46; radius: 10; source: pc.it.img ? "file://" + pc.it.path : "" }
+        Column { x: pt.ready ? 78 : 45; width: parent.width - x - 40; anchors.verticalCenter: parent.verticalCenter; spacing: 1
+            Txt { width: parent.width; maximumLineCount: 1; text: pc.it.label || pc.it.name; font.weight: Font.Bold }
+            Txt { width: parent.width; maximumLineCount: 1; text: pc.it.label && !pc.it.img ? pc.it.text : pc.it.sub; font.pixelSize: 12; color: cw.t.mu } }
+        Tick { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; it: pc.it; show: pc.on || pm.containsMouse } }
+
+    component Card: Rectangle { id: cd; property var it; property int n; readonly property bool on: cw.sel === n
+        readonly property bool pic: it.kind === "image" && art.ready
+        readonly property var e: cw.entry(it.app)
+        height: 168; radius: Theme.rc; color: on ? cw.t.soft : cm.containsMouse ? cw.t.track : cw.t.surf
+        RoundArt { id: art; anchors.fill: parent; radius: cd.radius; source: cd.it.img ? "file://" + cd.it.path : "" }
+        Rectangle { visible: cd.pic; width: parent.width; height: 74; topLeftRadius: cd.radius; topRightRadius: cd.radius; gradient: Gradient { GradientStop { position: 0; color: "#9a000000" } GradientStop { position: 1; color: "transparent" } } }
+        MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: (m) => { cw.sel = cd.n; if (m.modifiers & Qt.ControlModifier) cw.check(cd.it) } onDoubleClicked: cw.pick(cd.it) }
+        Row { x: 14; y: 12; height: 20; spacing: 7
+            Image { visible: !!cd.e; width: 18; height: 18; sourceSize: Qt.size(36, 36); anchors.verticalCenter: parent.verticalCenter; source: cd.e ? Quickshell.iconPath(cd.e.icon || "application-x-executable", "application-x-executable") : ""; smooth: true; mipmap: true }
+            Txt { anchors.verticalCenter: parent.verticalCenter; text: cw.ago(cd.it.t) || cd.it.sub; font.pixelSize: 12; font.weight: Font.DemiBold; color: cd.pic ? "white" : cw.t.mu } }
+        Tick { anchors.right: parent.right; anchors.rightMargin: 11; y: 11; it: cd.it; show: cd.on || cm.containsMouse }
+        Item { x: 14; y: 40; width: parent.width - 28; height: parent.height - 54; visible: !cd.pic
+            Txt { visible: cd.it.kind === "text" || cd.it.kind === "code"; anchors.fill: parent; wrapMode: Text.Wrap; text: cd.it.text || ""; font.family: cd.it.kind === "code" ? "monospace" : cw.t.fontBody; font.pixelSize: cd.it.kind === "code" ? 12 : 14; lineHeight: 1.12; font.weight: Font.Medium }
+            Rectangle { visible: cd.it.kind === "color"; width: parent.width; height: 68; radius: 11; color: visible ? cd.it.text : "transparent"; border.width: 1; border.color: cw.t.track }
+            Rectangle { visible: ["link", "file", "mail", "secret", "image"].indexOf(cd.it.kind) >= 0; anchors.bottom: names.top; anchors.bottomMargin: 8; width: 42; height: 42; radius: 12; color: cw.t.track; Icon { anchors.centerIn: parent; name: cd.it.icon; size: 20; color: cw.t.at } }
+            Column { id: names; visible: cd.it.kind !== "text" && cd.it.kind !== "code"; anchors.bottom: parent.bottom; width: parent.width; spacing: 1
+                readonly property bool open: cd.it.kind === "secret" && cd.on && cw.seen && !!cw.detail
+                Txt { width: parent.width; maximumLineCount: names.open ? 2 : 1; wrapMode: names.open ? Text.WrapAnywhere : Text.NoWrap; text: names.open ? cw.detail.text : cd.it.name; font.family: names.open ? "monospace" : cw.t.fontBody; font.weight: Font.Bold }
+                Txt { width: parent.width; maximumLineCount: 1; font.pixelSize: 12; color: cw.t.mu; elide: cd.it.kind === "file" ? Text.ElideMiddle : Text.ElideRight
+                    text: cd.it.kind === "secret" ? Config.tr("S'efface dans ", "Gone in ") + cw.left(cd.it.until) : cd.it.sub } } }
+        Rectangle { visible: cd.on; anchors.fill: parent; radius: cd.radius; color: "transparent"; border.width: 2.5; border.color: Theme.acc } }
+    function left(u) { const s = Math.max(0, Math.round((u - now) / 1000)); return s >= 60 ? Math.floor(s / 60) + " min " + String(s % 60).padStart(2, "0") : s + " s" }
 
     Glass {
         id: box
-        width: Math.min(cw.width - 80, 940); height: Math.min(cw.height - 240, 610)
-        x: (parent.width - width) / 2; y: Math.max(80, (parent.height - height) * 0.32); radius: Math.min(cw.t.radius + 4, 30)
+        width: Math.min(cw.width - 80, 1120); height: Math.min(cw.height - 170, 690)
+        x: (parent.width - width) / 2; y: Math.max(70, (parent.height - height) * 0.32); radius: Math.min(cw.t.radius + 4, 30)
         opacity: cw.open ? 1 : 0; scale: cw.open ? 1 : 0.97
         Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
         Behavior on scale { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutBack } }
@@ -137,25 +246,28 @@ PanelWindow {
             Icon { x: 26; anchors.verticalCenter: parent.verticalCenter; name: "clip"; size: 25; color: cw.t.at }
             TextInput {
                 id: field
-                x: 68; width: parent.width - 150; anchors.verticalCenter: parent.verticalCenter
+                x: 68; width: parent.width - 180; anchors.verticalCenter: parent.verticalCenter
                 color: cw.t.tx; font.family: cw.t.fontBody; font.pixelSize: 23; font.weight: Font.Medium; clip: true; selectByMouse: true; selectionColor: Theme.acc; selectedTextColor: cw.t.af
-                onTextChanged: { cw.query = text; cw.sel = 0; lv.positionViewAtBeginning() }
-                Keys.onEscapePressed: cw.open = false
-                Keys.onReturnPressed: cw.pick(cw.cur)
-                Keys.onEnterPressed: cw.pick(cw.cur)
-                Keys.onUpPressed: cw.go(-1)
-                Keys.onDownPressed: cw.go(1)
+                onTextChanged: { cw.query = text; if (text) { cw.sel = 0; lv.positionViewAtBeginning() } else cw.first() }
+                Keys.onEscapePressed: { if (cw.picks.length) cw.picks = []; else cw.open = false }
+                Keys.onReturnPressed: cw.copy()
+                Keys.onEnterPressed: cw.copy()
+                Keys.onUpPressed: cw.move(-1, 0)
+                Keys.onDownPressed: cw.move(1, 0)
+                Keys.onLeftPressed: (k) => { if (text) k.accepted = false; else cw.move(0, -1) }
+                Keys.onRightPressed: (k) => { if (text) k.accepted = false; else cw.move(0, 1) }
+                Keys.onSpacePressed: (k) => { if (text) k.accepted = false; else cw.check(cw.cur) }
                 Keys.onTabPressed: cw.setFilter(cw.filter + 1)
                 Keys.onBacktabPressed: cw.setFilter(cw.filter - 1)
                 Keys.onDeletePressed: (k) => { if (cursorPosition < text.length || selectedText) k.accepted = false; else cw.remove(cw.cur) }
-                Keys.onPressed: (k) => { if (k.key === Qt.Key_P && (k.modifiers & Qt.ControlModifier)) { cw.pin(cw.cur); k.accepted = true } }
+                Keys.onPressed: (k) => { if (!(k.modifiers & Qt.ControlModifier)) return; if (k.key === Qt.Key_P) { cw.pin(cw.cur); k.accepted = true } else if (k.key === Qt.Key_E) { cw.startEdit(); k.accepted = true } }
                 Text { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; width: parent.width; elide: Text.ElideRight
                     text: Config.tr("Chercher dans ce que tu as copié", "Search what you copied"); color: cw.t.mu; font: parent.font }
             }
             Key { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; text: "Meta + V" }
         }
         Row { id: chips; x: 22; y: head.height; spacing: 8
-            Repeater { model: [["spark", "Tout", "All"], ["note", "Textes", "Text"], ["globe", "Liens", "Links"], ["image", "Images", "Images"], ["pin", "Épinglés", "Pinned"]]
+            Repeater { model: cw.kinds
                 delegate: Rectangle { id: ch; required property var modelData; required property int index; readonly property bool on: cw.filter === index; width: cr.width + 28; height: 34; radius: 17; color: on ? Theme.acc : chm.containsMouse ? cw.t.track : cw.t.surf
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
                     Row { id: cr; anchors.centerIn: parent; spacing: 8
@@ -174,88 +286,71 @@ PanelWindow {
             MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { cw.wipe(); field.forceActiveFocus() } }
         }
         Rectangle { id: hr; y: chips.y + chips.height + 14; width: parent.width; height: 1; color: cw.t.track }
-        Rectangle { visible: !!cw.cur; x: lv.x + lv.width + 11; y: hr.y; width: 1; height: foot.y - y; color: cw.t.track }
 
         ListView {
             id: lv
-            x: 12; y: hr.y + 8; width: parent.width - 340 - 24; height: foot.y - y - 4
-            clip: true; boundsBehavior: Flickable.StopAtBounds; cacheBuffer: 400
-            model: cw.open || box.opacity > 0.01 ? cw.shown : []
+            x: 20; y: hr.y + 1; width: parent.width - 40; height: foot.y - y
+            bottomMargin: 12; clip: true; boundsBehavior: Flickable.StopAtBounds; cacheBuffer: 500; spacing: 0
+            model: cw.alive ? cw.rows : []
             delegate: Item {
                 id: li
                 required property var modelData
-                required property int index
-                readonly property bool on: index === cw.sel
-                readonly property string title: cw.nPin && index === 0 && modelData.pin ? Config.tr("Épinglés", "Pinned") : index === cw.nPin ? Config.tr("Copié récemment", "Recently copied") : ""
-                width: lv.width; height: 58 + (title ? 32 : 0)
-                Txt { visible: li.title !== ""; x: 12; y: 10; text: li.title; font.pixelSize: 12; font.weight: Font.Bold; color: cw.t.mu }
-                Rectangle {
-                    y: parent.height - 57; width: parent.width; height: 56; radius: cw.t.radiusTile; color: li.on ? cw.t.soft : "transparent"
-                    Rectangle {   // couleur, vignette de l'image, ou pictogramme
-                        x: 11; anchors.verticalCenter: parent.verticalCenter; width: 42; height: 42; radius: 12
-                        color: li.modelData.kind === "color" ? li.modelData.text : cw.t.surf
-                        border.width: li.modelData.kind === "color" ? 1 : 0; border.color: cw.t.track
-                        Icon { visible: li.modelData.kind !== "color" && !th.ready; anchors.centerIn: parent; name: li.modelData.icon; size: 20; color: cw.t.at }
-                        RoundArt { id: th; anchors.fill: parent; radius: 12; source: li.modelData.img ? "file://" + li.modelData.path : "" } }
-                    Column { x: 67; width: parent.width - x - (li.on ? 92 : 14) - (li.modelData.pin ? 20 : 0); anchors.verticalCenter: parent.verticalCenter; spacing: 1
-                        Txt { width: parent.width; text: li.modelData.name; maximumLineCount: 1; font.pixelSize: 15; font.weight: Font.Bold }
-                        Txt { width: parent.width; text: li.modelData.sub; maximumLineCount: 1; elide: li.modelData.kind === "file" ? Text.ElideMiddle : Text.ElideRight; font.pixelSize: 12; color: cw.t.mu } }
-                    Icon { visible: li.modelData.pin; anchors.right: parent.right; anchors.rightMargin: li.on ? 88 : 14; anchors.verticalCenter: parent.verticalCenter; name: "pin"; size: 13; color: cw.t.at }
-                    Key { visible: li.on; anchors.right: parent.right; anchors.rightMargin: 13; anchors.verticalCenter: parent.verticalCenter; text: Config.tr("Entrée", "Enter") }
-                    MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        onPositionChanged: cw.sel = li.index
-                        onClicked: (m) => { if (m.button === Qt.RightButton) cw.pin(li.modelData); else cw.pick(li.modelData) } }
-                }
+                width: lv.width; height: modelData.sec ? 36 : modelData.pins ? 72 : 178
+                Txt { visible: !!li.modelData.sec; x: 8; anchors.bottom: parent.bottom; anchors.bottomMargin: 7; text: li.modelData.sec || ""; font.pixelSize: 12; font.weight: Font.Bold; color: cw.t.mu }
+                Row { spacing: 10
+                    Repeater { model: li.modelData.pins || []; delegate: PinCard { required property var modelData; required property int index; width: (li.width - 20) / 3; it: modelData; n: li.modelData.i + index } }
+                    Repeater { model: li.modelData.cards || []; delegate: Card { required property var modelData; required property int index; width: (li.width - (cw.cols - 1) * 10) / cw.cols; it: modelData; n: li.modelData.i + index } } }
             }
         }
-        ScrollHint { target: lv; color: Theme.solid; accent: cw.t.acc }
+        ScrollHint { target: lv; barOut: 12; color: Theme.solid; accent: cw.t.acc }
 
-        Column {   // rien à montrer
-            visible: cw.loaded && !cw.shown.length
-            x: (box.width - width) / 2; y: hr.y + (foot.y - hr.y - height) / 2; spacing: 12; width: 420
-            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 78; height: 78; radius: 24; color: cw.t.surf; Icon { anchors.centerIn: parent; name: cw.query ? "search" : cw.filter === 4 ? "pin" : "clip"; size: 34; color: cw.t.at } }
-            Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 18; font.weight: Font.Bold
-                text: cw.query ? Config.tr("Rien trouvé", "Nothing found") : cw.filter === 4 ? Config.tr("Rien d'épinglé", "Nothing pinned") : Config.tr("Rien ici pour l'instant", "Nothing here yet") }
-            Txt { width: parent.width; horizontalAlignment: Text.AlignHCenter; color: cw.t.mu; wrapMode: Text.Wrap
-                text: cw.query ? Config.tr("Essaie un autre mot, ou un autre filtre", "Try another word, or another filter") : cw.filter === 4 ? Config.tr("Ctrl+P ou un clic droit pour garder quelque chose ici", "Ctrl+P or right-click to keep something here") : Config.tr("Copie un texte ou une image, il arrivera ici", "Copy some text or an image, it will show up here") }
-        }
+        Column { visible: cw.loaded && !cw.shown.length; anchors.horizontalCenter: parent.horizontalCenter; y: hr.y + 130; spacing: 14
+            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 78; height: 78; radius: 24; color: cw.t.surf; Icon { anchors.centerIn: parent; name: cw.query ? "search" : cw.kinds[cw.filter][0] === "spark" ? "clip" : cw.kinds[cw.filter][0]; size: 34; color: cw.t.at } }
+            Txt { anchors.horizontalCenter: parent.horizontalCenter; text: cw.query ? Config.tr("Rien de copié qui ressemble à ça", "Nothing copied looks like that") : Config.tr("Rien ici pour l'instant", "Nothing here yet"); font.pixelSize: 16; font.weight: Font.Bold }
+            Txt { visible: !cw.query; anchors.horizontalCenter: parent.horizontalCenter; text: Config.tr("Ce que tu copies arrive ici tout seul", "What you copy shows up here on its own"); color: cw.t.mu } }
 
-        // ---- à droite : l'aperçu et ce qu'on peut en faire
-        Column {
-            id: side
-            visible: !!cw.cur
-            x: lv.x + lv.width + 34; width: box.width - x - 24; y: hr.y + 22; spacing: 5
-            readonly property string k: cw.cur ? cw.cur.kind : ""
-            // la place laissée par les boutons
-            readonly property real room: foot.y - y - 14 - 22 - 15 - (cw.doable.length * 45)
-            Rectangle {
-                width: parent.width; height: Math.max(90, side.room); radius: cw.t.radiusTile; color: side.k === "color" ? cw.cur.text : cw.t.surf
-                border.width: side.k === "color" ? 1 : 0; border.color: cw.t.track
-                Image { visible: side.k === "image"; anchors.fill: parent; anchors.margins: 8; source: side.k === "image" ? "file://" + cw.cur.path : ""; fillMode: Image.PreserveAspectFit; asynchronous: true; smooth: true; mipmap: true; sourceSize: Qt.size(900, 900) }
-                Flickable {
-                    id: textFlick
-                    visible: side.k !== "image" && side.k !== "color"; anchors.fill: parent; anchors.margins: 14; clip: true; contentHeight: body.implicitHeight; boundsBehavior: Flickable.StopAtBounds
-                    Text { id: body; width: textFlick.width; textFormat: Text.PlainText; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; color: cw.t.tx
-                        font.family: side.k === "code" ? "monospace" : cw.t.fontBody; font.pixelSize: side.k === "code" ? 13 : 14; lineHeight: 1.15
-                        text: cw.detail && cw.detail.id === cw.curId ? cw.detail.text + (cw.detail.chars > 6000 ? "\n…" : "") : cw.cur ? cw.cur.text || "" : "" }
-                }
-            }
-            Txt { width: parent.width; height: 22; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font.pixelSize: 12; color: cw.t.mu
-                text: !cw.cur ? "" : side.k === "image" ? cw.cur.name + ", " + cw.cur.sub : side.k === "color" ? cw.cur.name + ", " + cw.cur.sub : cw.detail ? cw.detail.chars + Config.tr(" caractère", " character") + (cw.detail.chars > 1 ? "s" : "") + (cw.detail.lines > 1 ? ", " + cw.detail.lines + Config.tr(" lignes", " lines") : "") : "" }
-            Repeater { model: cw.doable
-                delegate: Rectangle { id: dob; required property var modelData; width: side.width; height: 40; radius: cw.t.radiusTile; color: dm.containsMouse ? cw.t.track : cw.t.surf
-                    Behavior on color { ColorAnimation { duration: Motion.fast } }
-                    Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; name: dob.modelData[0]; size: 16; color: cw.t.at }
-                    Txt { x: 40; width: parent.width - 50; anchors.verticalCenter: parent.verticalCenter; text: dob.modelData[1]; font.weight: Font.DemiBold }
-                    MouseArea { id: dm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { dob.modelData[2](); if (cw.open) field.forceActiveFocus() } } } }
-        }
-
-        Item { id: foot; anchors.bottom: parent.bottom; width: parent.width; height: 44
+        // ---- en bas : ce qu'on peut en faire
+        Item { id: foot; anchors.bottom: parent.bottom; width: parent.width; height: cw.mode === "edit" ? 178 : 64
+            Behavior on height { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic; onRunningChanged: if (!running && cw.mode === "edit") cw.reveal(cw.sel) } }
+            clip: true
             Rectangle { width: parent.width; height: 1; color: cw.t.track }
-            component Hint: Row { property alias k: hk.text; property alias text: ht.text; spacing: 8; Key { id: hk } Txt { id: ht; font.pixelSize: 13; color: cw.t.mu; anchors.verticalCenter: parent.verticalCenter } }
-            Row { x: 22; anchors.verticalCenter: parent.verticalCenter; spacing: 20
-                Hint { k: "↑ ↓"; text: Config.tr("choisir", "choose") } Hint { k: Config.tr("Entrée", "Enter"); text: Config.tr("copier", "copy") } Hint { k: "Tab"; text: Config.tr("filtre suivant", "next filter") }
-                Hint { k: "Ctrl + P"; text: Config.tr("épingler", "pin") } Hint { k: Config.tr("Suppr", "Del"); text: Config.tr("retirer", "remove") } }
-            Hint { anchors.right: parent.right; anchors.rightMargin: 22; anchors.verticalCenter: parent.verticalCenter; k: Config.tr("Échap", "Esc"); text: Config.tr("fermer", "close") } }
+            Row { visible: !cw.mode && !cw.many && !!cw.cur; x: 20; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                Btn { strong: true; icon: "copy"; text: Config.tr("Copier", "Copy"); onClicked: cw.pick(cw.cur) }
+                Repeater { model: cw.doable; delegate: Btn { required property var modelData; icon: modelData[0]; text: modelData[1]; onClicked: modelData[2]() } } }
+            Row { visible: !cw.mode && !cw.many && !!cw.cur; anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                Repeater { model: cw.aside; delegate: Btn { required property var modelData; icon: modelData[0]; text: modelData[1]; onClicked: modelData[2]() } } }
+            // plusieurs textes cochés
+            Row { visible: !cw.mode && cw.many; x: 26; anchors.verticalCenter: parent.verticalCenter; spacing: 12
+                Txt { text: cw.picks.length + Config.tr(" éléments", " items"); font.pixelSize: 15; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+                Txt { text: Config.tr("Collés l'un sous l'autre, dans l'ordre où tu les as cochés", "Pasted one below the other, in the order you ticked them"); font.pixelSize: 13; color: cw.t.mu; anchors.verticalCenter: parent.verticalCenter } }
+            Row { visible: !cw.mode && cw.many; anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                Btn { icon: "x"; text: Config.tr("Tout décocher", "Untick all"); onClicked: { cw.picks = []; field.forceActiveFocus() } }
+                Btn { strong: true; icon: "copy"; text: Config.tr("Copier ensemble", "Copy together"); onClicked: cw.copy() } }
+            // modifier avant de copier
+            Item { visible: cw.mode === "edit"; anchors.fill: parent
+                Rectangle { x: 20; y: 12; width: parent.width - 40; height: 104; radius: cw.t.radiusTile; color: cw.t.surf; border.width: 2; border.color: Theme.acc
+                    Flickable { id: ef; anchors.fill: parent; anchors.margins: 12; clip: true; contentHeight: edit.height; boundsBehavior: Flickable.StopAtBounds
+                        TextEdit { id: edit; width: ef.width; color: cw.t.tx; font.family: cw.t.fontBody; font.pixelSize: 15; wrapMode: TextEdit.Wrap; textFormat: TextEdit.PlainText; selectByMouse: true; selectionColor: Theme.acc; selectedTextColor: cw.t.af
+                            onCursorRectangleChanged: { const r = cursorRectangle; if (r.y < ef.contentY) ef.contentY = r.y; else if (r.y + r.height > ef.contentY + ef.height) ef.contentY = r.y + r.height - ef.height }
+                            Keys.onEscapePressed: cw.leaveMode()
+                            Keys.onPressed: (k) => { if ((k.key === Qt.Key_Return || k.key === Qt.Key_Enter) && (k.modifiers & Qt.ControlModifier)) { k.accepted = true; cw.copyText(text) } } } } }
+                Row { x: 20; y: 126; spacing: 8
+                    Btn { text: Config.tr("Sur une ligne", "On one line"); onClicked: { edit.text = edit.text.replace(/\s*\n\s*/g, " ").trim(); edit.forceActiveFocus() } }
+                    Btn { text: Config.tr("MAJUSCULES", "UPPERCASE"); onClicked: { edit.text = edit.text.toUpperCase(); edit.forceActiveFocus() } }
+                    Btn { text: Config.tr("minuscules", "lowercase"); onClicked: { edit.text = edit.text.toLowerCase(); edit.forceActiveFocus() } } }
+                Row { anchors.right: parent.right; anchors.rightMargin: 20; y: 126; spacing: 8
+                    Btn { icon: "x"; text: Config.tr("Annuler", "Cancel"); onClicked: cw.leaveMode() }
+                    Btn { strong: true; icon: "copy"; text: Config.tr("Copier le texte modifié", "Copy the edited text"); onClicked: cw.copyText(edit.text) } } }
+            // donner un nom à un épinglé
+            Item { visible: cw.mode === "name"; anchors.fill: parent
+                Rectangle { x: 20; anchors.verticalCenter: parent.verticalCenter; width: 420; height: 42; radius: cw.t.radiusTile; color: cw.t.surf; border.width: 2; border.color: Theme.acc
+                    TextInput { id: nameF; x: 14; width: parent.width - 28; anchors.verticalCenter: parent.verticalCenter; clip: true; maximumLength: 40; color: cw.t.tx; font.family: cw.t.fontBody; font.pixelSize: 15; selectByMouse: true; selectionColor: Theme.acc; selectedTextColor: cw.t.af
+                        function ok() { const it = cw.cur, n = text.trim(); cw.leaveMode(); if (it && !act.running) cw.cmd(act, ["clip-name", String(it.id), n]) }
+                        Keys.onEscapePressed: cw.leaveMode(); Keys.onReturnPressed: ok(); Keys.onEnterPressed: ok()
+                        Txt { visible: !parent.text; anchors.verticalCenter: parent.verticalCenter; text: Config.tr("Un nom, par exemple « Mon adresse »", "A name, like \"My address\""); font.pixelSize: 15; color: cw.t.mu } } }
+                Row { x: 452; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                    Btn { strong: true; icon: "check"; text: Config.tr("Garder ce nom", "Keep this name"); onClicked: nameF.ok() }
+                    Btn { icon: "x"; text: Config.tr("Annuler", "Cancel"); onClicked: cw.leaveMode() } } }
+        }
     }
 }
