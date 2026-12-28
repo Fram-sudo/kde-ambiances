@@ -91,6 +91,14 @@ Turn them on and the pill reminds you of the five prayers for your city. The til
 
 <br clear="all">
 
+<img src="docs/media/consommation.webp" align="right" width="462" alt="Light on a laptop">
+
+### Light on a laptop
+
+On a laptop, the living wallpaper slows down a little and rests when you're away. The dock and the panel stay just as fast. Pick it in Settings > Power use, with a button to measure it.
+
+<br clear="all">
+
 There are also screenshots you can annotate, a lock screen with your music, desktop colours that move with sound, and a shortcut cheat sheet with <kbd>Meta</kbd> + <kbd>/</kbd>.
 
 <details>
@@ -277,7 +285,8 @@ Rest the cursor on anything: a bubble says what it is and what it does. The penc
 <br>
 
 - The animated wallpaper runs whenever the desktop can be seen and pauses when it's invisible (fullscreen, locked screen). After five minutes paused, it frees its memory.
-- On a laptop on battery, it switches to Saver (configurable).
+- It also pauses when a maximised window hides it completely, and behind the control centre.
+- Three profiles in Settings > Power use: Full (60 frames per second), Light (30, and paused after three minutes without touching the PC), or Automatic, which picks Light on a laptop.
 - The sound effect only runs when sound is playing.
 - `ambiance diag` shows what each part of the theme uses.
 

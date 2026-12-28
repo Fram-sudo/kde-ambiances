@@ -91,6 +91,14 @@ Si tu les actives, la pastille te rappelle les cinq prières de ta ville. La tui
 
 <br clear="all">
 
+<img src="docs/media/consommation.webp" align="right" width="462" alt="Léger sur un portable">
+
+### Léger sur un portable
+
+Sur un portable, le fond animé ralentit un peu et se repose quand tu n'es pas là. Le dock et le centre restent aussi rapides. Ça se choisit dans Réglages > Consommation, avec un bouton pour mesurer.
+
+<br clear="all">
+
 Il y a aussi les captures à annoter, un écran de verrouillage avec ta musique, les couleurs du bureau qui bougent avec le son, et un aide-mémoire des raccourcis avec <kbd>Meta</kbd> + <kbd>/</kbd>.
 
 <details>
@@ -279,7 +287,8 @@ Laisse le curseur sur un élément : une bulle dit ce que c'est et ce qu'il fait
 <br>
 
 - Le fond animé tourne dès que le bureau peut se voir, et se met en pause quand il est invisible (plein écran, écran verrouillé). Après cinq minutes de pause, il libère sa mémoire.
-- Sur un portable sur batterie, il passe en Économe (réglable).
+- Il se met aussi en pause quand une fenêtre agrandie le cache en entier, et derrière le centre de contrôle.
+- Trois profils dans Réglages > Consommation : Complet (60 images par seconde), Léger (30, et en pause après trois minutes sans toucher au PC), ou Automatique, qui prend Léger sur un portable.
 - L'effet sonore ne tourne que quand du son joue.
 - `ambiance diag` montre ce que consomme chaque morceau du thème.
 
