@@ -134,6 +134,7 @@ def apps():
         "ddcutil": has("ddcutil"),
         "solaar": has("solaar"),
         "spectacle": has("spectacle"),
+        "apt": os.path.exists("/var/lib/dpkg/status") and not os.path.isdir("/var/lib/pacman/local"),
         "checkupdates": has("checkupdates"),
         "aurHelper": next((h for h in ("paru", "yay") if shutil.which(h)), ""),
     }

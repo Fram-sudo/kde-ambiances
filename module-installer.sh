@@ -7,27 +7,36 @@ S="$HOME/.local/share/ambiances"; B="$HOME/.local/bin"; U="$HOME/.config/systemd
 SAVE="$S/sauvegarde"
 [ "${1:-}" = --besoin-root ] || [ -d "$HOME/.local/share/plasma/look-and-feel/com.framana.ambiances.sakura" ] || { echo "Installe d'abord la base : ./installer.sh"; exit 1; }
 
-PAQUETS=(quickshell cava python-gobject qt6-websockets qt6-webengine wl-clipboard libnotify kde-cli-tools ddcutil cliphist)
+. ./paquets.sh   # FAMILLE (arch ou debian), PAQUETS et de quoi les installer
 # Tout ce qui demande le mot de passe est ici. Si rien n'y a changé depuis la dernière fois, on saute :
 # la plupart des mises à jour se font donc sans mot de passe.
-signature() { { sed -n '/^# >>> root/,/^# <<< root/p' module-installer.sh; echo "${PAQUETS[*]}"; grep '\.ttf ' installer.sh; find color-schemes desktoptheme cursors module/ambiance-connexion \( -type f -o -type l \) | LC_ALL=C sort | while IFS= read -r f; do if [ -L "$f" ]; then readlink "$f"; else sha1sum "$f"; fi; done; } | sha1sum | cut -d' ' -f1; }
-besoin_root() { [ "$(cat "$S/root.sig" 2>/dev/null)" != "$(signature)" ] || ! pacman -Q "${PAQUETS[@]}" >/dev/null 2>&1 || [ ! -x /usr/local/bin/ambiance-connexion ]; }
+signature() { { sed -n '/^# >>> root/,/^# <<< root/p' module-installer.sh; echo "${PAQUETS[*]} ${FABRIQUE[*]:-}"; grep '\.ttf ' installer.sh; find color-schemes desktoptheme cursors module/ambiance-connexion \( -type f -o -type l \) | LC_ALL=C sort | while IFS= read -r f; do if [ -L "$f" ]; then readlink "$f"; else sha1sum "$f"; fi; done; } | sha1sum | cut -d' ' -f1; }
+besoin_root() { [ "$(cat "$S/root.sig" 2>/dev/null)" != "$(signature)" ] || [ -n "$(paquets_manquants)" ] || [ ! -x /usr/local/bin/ambiance-connexion ]; }
 if [ "${1:-}" = --besoin-root ]; then if besoin_root; then echo oui; else echo non; fi; exit 0; fi
 if besoin_root; then
 # >>> root
-echo "1/6 Paquets nécessaires (snap-pac fait un snapshot automatiquement)"
-sudo pacman -S --needed --noconfirm "${PAQUETS[@]}"
+echo "1/6 Paquets nécessaires"
+paquets_installer
 
 # luminosité des écrans externes (DDC/CI)
 echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf >/dev/null; sudo modprobe i2c-dev 2>/dev/null || true   # déjà intégré au noyau, ou chargé au prochain démarrage
 # polices des ambiances pour tout le système (écran de connexion compris)
-if [ -d "$HOME/.local/share/fonts/ambiances" ]; then sudo mkdir -p /usr/local/share/fonts/ambiances; sudo cp -f "$HOME"/.local/share/fonts/ambiances/*.ttf /usr/local/share/fonts/ambiances/ 2>/dev/null; sudo fc-cache -f /usr/local/share/fonts/ambiances >/dev/null; fi
+if [ -d "$HOME/.local/share/fonts/ambiances" ]; then sudo mkdir -p /usr/local/share/fonts/ambiances; sudo cp -f "$HOME"/.local/share/fonts/ambiances/*.ttf /usr/local/share/fonts/ambiances/ 2>/dev/null || true; sudo fc-cache -f /usr/local/share/fonts/ambiances >/dev/null || true; fi
 
 # image de l'écran de connexion, mise à jour à chaque changement d'ambiance
 sudo install -d -m 755 /usr/local/share/ambiances
 [ -f /usr/local/share/ambiances/connexion.png ] || sudo install -m 644 -o "$USER" "$HOME/.local/share/wallpapers/Ambiances/ambiance-sakura.jpg" /usr/local/share/ambiances/connexion.png
 # l'écran de connexion lit directement cette image (ses réglages copient sinon une image figée ailleurs)
 [ -f /etc/plasmalogin.conf ] && sudo kwriteconfig6 --file /etc/plasmalogin.conf --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file:///usr/local/share/ambiances/connexion.png"
+
+# SDDM (Ubuntu, TUXEDO OS, KDE neon…) : son thème prend la même image ; son réglage d'avant est gardé à côté
+if command -v sddm >/dev/null && [ ! -f /etc/plasmalogin.conf ]; then
+  t=$(cat /usr/lib/sddm/sddm.conf.d/*.conf /etc/sddm.conf.d/*.conf /etc/sddm.conf 2>/dev/null | sed -n 's/^Current=\(.*\)$/\1/p' | tail -1 || true); t="/usr/share/sddm/themes/${t:-breeze}"
+  if grep -qs '^background=' "$t/theme.conf"; then
+    [ ! -f "$t/theme.conf.user" ] || grep -qs /usr/local/share/ambiances "$t/theme.conf.user" || sudo cp -f "$t/theme.conf.user" "$t/theme.conf.user.avant-ambiances"
+    printf '[General]\ntype=image\nbackground=/usr/local/share/ambiances/connexion.png\n' | sudo tee "$t/theme.conf.user" >/dev/null
+  fi
+fi
 
 # écran de connexion : couleurs, police et style de l'ambiance (règle sudo limitée à un seul script)
 C=/usr/local/share/ambiances/connexion; T=$(mktemp -d)
@@ -48,6 +57,12 @@ sudo visudo -cf /etc/sudoers.d/ambiances >/dev/null || sudo rm -f /etc/sudoers.d
 # <<< root
 mkdir -p "$S"; signature > "$S/root.sig"
 else echo "1/6 Paquets et écran de connexion : rien de nouveau, pas besoin du mot de passe"; fi
+# Quickshell : celui des paquets, ou le nôtre quand le système n'en a pas (Ubuntu 24.04, TUXEDO OS). Avant de toucher au bureau.
+mkdir -p "$S"; cp -f quickshell.sh "$S/"; rm -rf "$S/quickshell"; cp -r quickshell "$S/"; chmod +x "$S/quickshell.sh"
+if [ "$FAMILLE" = debian ] && ! quickshell_du_systeme; then "$S/quickshell.sh" fabriquer
+else "$S/quickshell.sh" retirer; fi
+QS=qs; [ ! -x "$B/qs" ] || QS="$B/qs"   # un raccourci clavier ne connaît pas toujours ~/.local/bin
+verifier_outils
 
 echo "2/6 Sauvegarde de ta disposition actuelle"
 mkdir -p "$SAVE" "$B" "$U" "$A"
@@ -80,7 +95,7 @@ cat > "$A/ambiances-cc.desktop" <<D
 [Desktop Entry]
 Type=Application
 Name=Ambiances : centre de contrôle
-Exec=qs -p $S/shell ipc call cc toggle
+Exec=$QS -p $S/shell ipc call cc toggle
 X-KDE-Shortcuts=Meta+C
 NoDisplay=true
 D
@@ -88,7 +103,7 @@ cat > "$A/ambiances-clip.desktop" <<D
 [Desktop Entry]
 Type=Application
 Name=Ambiances : presse-papiers
-Exec=qs -p $S/shell ipc call clip toggle
+Exec=$QS -p $S/shell ipc call clip toggle
 X-KDE-Shortcuts=Meta+V
 NoDisplay=true
 D
@@ -128,7 +143,7 @@ cat > "$A/ambiances-aide.desktop" <<D
 [Desktop Entry]
 Type=Application
 Name=Ambiances : aide-mémoire des raccourcis
-Exec=qs -p $S/shell ipc call aide toggle
+Exec=$QS -p $S/shell ipc call aide toggle
 X-KDE-Shortcuts=Meta+/,Meta+F1
 NoDisplay=true
 D
@@ -159,7 +174,7 @@ cat > "$A/ambiances-quitter.desktop" <<D
 [Desktop Entry]
 Type=Application
 Name=Ambiances : quitter
-Exec=sh -c "qs -p $S/shell ipc call quitter toggle || gdbus call --session --dest org.kde.LogoutPrompt --object-path /LogoutPrompt --method org.kde.LogoutPrompt.promptAll"
+Exec=sh -c "$QS -p $S/shell ipc call quitter toggle || gdbus call --session --dest org.kde.LogoutPrompt --object-path /LogoutPrompt --method org.kde.LogoutPrompt.promptAll"
 X-KDE-Shortcuts=Ctrl+Alt+Del
 NoDisplay=true
 D

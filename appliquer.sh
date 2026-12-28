@@ -17,7 +17,7 @@ fi
 plasma-apply-colorscheme "Ambiance$vn" >/dev/null 2>&1 & pids+=($!)
 plasma-apply-desktoptheme "ambiance-$v" >/dev/null 2>&1 & pids+=($!)
 ( plasma-apply-cursortheme "Ambiance-$n" >/dev/null 2>&1 || echo "curseur Ambiance-$n refusé par KDE" ) & pids+=($!)
-( [ -x /usr/lib/plasma-changeicons ] && /usr/lib/plasma-changeicons "$icons" >/dev/null 2>&1 ) & pids+=($!)
+( for c in /usr/lib/plasma-changeicons /usr/lib/*/libexec/plasma-changeicons /usr/libexec/plasma-changeicons; do [ -x "$c" ] && { "$c" "$icons" >/dev/null 2>&1; break; }; done ) & pids+=($!)
 gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript "
 desktops().forEach(d => {
   d.wallpaperPlugin = 'com.framana.ambiances.wallpaper';

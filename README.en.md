@@ -112,13 +112,15 @@ There are also screenshots you can annotate, a lock screen with your music, desk
 
 ## Install
 
-You need CachyOS, EndeavourOS, Manjaro or another Arch-based distro, with KDE Plasma 6 in a Wayland session. Open a terminal and paste this:
+You need KDE Plasma 6 in a Wayland session, on CachyOS, EndeavourOS, Manjaro or another Arch-based distro. TUXEDO OS works too, with the same command. Open a terminal and paste this:
 
 ```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Fram-sudo/kde-ambiances/main/install.sh)"
 ```
 
 The script checks your setup before touching anything, then asks for your password to install a few packages. Log out, log back in, and that's it.
+
+**On TUXEDO OS**, it also builds Quickshell, the engine behind the dock, which isn't in the repositories. Allow 2 to 10 extra minutes the first time. Other Ubuntu or Debian-based systems with Plasma 6 should work, but haven't been tried.
 
 **Not your thing?** Type `ambiance uninstall`. Your previous taskbar and login screen come back.
 
@@ -179,7 +181,7 @@ Your settings, tiles and shortcuts stay as they are. To check for a new version:
 
 | Command | What goes | What stays |
 |---|---|---|
-| `ambiance uninstall` | The theme. Breeze Dark, your taskbar and the original login screen come back | Your settings and the theme's folder, so you can reinstall |
+| `ambiance uninstall` | The theme. Your previous theme, your taskbar and the original login screen come back | Your settings and the theme's folder, so you can reinstall |
 | `ambiance uninstall tout` | All of the above, plus your settings, the clipboard history and the theme's folder. It asks for confirmation (type `oui` or `yes`) | Your screenshots |
 
 Log out and back in to finish.
@@ -298,6 +300,7 @@ Rest the cursor on anything: a bubble says what it is and what it does. The penc
 |---|---|
 | You can't find the theme's folder | `ambiance ouvrir` |
 | `ambiance`: command not found | `~/.local/bin/ambiance infos`. If that fails too, run the install command again |
+| The dock is gone after a system update | `ambiance reparer` |
 | You don't like the theme | `ambiance uninstall`, then log out |
 | Empty desktop, no bar or dock | Alt+F2, type `konsole`, then `ambiance uninstall` |
 | Lock screen refuses your password | Ctrl+Alt+F3, log in, `loginctl unlock-sessions`, then Ctrl+Alt+F1 (or F2) |

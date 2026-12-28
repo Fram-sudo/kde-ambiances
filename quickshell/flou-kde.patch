@@ -1,0 +1,222 @@
+diff --git a/src/wayland/background_effect/CMakeLists.txt b/src/wayland/background_effect/CMakeLists.txt
+index f45f94d..43688b9 100644
+--- a/src/wayland/background_effect/CMakeLists.txt
++++ b/src/wayland/background_effect/CMakeLists.txt
+@@ -14,9 +14,11 @@ install_qml_module(quickshell-wayland-background-effect)
+ 
+ wl_proto(wlp-background-effect ext-background-effect-v1 "${WAYLAND_PROTOCOLS}/staging/ext-background-effect")
+ 
++wl_proto(wlp-kde-blur org-kde-kwin-blur "${CMAKE_CURRENT_SOURCE_DIR}")
++
+ target_link_libraries(quickshell-wayland-background-effect PRIVATE
+ 	Qt::Quick Qt::WaylandClient Qt::WaylandClientPrivate wayland-client
+-	wlp-background-effect
++	wlp-background-effect wlp-kde-blur
+ )
+ 
+ qs_module_pch(quickshell-wayland-background-effect)
+diff --git a/src/wayland/background_effect/manager.cpp b/src/wayland/background_effect/manager.cpp
+index 4cb06f1..9f36b61 100644
+--- a/src/wayland/background_effect/manager.cpp
++++ b/src/wayland/background_effect/manager.cpp
+@@ -35,4 +35,16 @@ BackgroundEffectManager* BackgroundEffectManager::instance() {
+ 	return instance->isInitialized() ? instance : nullptr;
+ }
+ 
++KdeBlurManager::KdeBlurManager(): QWaylandClientExtensionTemplate(1) { this->initialize(); }
++
++BackgroundEffectSurface*
++KdeBlurManager::createEffectSurface(QtWaylandClient::QWaylandWindow* window) {
++	return new BackgroundEffectSurface(this, window->surface());
++}
++
++KdeBlurManager* KdeBlurManager::instance() {
++	static auto* instance = new KdeBlurManager(); // NOLINT
++	return instance->isInitialized() ? instance : nullptr;
++}
++
+ } // namespace qs::wayland::background_effect::impl
+diff --git a/src/wayland/background_effect/manager.hpp b/src/wayland/background_effect/manager.hpp
+index 6c2e981..939d160 100644
+--- a/src/wayland/background_effect/manager.hpp
++++ b/src/wayland/background_effect/manager.hpp
+@@ -4,6 +4,7 @@
+ #include <qobject.h>
+ #include <qtmetamacros.h>
+ #include <qwayland-ext-background-effect-v1.h>
++#include <qwayland-org-kde-kwin-blur.h>
+ #include <qwaylandclientextension.h>
+ 
+ #include "surface.hpp"
+@@ -34,4 +35,18 @@ private:
+ 	bool mBlurAvailable = false;
+ };
+ 
++/// KWin before Plasma 6.7 only knows its own older blur protocol.
++class KdeBlurManager
++    : public QWaylandClientExtensionTemplate<KdeBlurManager>
++    , public QtWayland::org_kde_kwin_blur_manager {
++	Q_OBJECT;
++
++public:
++	explicit KdeBlurManager();
++
++	BackgroundEffectSurface* createEffectSurface(QtWaylandClient::QWaylandWindow* window);
++
++	static KdeBlurManager* instance();
++};
++
+ } // namespace qs::wayland::background_effect::impl
+diff --git a/src/wayland/background_effect/org-kde-kwin-blur.xml b/src/wayland/background_effect/org-kde-kwin-blur.xml
+new file mode 100644
+index 0000000..477bd72
+--- /dev/null
++++ b/src/wayland/background_effect/org-kde-kwin-blur.xml
+@@ -0,0 +1,28 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<protocol name="blur">
++  <copyright><![CDATA[
++    SPDX-FileCopyrightText: 2015 Martin Gräßlin
++    SPDX-FileCopyrightText: 2015 Marco Martin
++
++    SPDX-License-Identifier: LGPL-2.1-or-later
++  ]]></copyright>
++  <interface name="org_kde_kwin_blur_manager" version="1">
++      <request name="create">
++          <arg name="id" type="new_id" interface="org_kde_kwin_blur"/>
++          <arg name="surface" type="object" interface="wl_surface"/>
++      </request>
++      <request name="unset">
++          <arg name="surface" type="object" interface="wl_surface"/>
++      </request>
++  </interface>
++  <interface name="org_kde_kwin_blur" version="1">
++      <request name="commit">
++      </request>
++      <request name="set_region">
++        <arg name="region" type="object" interface="wl_region" allow-null="true"/>
++      </request>
++      <request name="release" type="destructor">
++        <description summary="release the blur object"/>
++      </request>
++  </interface>
++</protocol>
+diff --git a/src/wayland/background_effect/qml.cpp b/src/wayland/background_effect/qml.cpp
+index b54a847..cc4a860 100644
+--- a/src/wayland/background_effect/qml.cpp
++++ b/src/wayland/background_effect/qml.cpp
+@@ -192,7 +192,9 @@ void BackgroundEffect::onWaylandWindowDestroyed() { this->mWaylandWindow = nullp
+ void BackgroundEffect::onWaylandSurfaceCreated() {
+ 	auto* manager = impl::BackgroundEffectManager::instance();
+ 
+-	if (!manager) {
++	auto* kdeManager = manager ? nullptr : impl::KdeBlurManager::instance();
++
++	if (!manager && !kdeManager) {
+ 		qWarning() << "Cannot enable background effect as ext-background-effect-v1 is not supported "
+ 		              "by the current compositor.";
+ 		return;
+@@ -209,7 +211,8 @@ void BackgroundEffect::onWaylandSurfaceCreated() {
+ 
+ 	if (!this->surface) {
+ 		this->surface = std::unique_ptr<impl::BackgroundEffectSurface>(
+-		    manager->createEffectSurface(this->mWaylandWindow)
++		    manager ? manager->createEffectSurface(this->mWaylandWindow)
++		            : kdeManager->createEffectSurface(this->mWaylandWindow)
+ 		);
+ 	}
+ 
+diff --git a/src/wayland/background_effect/surface.cpp b/src/wayland/background_effect/surface.cpp
+index 648361d..9c40704 100644
+--- a/src/wayland/background_effect/surface.cpp
++++ b/src/wayland/background_effect/surface.cpp
+@@ -6,6 +6,8 @@
+ #include <qwayland-ext-background-effect-v1.h>
+ #include <wayland-client-protocol.h>
+ 
++#include "manager.hpp"
++
+ namespace qs::wayland::background_effect::impl {
+ 
+ BackgroundEffectSurface::BackgroundEffectSurface(
+@@ -13,12 +15,22 @@ BackgroundEffectSurface::BackgroundEffectSurface(
+ )
+     : QtWayland::ext_background_effect_surface_v1(surface) {}
+ 
++BackgroundEffectSurface::BackgroundEffectSurface(KdeBlurManager* manager, ::wl_surface* surface)
++    : kdeManager(manager)
++    , kdeSurface(surface) {}
++
+ BackgroundEffectSurface::~BackgroundEffectSurface() {
++	if (this->kdeBlur) org_kde_kwin_blur_release(this->kdeBlur);
+ 	if (!this->isInitialized()) return;
+ 	this->destroy();
+ }
+ 
+ void BackgroundEffectSurface::setBlurRegion(const QRegion& region) {
++	if (this->kdeManager) {
++		this->setKdeBlurRegion(region);
++		return;
++	}
++
+ 	if (!this->isInitialized()) return;
+ 
+ 	if (region.isEmpty()) {
+@@ -34,4 +46,25 @@ void BackgroundEffectSurface::setBlurRegion(const QRegion& region) {
+ 	wl_region_destroy(wlRegion); // NOLINT(misc-include-cleaner)
+ }
+ 
++void BackgroundEffectSurface::setKdeBlurRegion(const QRegion& region) {
++	auto* previous = this->kdeBlur;
++	this->kdeBlur = nullptr;
++
++	if (region.isEmpty()) {
++		// An empty region means "the whole window" in this protocol.
++		this->kdeManager->unset(this->kdeSurface);
++	} else {
++		static const auto* waylandIntegration = QtWaylandClient::QWaylandIntegration::instance();
++		auto* wlRegion = waylandIntegration->display()->createRegion(region);
++
++		// KWin only looks at the region again when a new blur object is attached.
++		this->kdeBlur = this->kdeManager->create(this->kdeSurface);
++		org_kde_kwin_blur_set_region(this->kdeBlur, wlRegion);
++		org_kde_kwin_blur_commit(this->kdeBlur);
++		wl_region_destroy(wlRegion); // NOLINT(misc-include-cleaner)
++	}
++
++	if (previous) org_kde_kwin_blur_release(previous);
++}
++
+ } // namespace qs::wayland::background_effect::impl
+diff --git a/src/wayland/background_effect/surface.hpp b/src/wayland/background_effect/surface.hpp
+index 65b0bc8..6369fcb 100644
+--- a/src/wayland/background_effect/surface.hpp
++++ b/src/wayland/background_effect/surface.hpp
+@@ -3,16 +3,27 @@
+ #include <qregion.h>
+ #include <qtclasshelpermacros.h>
+ #include <qwayland-ext-background-effect-v1.h>
++#include <qwayland-org-kde-kwin-blur.h>
+ 
+ namespace qs::wayland::background_effect::impl {
+ 
++class KdeBlurManager;
++
+ class BackgroundEffectSurface: public QtWayland::ext_background_effect_surface_v1 {
+ public:
+ 	explicit BackgroundEffectSurface(::ext_background_effect_surface_v1* surface);
++	explicit BackgroundEffectSurface(KdeBlurManager* manager, ::wl_surface* surface);
+ 	~BackgroundEffectSurface() override;
+ 	Q_DISABLE_COPY_MOVE(BackgroundEffectSurface);
+ 
+ 	void setBlurRegion(const QRegion& region);
++
++private:
++	void setKdeBlurRegion(const QRegion& region);
++
++	KdeBlurManager* kdeManager = nullptr;
++	::wl_surface* kdeSurface = nullptr;
++	::org_kde_kwin_blur* kdeBlur = nullptr;
+ };
+ 
+ } // namespace qs::wayland::background_effect::impl

@@ -33,6 +33,9 @@ DEFAULT = {
 }
 
 
+HELPER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ambiance-helper")
+
+
 def run(*cmd):
     try:
         return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=15).stdout.strip()
@@ -88,12 +91,12 @@ def set_halo(show):
 def set_perf(on):
     state_f = os.path.join(CONF, "profile.before-mode")
     if on:
-        cur = run("powerprofilesctl", "get")
+        cur = run(HELPER, "profile-now")
         if cur and cur != "performance":
             open(state_f, "w").write(cur)
-        run("powerprofilesctl", "set", "performance")
+        run(HELPER, "profile-set", "performance")
     elif os.path.exists(state_f):
-        run("powerprofilesctl", "set", open(state_f).read().strip() or "balanced")
+        run(HELPER, "profile-set", open(state_f).read().strip() or "balanced")
         os.remove(state_f)
 
 

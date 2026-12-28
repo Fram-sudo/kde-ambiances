@@ -6,7 +6,8 @@ Item {
     id: r
     property var cc; property var tile
     property int ed: -2          // -2 rien, -1 nouvelle, 0.. ligne modifiée
-    readonly property var list: { r.cc.dataRev; return r.cc.store.cmds || [{ n: r.cc.tr("Mettre à jour CachyOS", "Update CachyOS"), c: "sudo pacman -Syu" }, { n: r.cc.tr("Nettoyer le cache des paquets", "Clean the package cache"), c: "sudo paccache -r" }] }
+    readonly property var list: { r.cc.dataRev; const apt = !!(r.cc.hw.apps || {}).apt
+        return r.cc.store.cmds || (apt ? [{ n: r.cc.tr("Mettre à jour le système", "Update the system"), c: "sudo apt update && sudo apt full-upgrade" }, { n: r.cc.tr("Nettoyer les paquets inutiles", "Clean unused packages"), c: "sudo apt autoremove && sudo apt clean" }] : [{ n: r.cc.tr("Mettre à jour CachyOS", "Update CachyOS"), c: "sudo pacman -Syu" }, { n: r.cc.tr("Nettoyer le cache des paquets", "Clean the package cache"), c: "sudo paccache -r" }]) }
     function put(l) { r.cc.store.cmds = l; r.cc.saveData() }
     function start(i) { ed = i; nm.text = i >= 0 ? list[i].n : ""; cm.text = i >= 0 ? list[i].c : ""; nm.focusIt() }
     function ok() { const l = list.slice(); if (cm.text.trim()) { const o = { n: nm.text.trim() || cm.text.trim(), c: cm.text.trim() }; if (ed >= 0) l[ed] = o; else l.push(o); put(l) } ed = -2 }

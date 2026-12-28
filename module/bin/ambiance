@@ -2,6 +2,7 @@
 # La commande du thème. « ambiance aide » montre tout ce qu'elle sait faire, « ambiance infos » où sont les fichiers.
 # « default » lit l'ambiance de démarrage, « default <id> » l'enregistre (sans changer l'ambiance en cours)
 set -euo pipefail
+PATH="$HOME/.local/bin:$PATH"
 L=(sakura foret neon encre lofi golden course abysses aurore kiku hanabi chocolat)
 CUR="$HOME/.config/ambiances/current"
 SRC=$(cat "$HOME/.config/ambiances/source" 2>/dev/null || echo "$HOME/.local/share/ambiances-src")   # le dépôt, là d'où le thème a été installé
@@ -33,6 +34,7 @@ La commande « ambiance » :
     ambiance sauver              sauvegarde tes réglages maintenant
     ambiance sauvegardes         les sauvegardes, faites à la main ou avant chaque mise à jour
     ambiance reprendre <nom>     reprend les réglages d'une sauvegarde
+    ambiance reparer             remet le dock en route (après une mise à jour du système, par exemple)
     ambiance uninstall           retire le thème, garde tes réglages
     ambiance uninstall tout      retire le thème, tes réglages et le dossier téléchargé
 AIDE
@@ -81,6 +83,11 @@ case "${1:-current}" in
           recuperer "$src" ;;
   uninstall) [ -f "$SRC/uninstall.sh" ] || { echo "Dépôt introuvable ($SRC). Réinstalle avec la commande du README, puis relance."; exit 1; }
              exec bash "$SRC/uninstall.sh" "${2:-}" ;;
+  reparer|réparer) q="$HOME/.local/share/ambiances/quickshell.sh"
+          if [ -L "$HOME/.local/bin/qs" ]; then "$q" fabriquer; fi
+          systemctl --user reset-failed 'ambiances-*' 2>/dev/null || true
+          systemctl --user restart ambiances-bridge.service ambiances-audio.service ambiances-shell.service ambiances-clip.service ambiances-usb.service
+          echo "Relancé. Si rien ne revient : ambiance journal" ;;
   # où est le dépôt sur ce PC
   dossier) echo "$SRC" ;;
   version) cat "$HOME/.local/share/ambiances/VERSION" 2>/dev/null || cat "$SRC/VERSION" 2>/dev/null || echo inconnue ;;

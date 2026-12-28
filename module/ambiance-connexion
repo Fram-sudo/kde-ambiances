@@ -4,7 +4,14 @@
 set -eu
 case "${1:-}" in sakura|foret|neon|encre|lofi|golden|course|abysses|aurore|kiku|hanabi|chocolat|sakurasombre|encresombre|goldensombre|kikusombre|chocolatsombre) ;; *) echo "ambiance inconnue" >&2; exit 1 ;; esac
 D=/usr/local/share/ambiances/connexion
-H=$(getent passwd plasmalogin | cut -d: -f6); [ -n "$H" ] || exit 0
-install -d -o plasmalogin -g plasmalogin "$H/.config"
-install -m 644 -o plasmalogin -g plasmalogin "$D/$1.kdeglobals" "$H/.config/kdeglobals"
-printf '[Theme]\nname=ambiance-%s\n' "$1" > "$H/.config/plasmarc"; chown plasmalogin:plasmalogin "$H/.config/plasmarc"
+# plasmalogin (Plasma récent, CachyOS) ou SDDM (Ubuntu, TUXEDO OS…) : celui qui est là
+for u in plasmalogin sddm; do
+  H=$(getent passwd "$u" | cut -d: -f6); [ -n "$H" ] && [ -d "$H" ] || continue
+  C="$H/.config"; g=$(id -gn "$u"); install -d -o "$u" -g "$g" "$C"
+  # SDDM peut avoir reçu des couleurs depuis les Réglages de KDE : on les garde pour les remettre
+  if [ "$u" = sddm ] && ! grep -qs '^name=ambiance-' "$C/plasmarc"; then
+    for f in kdeglobals plasmarc; do if [ -f "$C/$f" ]; then cp -p "$C/$f" "$C/$f.avant-ambiances"; fi; done
+  fi
+  install -m 644 -o "$u" -g "$g" "$D/$1.kdeglobals" "$C/kdeglobals"
+  printf '[Theme]\nname=ambiance-%s\n' "$1" > "$C/plasmarc"; chown "$u:$g" "$C/plasmarc"
+done

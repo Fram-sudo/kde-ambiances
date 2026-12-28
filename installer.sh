@@ -5,6 +5,11 @@ cd "$(dirname "$0")"
 C="$HOME/.local/share/color-schemes"; P="$HOME/.local/share/plasma/desktoptheme"
 I="$HOME/.local/share/icons"
 mkdir -p "$C" "$P" "$I"
+# le thème global d'avant, pour le remettre si tu retires Ambiances
+if [ ! -d "$HOME/.local/share/plasma/look-and-feel/com.framana.ambiances.sakura" ]; then
+  avant=$(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage 2>/dev/null || true)
+  case "$avant" in ""|com.framana.ambiances.*) ;; *) mkdir -p "$HOME/.config/ambiances"; printf '%s' "$avant" > "$HOME/.config/ambiances/theme-avant" ;; esac
+fi
 cp -f color-schemes/Ambiance*.colors "$C/"
 for d in desktoptheme/ambiance-*; do rm -rf "$P/$(basename "$d")"; cp -r "$d" "$P/"; done
 for d in cursors/Ambiance-*; do rm -rf "$I/$(basename "$d")"; cp -a "$d" "$I/"; done

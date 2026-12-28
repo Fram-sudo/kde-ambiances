@@ -7,7 +7,7 @@ set -euo pipefail
 REPO="https://github.com/Fram-sudo/kde-ambiances.git"; BR="version/4.0.0"
 here="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
 if [ ! -f "$here/essai.sh" ] || [ ! -f "$here/module-installer.sh" ]; then
-  command -v git >/dev/null || sudo pacman -S --needed --noconfirm git
+  command -v git >/dev/null || if [ -d /var/lib/pacman/local ]; then sudo pacman -S --needed --noconfirm git; else sudo apt-get update -q; sudo apt-get install -y -q git; fi
   src=$(cat "$HOME/.config/ambiances/source" 2>/dev/null || true)
   [ -n "$src" ] && [ -d "$src/.git" ] || src="$HOME/.local/share/ambiances-src"
   if [ -d "$src/.git" ]; then

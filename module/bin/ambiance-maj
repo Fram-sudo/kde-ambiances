@@ -21,6 +21,7 @@ RUN, SEEN, NOTE = CACHE + "/maj.json", CACHE + "/maj-vue.json", CONF + "/maj.jso
 KEEP = 3                                  # versions gardées (celle qui tourne comprise), et sauvegardes de chaque sorte
 MINE = {"source", "maj.json"}             # dans le dossier des réglages, mais pas des réglages
 CENTRE = "--centre" in sys.argv
+os.environ["PATH"] = HOME + "/.local/bin:" + os.environ.get("PATH", "/usr/bin")      # notre Quickshell, sur Ubuntu et TUXEDO OS
 
 
 def read(p, d=""):

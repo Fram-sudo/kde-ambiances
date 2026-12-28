@@ -112,13 +112,15 @@ Il y a aussi les captures à annoter, un écran de verrouillage avec ta musique,
 
 ## Installer
 
-Il te faut CachyOS, EndeavourOS, Manjaro ou une autre distribution basée sur Arch, avec KDE Plasma 6 en session Wayland. Ouvre un terminal et colle ça :
+Il te faut KDE Plasma 6 en session Wayland, sur CachyOS, EndeavourOS, Manjaro ou une autre distribution basée sur Arch. TUXEDO OS marche aussi, avec la même commande. Ouvre un terminal et colle ça :
 
 ```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Fram-sudo/kde-ambiances/main/install.sh)"
 ```
 
 Le script vérifie ta configuration avant de toucher à quoi que ce soit, puis demande ton mot de passe pour installer quelques paquets. Déconnecte-toi, reconnecte-toi, et voilà.
+
+**Sur TUXEDO OS**, il fabrique aussi Quickshell, le moteur du dock, absent des dépôts. Compte 2 à 10 minutes en plus, la première fois. Les autres systèmes basés sur Ubuntu ou Debian avec Plasma 6 devraient passer, mais ils n'ont pas été essayés.
 
 **Ça ne te plaît pas ?** Tape `ambiance uninstall`. Ta barre des tâches et ton écran de connexion d'avant reviennent.
 
@@ -179,7 +181,7 @@ Tes réglages, tes tuiles et tes raccourcis ne bougent pas. Pour savoir s'il y a
 
 | Commande | Ce qui part | Ce qui reste |
 |---|---|---|
-| `ambiance uninstall` | Le thème. Breeze sombre, ta barre des tâches et l'écran de connexion d'origine reviennent | Tes réglages et le dossier du thème, pour pouvoir réinstaller |
+| `ambiance uninstall` | Le thème. Ton thème d'avant, ta barre des tâches et l'écran de connexion d'origine reviennent | Tes réglages et le dossier du thème, pour pouvoir réinstaller |
 | `ambiance uninstall tout` | Tout ce qui précède, plus tes réglages, l'historique du presse-papiers et le dossier du thème. Une confirmation est demandée | Tes captures d'écran |
 
 Déconnecte-toi puis reconnecte-toi pour finir.
@@ -300,6 +302,7 @@ Laisse le curseur sur un élément : une bulle dit ce que c'est et ce qu'il fait
 |---|---|
 | Tu ne trouves pas le dossier du thème | `ambiance ouvrir` |
 | `ambiance` : commande introuvable | `~/.local/bin/ambiance infos`. Si ça ne marche pas non plus, relance la commande d'installation |
+| Le dock n'est plus là après une mise à jour du système | `ambiance reparer` |
 | Le thème ne te plaît pas | `ambiance uninstall`, puis déconnexion |
 | Bureau vide, plus de barre ni de dock | Alt+F2, tape `konsole`, puis `ambiance uninstall` |
 | Écran verrouillé qui refuse le mot de passe | Ctrl+Alt+F3, connecte-toi, `loginctl unlock-sessions`, puis Ctrl+Alt+F1 (ou F2) |

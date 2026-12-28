@@ -3,6 +3,7 @@
 # Usage : ambiance-capture lancer|zone|fenetre|ecran|video [--deja-range|--spectacle]
 # zone, fenetre, ecran : l'outil de la coque (module/shell/CaptureTool.qml). S'il ne répond pas,
 # ou pour « lancer » et « video », c'est Spectacle, après avoir tout rangé.
+PATH="$HOME/.local/bin:$PATH"
 mode="${1:-lancer}"
 case "$mode:$2" in
     zone:|fenetre:|ecran:)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ambiances : retire tout (module puis base) et remet Breeze sombre et ta barre des tâches d'avant.
+# Ambiances : retire tout (module puis base) et remet ton thème et ta barre des tâches d'avant.
 #   ./uninstall.sh        garde tes réglages et le dossier du thème, pour pouvoir réinstaller
 #   ./uninstall.sh tout   supprime aussi tes réglages, l'historique du presse-papiers et le dossier du thème
 set -uo pipefail

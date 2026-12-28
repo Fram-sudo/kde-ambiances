@@ -10,7 +10,7 @@ Chaque message : 48 valeurs de 0 à 1000 séparées par des « ; ».
 Sur ws://127.0.0.1:47800/reglages, il donne au fond d'écran la langue et le format de l'heure, dès la
 connexion puis à chaque changement. Passer par KDE seul ne suffisait pas : un ordre pouvait se perdre.
 """
-import asyncio, base64, hashlib, json, os, shutil, struct, sys, time
+import asyncio, base64, hashlib, json, os, shutil, struct, subprocess, sys, time
 
 HOST, PORT = "127.0.0.1", 47800
 BARS = 48
@@ -26,6 +26,15 @@ heard = 0.0          # dernier niveau non nul reçu de cava
 stop_task = None
 
 
+def method():
+    """PipeWire, ou PulseAudio (que PipeWire sait imiter) quand cava a été compilé sans : Debian, Ubuntu."""
+    try:
+        libs = subprocess.run(["ldd", shutil.which("cava")], capture_output=True, text=True, timeout=5).stdout
+        return "pipewire" if "pipewire" in libs or "pulse" not in libs else "pulse"
+    except (OSError, subprocess.TimeoutExpired):
+        return "pipewire"
+
+
 def write_conf():
     os.makedirs(os.path.dirname(CONF), exist_ok=True)
     open(CONF, "w").write(f"""[general]
@@ -33,7 +42,7 @@ bars = {BARS}
 framerate = 30
 sleep_timer = 0
 [input]
-method = pipewire
+method = {method()}
 source = auto
 [output]
 method = raw
@@ -44,6 +53,7 @@ bar_delimiter = 59
 frame_delimiter = 10
 [smoothing]
 noise_reduction = 70
+integral = 70
 """)
 
 
@@ -247,7 +257,7 @@ async def main():
 
 if __name__ == "__main__":
     if not shutil.which("cava"):
-        print("cava n'est pas installé (sudo pacman -S cava) : les animations resteront calmes.", file=sys.stderr)
+        print("cava n'est pas installé (paquet « cava ») : les animations resteront calmes.", file=sys.stderr)
     try:
         asyncio.run(main())
     except KeyboardInterrupt:

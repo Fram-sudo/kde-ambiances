@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
-# Retire les couleurs et styles Ambiances et remet Breeze sombre
+# Retire les couleurs et styles Ambiances et remet ton thème d'avant (Breeze sombre si on ne le connaît pas)
 set -euo pipefail
-plasma-apply-lookandfeel -a org.kde.breezedark.desktop >/dev/null 2>&1 || true
+avant=$(cat "$HOME/.config/ambiances/theme-avant" 2>/dev/null || true)
+[ -n "$avant" ] && plasma-apply-lookandfeel -l 2>/dev/null | grep -qxF "$avant" || avant=""
+plasma-apply-lookandfeel -a "${avant:-org.kde.breezedark.desktop}" >/dev/null 2>&1 || true
+rm -f "$HOME/.config/ambiances/theme-avant"
 gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript 'desktops().forEach(d => { d.wallpaperPlugin = "org.kde.image" })' >/dev/null 2>&1 || true
-plasma-apply-colorscheme BreezeDark >/dev/null 2>&1 || true
-plasma-apply-desktoptheme default >/dev/null 2>&1 || true
-plasma-apply-cursortheme breeze_cursors >/dev/null 2>&1 || true
+if [ -z "$avant" ]; then
+  plasma-apply-colorscheme BreezeDark >/dev/null 2>&1 || true
+  plasma-apply-desktoptheme default >/dev/null 2>&1 || true
+  plasma-apply-cursortheme breeze_cursors >/dev/null 2>&1 || true
+fi
 for k in font menuFont toolBarFont smallestReadableFont; do kwriteconfig6 --file kdeglobals --group General --key "$k" --delete; done
 kwriteconfig6 --file kdeglobals --group WM --key activeFont --delete
 kwriteconfig6 --file kwinrc --group Plugins --key mouseclickEnabled --delete
@@ -19,5 +24,5 @@ rm -rf "$HOME"/.local/share/fonts/ambiances "$HOME"/.local/share/wallpapers/Ambi
 kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin --delete >/dev/null 2>&1 || true
 # l'écran verrouillé de KDE pointait vers une de nos images : il reprend la sienne
 for k in Image PreviewImage; do kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key "$k" --delete >/dev/null 2>&1 || true; done
-kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.kde.breeze.desktop >/dev/null 2>&1 || true
-echo "OK : Ambiances retiré, Breeze sombre remis."
+kwriteconfig6 --file ksplashrc --group KSplash --key Theme "${avant:-org.kde.breeze.desktop}" >/dev/null 2>&1 || true
+echo "OK : Ambiances retiré, ${avant:-Breeze sombre} remis."

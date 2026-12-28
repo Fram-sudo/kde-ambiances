@@ -1,12 +1,25 @@
 #!/usr/bin/env bash
 # Lance la coque. Elle démarre avec le bureau Plasma, parfois avant que KDE ait publié tout son
 # environnement (dossiers des applis, Flatpak compris) : on l'attend quelques secondes au plus.
+# Certains systèmes ne publient jamais XDG_DATA_DIRS : une fois l'écran prêt, on ne l'attend pas plus de 2 s.
+n=0
 for _ in $(seq 40); do
   envs=$(systemctl --user show-environment 2>/dev/null)
-  grep -q '^WAYLAND_DISPLAY=' <<<"$envs" && grep -q '^XDG_DATA_DIRS=' <<<"$envs" && break
+  if grep -q '^WAYLAND_DISPLAY=' <<<"$envs"; then
+    grep -q '^XDG_DATA_DIRS=' <<<"$envs" && break
+    n=$((n + 1)); [ $n -lt 10 ] || break
+  fi
   sleep 0.2
 done
 while IFS= read -r line; do
   case "$line" in WAYLAND_DISPLAY=*|XDG_DATA_DIRS=*|XDG_CURRENT_DESKTOP=*|XCURSOR_*=*) export "$line" ;; esac
 done <<<"$(systemctl --user show-environment 2>/dev/null)"
-exec /usr/bin/qs -p "$HOME/.local/share/ambiances/shell"
+S="$HOME/.local/share/ambiances"; NOTRE="$HOME/.local/bin/qs"
+[ -x "$NOTRE" ] || [ -L "$NOTRE" ] || exec /usr/bin/qs -p "$S/shell"
+# Quickshell fabriqué ici (Ubuntu, TUXEDO OS) : si Qt a changé avec une mise à jour du système, il faut le refaire
+if [ "$("$S/quickshell.sh" besoin)" = oui ]; then
+  kdialog --title Ambiances --msgbox "Le système a été mis à jour. Ambiances se remet en place, le dock revient dans quelques minutes." >/dev/null 2>&1 & fen=$!
+  "$S/quickshell.sh" fabriquer || echo "Quickshell n'a pas pu être refait. Quand tu veux : ambiance reparer" >&2
+  kill "$fen" 2>/dev/null || true
+fi
+exec "$NOTRE" -p "$S/shell"
