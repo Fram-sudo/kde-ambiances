@@ -31,7 +31,7 @@ var table = [
     { id: "83", img: true, path: "@REPO@/images/ambiance-golden.jpg", ext: "jpeg", w: 1920, h: 1080, size: 655360, m: 1500, app: "firefox" }, { id: "82", text: "Une vieille entrée, d'avant la mise à jour" }]
     .map(function (x) { x.pin = !!x.pin; x.img = !!x.img; if (x.m !== undefined) x.t = Date.now() - x.m * 60000 - 5000; return x }))],
   ["ambiance-helper zone", J({ name: "Tokyo", exact: true, zone: "Asia/Tokyo", off: 540 })],
-  ["ambiance-helper bright", J({ brightness: 70 })],
+  ["ambiance-helper screens-lum", J({ screens: [{ id: "kde:display0", label: "Écran externe", internal: false, max: 10000, value: 70 }], cur: 0 })],
   ["ambiance-helper clip-full s", J({ id: "s:s-1", text: "xK9!vT2#pLq7", chars: 12, lines: 1 })],
   ["ambiance-helper clip-full 88", J({ id: "88", text: "Rendez-vous à 18 h devant la gare.\nPense à prendre les billets, et le chargeur du PC.\n\nOn mange sur place.", chars: 106, lines: 4 })],
   ["ambiance-helper clip-full 87", J({ id: "87", text: "sudo pacman -Syu", chars: 16, lines: 1 })],

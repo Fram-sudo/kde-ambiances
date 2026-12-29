@@ -15,8 +15,7 @@ Chaque commande affiche du JSON sur une ligne. Tu peux les lancer à la main pou
   ambiance-helper bt | bt-set on|off | bt-connect <mac> | bt-disconnect <mac>
   ambiance-helper night | night-set on|off
   ambiance-helper profile | profile-set power-saver|balanced|performance
-  ambiance-helper ddc-get | ddc-set <luminosité> [contraste] | ddc-input <code>
-  ambiance-helper backlight-set <pourcent>
+  ambiance-helper screens-lum | lum-set <écran> <pourcent> | ddc-get | ddc-contrast <pourcent> | ddc-input <code>
   ambiance-helper steam          jeux récents
   ambiance-helper obs <status|record|stream|replay|scene NOM>
   ambiance-helper gamemode | gamemode-set on|off
@@ -481,27 +480,109 @@ def ddc_get():
     out({"brightness": vcp("10"), "contrast": vcp("12")})
 
 
-def ddc_set(b, c=None):
-    run("ddcutil", "setvcp", "10", str(int(float(b))), "--noverify", "--sleep-multiplier", "0.2", timeout=8)
-    if c is not None:
-        run("ddcutil", "setvcp", "12", str(int(float(c))), "--noverify", timeout=8)
-    out({"ok": True})
+KDE_LUM = "org.kde.ScreenBrightness"
 
 
-def bright(p=""):
-    """Luminosité de l'écran, portable ou externe. Sans valeur : celle du moment."""
-    back = shutil.which("brightnessctl") and glob.glob("/sys/class/backlight/*")
-    if p:
-        return backlight_set(p) if back else ddc_set(p)
-    if not back:
-        return ddc_get()
-    d = back[0]
-    out({"brightness": round(int(read(d + "/brightness") or 0) * 100 / max(1, int(read(d + "/max_brightness") or 1)))})
+def _edid_name(connector):
+    """Le nom que l'écran donne lui-même (descripteur 0xFC de son EDID), pour le retrouver chez KDE."""
+    for p in glob.glob(f"/sys/class/drm/card*-{glob.escape(connector)}/edid"):
+        try:
+            with open(p, "rb") as f:
+                e = f.read(128)
+        except OSError:
+            continue
+        for o in range(54, 126, 18):
+            if e[o:o + 4] == b"\0\0\0\xfc":
+                return e[o + 5:o + 18].split(b"\n")[0].decode("ascii", "ignore").strip()
+    return ""
 
 
-def backlight_set(p):
-    if shutil.which("brightnessctl"):
-        run("brightnessctl", "set", f"{int(float(p))}%")
+def _is_panel(connector):
+    return connector.startswith(("eDP", "LVDS", "DSI"))
+
+
+def _kde_screens():
+    """Les écrans réglables d'après KDE (dalle du portable et écrans externes). None : service absent (Plasma < 6.2)."""
+    try:
+        from gi.repository import Gio, GLib
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+
+        def get(path, iface, prop):
+            return bus.call_sync(KDE_LUM, path, "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", (iface, prop)), None, Gio.DBusCallFlags.NONE, 1500, None).unpack()[0]
+        res = []
+        for n in get("/org/kde/ScreenBrightness", KDE_LUM, "DisplaysDBusNames"):
+            p, f = "/org/kde/ScreenBrightness/" + n, KDE_LUM + ".Display"
+            mx = get(p, f, "MaxBrightness")
+            if mx > 0:
+                res.append({"id": "kde:" + n, "label": get(p, f, "Label"), "internal": get(p, f, "IsInternal"), "max": mx, "value": round(get(p, f, "Brightness") * 100 / mx)})
+        return res
+    except Exception:
+        return None
+
+
+def _panel():
+    """Le rétroéclairage de la dalle. Avec deux cartes graphiques il y en a deux : on prend celui de l'écran allumé."""
+    def score(d):
+        dev = os.path.realpath(d + "/device")
+        return (read(dev + "/status").strip() == "connected" and read(dev + "/enabled").strip() == "enabled", {"firmware": 2, "platform": 1}.get(read(d + "/type").strip(), 0))
+    l = sorted(glob.glob("/sys/class/backlight/*"), key=score, reverse=True)
+    return l[0] if l else ""
+
+
+def _screens():
+    l = _kde_screens()
+    if l:
+        return l
+    res, d = [], _panel()
+    if d:
+        mx = max(1, int(read(d + "/max_brightness") or 1))
+        res.append({"id": "dalle:" + os.path.basename(d), "label": "", "internal": True, "max": mx, "value": round(int(read(d + "/brightness") or 0) * 100 / mx)})
+    else:
+        m = re.search(r"current value =\s*(\d+), max value =\s*(\d+)", run("ddcutil", "getvcp", "10", timeout=8))
+        if m:
+            res.append({"id": "ddc:", "label": "", "internal": False, "max": 100, "value": round(int(m.group(1)) * 100 / max(1, int(m.group(2))))})
+    return res
+
+
+def screens_lum():
+    """Les écrans réglables, et celui en cours d'utilisation (« cur » : celui de la fenêtre active)."""
+    l = _screens()
+    cur = 0
+    if len(l) > 1:
+        m = re.search(r"'([^']+)'", run("gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/KWin", "--method", "org.kde.KWin.activeOutputName", timeout=2))
+        c = m.group(1) if m else ""
+        if c:
+            name = _edid_name(c).lower()
+            fits = lambda x: x["internal"] if _is_panel(c) else not x["internal"] and (x["label"] == c or (name and name in x["label"].lower()))
+            cur = next((i for i, x in enumerate(l) if fits(x)), next((i for i, x in enumerate(l) if x["internal"] == _is_panel(c)), 0))
+    out({"screens": l, "cur": cur})
+
+
+def lum_set(i, p):
+    """Règle un écran donné par screens-lum, de 1 à 100 %, sans l'affichage de KDE par-dessus."""
+    v = max(1, min(100, int(float(p))))
+    kind, _, n = i.partition(":")
+    ok = False
+    if kind == "kde":
+        try:
+            from gi.repository import Gio, GLib
+            x = next(s for s in _kde_screens() or [] if s["id"] == i)
+            Gio.bus_get_sync(Gio.BusType.SESSION, None).call_sync(KDE_LUM, "/org/kde/ScreenBrightness/" + n, KDE_LUM + ".Display", "SetBrightness",
+                                                                  GLib.Variant("(iu)", (max(1, round(x["max"] * v / 100)), 1)), None, Gio.DBusCallFlags.NONE, 2000, None)
+            ok = True
+        except Exception:
+            pass
+    elif kind == "dalle":      # logind sait le faire pour la session ouverte, sans mot de passe
+        d = "/sys/class/backlight/" + os.path.basename(n)
+        ok = subprocess.run(["busctl", "call", "org.freedesktop.login1", "/org/freedesktop/login1/session/auto", "org.freedesktop.login1.Session", "SetBrightness", "ssu",
+                             "backlight", os.path.basename(n), str(max(1, round(int(read(d + "/max_brightness") or 1) * v / 100)))], capture_output=True, timeout=5).returncode == 0
+    elif kind == "ddc":
+        ok = subprocess.run(["ddcutil", "setvcp", "10", str(v), "--noverify", "--sleep-multiplier", "0.2"], capture_output=True, timeout=8).returncode == 0
+    out({"ok": ok})
+
+
+def ddc_contrast(c):
+    run("ddcutil", "setvcp", "12", str(int(float(c))), "--noverify", timeout=8)
     out({"ok": True})
 
 
@@ -1677,7 +1758,7 @@ CMDS = {
     "inhib": inhibitors,
     "sensors": sensors, "procs": procs, "kill": kill, "renice": renice, "usage": usage, "updates": updates, "upgrade": upgrade, "sys": sysinfo, "ping": ping,
     "devices": devices, "battery": battery, "wifi": wifi, "bt": bt, "night": night, "night-set": night_set, "profile": profile,
-    "ddc-get": ddc_get, "ddc-set": ddc_set, "backlight-set": backlight_set, "steam": steam, "obs": obs,
+    "ddc-get": ddc_get, "ddc-contrast": ddc_contrast, "screens-lum": screens_lum, "lum-set": lum_set, "steam": steam, "obs": obs,
     "gamemode": gamemode, "gamemode-set": gamemode_set, "mangohud": mangohud, "mangohud-set": mangohud_set,
     "phone": phone, "phone-ring": phone_ring, "clipboard": clipboard, "pick": pick, "ics": ics, "state": state, "cc-open": cc_open, "lang-set": lambda l: (os.makedirs(CONF, exist_ok=True), open(os.path.join(CONF, "lang"), "w").write(l), out({"ok": True})),
     "tz": tz_offsets, "tz-days": tz_days, "remind": remind,
@@ -1691,7 +1772,7 @@ CMDS = {
     "agenda-url": agenda_url, "agenda-check": agenda_check, "rss-check": rss_check, "modes-save": modes_save, "avatar": avatar, "volume": volume, "pa": pa, "nosleep": nosleep, "sleep-status": sleep_status, "sleep-set": sleep_set, "vpn": vpn,
     "vpn-set": lambda name, on: (run("nmcli", "connection", "up" if on == "on" else "down", name, timeout=30), out({"ok": True})),
     "dnd": dnd, "dnd-set": dnd_set, "app-notif": app_notif, "app-notif-get": app_notif_get,
-    "clip-store": clip_store, "clip-join": clip_join, "clip-name": clip_name, "phone-send": phone_send, "zone": zone_find, "bright": bright,
+    "clip-store": clip_store, "clip-join": clip_join, "clip-name": clip_name, "phone-send": phone_send, "zone": zone_find,
     "clip-list": clip_list, "clip-full": clip_full, "clip-copy": clip_copy, "clip-pin": clip_pin, "clip-del": clip_del, "clip-save": clip_save, "clip-wipe": clip_wipe,
     "ddc-input": lambda code: (run("ddcutil", "setvcp", "60", code, "--noverify", timeout=8), out({"ok": True})),
 }

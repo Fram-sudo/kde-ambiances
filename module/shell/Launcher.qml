@@ -81,8 +81,6 @@ PanelWindow {
     Ask { id: clipAsk; done: o => { if (o) ln.clips = o.filter(x => !x.img && !x.sec) } }
     Ask { id: townAsk; property string q: ""; done: o => ln.town = o ? Object.assign({ q: q }, o) : null }
     Ask { id: phoneAsk; done: o => ln.phone = !!(o && o.connected) }
-    Ask { id: brightAsk; done: o => ln.brightNow = o && o.brightness != null ? o.brightness : -1 }
-    property int brightNow: -1
     Timer { id: fileWait; interval: 160; onTriggered: { if (fileAsk.running) { restart(); return } if (ln.q0.length < 2) return; fileAsk.q = ln.q0; ln.helper(fileAsk, ["files", ln.q0]) } }
     Timer { id: townWait; interval: 120; onTriggered: { const w = ln.townOf(ln.nrm(ln.q0)); if (w.length < 3 || (ln.town && ln.town.q === w)) return; if (townAsk.running) { restart(); return } townAsk.q = w; ln.helper(townAsk, ["zone", w]) } }
     onQueryChanged: { sel = 0; val = -1; if (q0.length < 2) files = []; else fileWait.restart(); if (townOf(nrm(q0))) townWait.restart(); list.positionViewAtBeginning() }
@@ -143,9 +141,9 @@ PanelWindow {
             return mk("timer", "timer", T("Minuteur de ", "Timer: ") + span(d), T("Il sonne à ", "Rings at ") + at(d) + T(". Tu le verras dans la pastille", ". You'll see it in the pill"), T("Lancer", "Start"), () => Pomo.start(d * 60, true), { d: d })
         }
         if (m = n.match(/^(volume|son|sound|luminosite|lumiere|brightness)(?: (?:a |to )?(\d{1,3}) ?%?)?$/)) {
-            const v = m[1][0] === "v" || m[1][0] === "s", now = v ? Math.round(Audio.volume * 100) : brightNow
+            const v = m[1][0] === "v" || m[1][0] === "s", now = v ? Math.round(Audio.volume * 100) : Lum.ok ? Math.round(Lum.value) : -1
             const x = Math.max(v ? 0 : 1, Math.min(100, m[2] === undefined ? (now < 0 ? 70 : now) : +m[2]))
-            return mk("slide", v ? "vol" : "sun", (v ? "Volume" : T("Luminosité", "Brightness")) + T(" à ", " at ") + (val >= 0 ? val : x) + " %", now >= 0 ? T("En ce moment : ", "Right now: ") + now + " %" : T("Écran principal", "Main screen"), T("Régler", "Set"), () => slide(v, val >= 0 ? val : x), { x: x, v: v })
+            return mk("slide", v ? "vol" : "sun", (v ? "Volume" : T("Luminosité", "Brightness")) + T(" à ", " at ") + (val >= 0 ? val : x) + " %", now >= 0 ? (v ? T("En ce moment : ", "Right now: ") : Lum.name + T(" : ", ": ")) + now + " %" : Lum.loaded ? T("Aucun écran réglable trouvé", "No adjustable screen found") : "", T("Régler", "Set"), () => slide(v, val >= 0 ? val : x), { x: x, v: v })
         }
         if (m = n.match(/^(?:ne pas deranger|silence|dnd|do not disturb)(?: (?:pendant |for )?(\d+) ?(h|min|m)?)?$/)) {
             const d = m[1] ? mins(+m[1], m[2] || "min") : 60; if (d < 1) return null
@@ -179,11 +177,9 @@ PanelWindow {
     function copy(x) { Quickshell.execDetached(["wl-copy", "--", x]) }
     // volume et luminosité : le curseur agit en direct
     property int val: -1
-    function slide(v, x) { if (v) Audio.setVolume(x / 100); else { brightT.x = x; brightT.restart() } }
-    Timer { id: brightT; property int x: 0; interval: 60; onTriggered: { if (brightSet.running) { restart(); return } ln.helper(brightSet, ["bright", String(x)]) } }
-    Process { id: brightSet }
-    readonly property bool wantsBright: !!answer && answer.type === "slide" && !answer.v
-    onWantsBrightChanged: if (wantsBright && brightNow < 0) helper(brightAsk, ["bright"])
+    function slide(v, x) { if (v) Audio.setVolume(x / 100); else Lum.set(x) }
+    readonly property bool wantsBright: open && !!answer && answer.type === "slide" && !answer.v
+    onWantsBrightChanged: Lum.users += wantsBright ? 1 : -1
 
     // ------------------------------------------------------------------ recherche
     function nrm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") }
@@ -271,7 +267,7 @@ PanelWindow {
     }
     function reveal() {
         ShellState.hideAll()
-        field.text = ""; query = ""; sel = 0; files = []; town = null; brightNow = -1; showAll = false; mouse = Qt.point(-1, -1); hf.contentY = 0; hintT.n = 0
+        field.text = ""; query = ""; sel = 0; files = []; town = null; showAll = false; mouse = Qt.point(-1, -1); hf.contentY = 0; hintT.n = 0
         helper(recentAsk, ["recents"]); helper(clipAsk, ["clip-list"]); helper(phoneAsk, ["phone"]); if (!kcms.length) helper(kcmAsk, ["kcms", Config.fr ? "fr" : "en"])
         open = true; focusT.restart()
     }
