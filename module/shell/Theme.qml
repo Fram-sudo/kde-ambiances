@@ -34,7 +34,7 @@ Singleton {
     // le style, au choix dans Réglages > Pastilles et dock. btn = bouton (btnH au survol), card = carte Wi-Fi et compagnie,
     // on = la même allumée (onInk, onSub : ses textes ; dot, dotInk : son icône), nav = page ou choix en cours,
     // seg = la case choisie, piste = champ ou rainure, info = cadre qui ne se clique pas, carte = élément d'une liste
-    readonly property string style: ["epure", "trait", "ambiance", "classique"].indexOf(Config.style) >= 0 ? Config.style : "verre"
+    readonly property string style: ["verre", "epure", "trait", "ambiance"].indexOf(Config.style) >= 0 ? Config.style : "classique"
     function robe(o, l) {
         const X = a => hx(o.tx, a), A = a => hx(o.acc, a), W = a => hx("#ffffff", a), ink = blend(o.at, o.tx, 0.5)
         if (style === "classique") return { btn: o.surf, btnH: o.track, card: o.tl, on: o.tl, onH: o.track, onInk: o.tx, onSub: o.mu, dotOff: o.surf, dot: o.acc, dotInk: o.af, nav: o.soft, navInk: o.at, seg: o.acc, segInk: o.af, piste: o.surf, info: o.tl, carte: o.surf }

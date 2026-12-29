@@ -141,7 +141,7 @@ Singleton {
             property string deskTzLabel: ""  // ville affichée à côté de la date
             property bool use12h: false
             property int accentIntensity: 100
-            property string style: "verre"      // matière des boutons et des panneaux : verre | epure | trait | ambiance | classique
+            property string style: "classique"  // matière des boutons et des panneaux : classique | verre | epure | trait | ambiance
             property string city: ""
             property real cityLat: 0
             property real cityLon: 0

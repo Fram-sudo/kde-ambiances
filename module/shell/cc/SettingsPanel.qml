@@ -377,7 +377,7 @@ Item {
                         trait: st.cc.tr("Un trait fin autour des boutons, la couleur sur ce qui est allumé", "A thin line around buttons, colour on whatever is on"),
                         ambiance: st.cc.tr("Tout se teinte avec le fond d'écran, ce qui est allumé éclaire autour", "Everything takes the wallpaper's tint, whatever is on glows"),
                         classique: st.cc.tr("Tout est plat, la couleur est sur l'icône", "All flat, the colour is on the icon") })[Theme.style]
-                    Seg { cc: st.cc; value: Theme.style; options: [["verre", st.cc.tr("Verre", "Glass")], ["epure", st.cc.tr("Épuré", "Minimal")], ["trait", st.cc.tr("Trait fin", "Thin line")], ["ambiance", st.cc.tr("Ambiance", "Tinted")], ["classique", st.cc.tr("Classique", "Classic")]]; onPicked: (v) => Config.style = v }
+                    Seg { cc: st.cc; value: Theme.style; options: [["classique", st.cc.tr("Classique", "Classic")], ["verre", st.cc.tr("Verre", "Glass")], ["epure", st.cc.tr("Épuré", "Minimal")], ["trait", st.cc.tr("Trait fin", "Thin line")], ["ambiance", st.cc.tr("Ambiance", "Tinted")]]; onPicked: (v) => Config.style = v }
                 }
                 Row2 {
                     title: st.cc.tr("Panneaux", "Panels")

@@ -283,7 +283,7 @@ Laisse le curseur sur un élément : une bulle dit ce que c'est et ce qu'il fait
 
 **Ramadan** : il s'allume seul le premier jour si les rappels de prière sont activés. La pastille compte la dernière heure avant l'iftar (ou toute la journée, au choix), un rappel arrive avant la fin du suhoor. Pour la date, le thème suit ce qui est annoncé dans ton pays quand c'est connu, sinon le calendrier Umm al-Qura ou l'habitude du pays, et il te demande de confirmer la veille. Tu peux aussi suivre l'Arabie saoudite, ou décaler d'un jour.
 
-**Cinq styles** (Réglages > Pastilles et dock) : Verre pour des boutons transparents, Épuré, Trait fin, Ambiance qui teinte tout avec le fond d'écran, et Classique, tout plat. Le flou et les formes ne changent pas.
+**Cinq styles** (Réglages > Pastilles et dock) : Classique au départ, tout plat, puis Verre pour des boutons transparents, Épuré, Trait fin, et Ambiance qui teinte tout avec le fond d'écran. Le flou et les formes ne changent pas.
 
 **L'ambiance suit la journée** (Réglages > Ambiances, éteint au départ) : une ambiance pour le matin, l'après-midi, la fin de journée et la nuit, selon le soleil de ta ville ou tes propres heures.
 
