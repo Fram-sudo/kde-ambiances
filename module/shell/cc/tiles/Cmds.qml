@@ -12,6 +12,7 @@ Item {
     function start(i) { ed = i; nm.text = i >= 0 ? list[i].n : ""; cm.text = i >= 0 ? list[i].c : ""; nm.focusIt() }
     function ok() { const l = list.slice(); if (cm.text.trim()) { const o = { n: nm.text.trim() || cm.text.trim(), c: cm.text.trim() }; if (ed >= 0) l[ed] = o; else l.push(o); put(l) } ed = -2 }
     component In: Rectangle { property alias text: i.text; property string ph; signal ok(); function focusIt() { i.forceActiveFocus() } width: parent.width; height: 34; radius: 12; color: r.cc.t.surf
+        Relief { cc: r.cc; sunk: true }
         TextInput { id: i; anchors.fill: parent; anchors.leftMargin: 11; anchors.rightMargin: 11; verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true; color: r.cc.t.tx; font.family: r.cc.t.fontBody; font.pixelSize: 13; onAccepted: parent.ok(); Keys.onEscapePressed: r.ed = -2
             Label { cc: r.cc; muted: true; px: 13; text: parent.parent.ph; visible: !i.text; anchors.verticalCenter: parent.verticalCenter } } }
     TileHead { cc: r.cc; icon: "term"; text: r.cc.tr("Mes commandes", "My commands") }

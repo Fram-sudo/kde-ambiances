@@ -19,7 +19,8 @@ Rectangle {
     property int listIndex: 0
     radius: Theme.rc
     color: bare && !cc.edit ? "transparent" : cc.t.tl
-    clip: true
+    clip: !bare || cc.edit        // sans fond : l'ombre des boutons peut dépasser un peu
+    Relief { cc: tile.cc; on: tile.tileId === "timer" && !tile.cc.edit; pressed: !!loader.item && !!loader.item.pressed }
     onTileIdChanged: loader.load()
     Connections { target: tile.cc; function onEverOpenedChanged() { loader.load() } }
 

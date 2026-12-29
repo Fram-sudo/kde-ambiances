@@ -14,7 +14,9 @@ Rectangle {
     implicitHeight: h
     implicitWidth: row.implicitWidth + 7
     radius: Math.min(cc.t.radiusTile, h / 2); color: cc.t.surf
+    Relief { cc: s.cc; sunk: true }
     Rectangle {
+        Relief { cc: s.cc; tone: "accent" }
         readonly property Item it: s.cur >= 0 && rep.count > s.cur ? rep.itemAt(s.cur) : null
         visible: !!it; x: it ? it.x + 3.5 : 0; y: 3.5; width: it ? it.width : 0; height: parent.height - 7
         radius: Math.max(4, s.radius - 3); color: s.cc.t.acc

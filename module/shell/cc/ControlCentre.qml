@@ -282,6 +282,7 @@ Item {
     width: implicitWidth
     height: implicitHeight
 
+    readonly property bool relief: true      // les boutons ressortent (components/Relief.qml)
     // --------------------------------------------------------------- pages, à gauche
     component RailButton: Item {
         id: rb
@@ -293,7 +294,8 @@ Item {
         property bool dot: false
         signal clicked(var m)
         width: 74; height: 57; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
-        Rectangle { anchors.fill: parent; radius: ctl.t.radiusTile; color: rb.on ? ctl.t.soft : rma.containsMouse ? ctl.t.surf : "transparent"; Behavior on color { ColorAnimation { duration: Motion.fast } } }
+        Rectangle { anchors.fill: parent; radius: ctl.t.radiusTile; color: rb.on ? ctl.t.soft : rma.containsMouse ? ctl.t.surf : "transparent"; Behavior on color { ColorAnimation { duration: Motion.fast } }
+            Relief { cc: ctl; on: rb.on || rma.containsMouse; pressed: rma.pressed } }
         Column { anchors.centerIn: parent; spacing: 6
             Icon { anchors.horizontalCenter: parent.horizontalCenter; name: rb.icon; size: 21; color: rb.on ? ctl.t.at : rma.containsMouse ? ctl.t.tx : ctl.t.mu }
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: rb.text; color: rb.on ? ctl.t.at : rma.containsMouse ? ctl.t.tx : ctl.t.mu; font.family: ctl.t.fontBody; font.pixelSize: 12; font.weight: Font.DemiBold } }

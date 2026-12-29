@@ -24,6 +24,7 @@ Rectangle {
                 Repeater { model: [["auto", "spark", "Automatique", "Automatic", "Léger sur un portable, Complet sur un PC fixe", "Light on a laptop, Full on a desktop PC"], ["complet", "gauge", "Complet", "Full", "Le fond et la musique à 60 images par seconde", "Wallpaper and music effect at 60 frames per second"], ["leger", "leaf", "Léger", "Light", "Moins de batterie, de chaleur et de bruit", "Less battery, heat and noise"]]
                     delegate: Rectangle { id: op; required property var modelData; readonly property bool on: Config.profile === modelData[0]
                         width: (row.width - 20) / 3; height: 136; radius: u.cc.t.radiusTile; color: on ? u.cc.t.soft : ma.containsMouse ? u.cc.t.surf : u.cc.t.tl; border.width: on ? 2 : 1; border.color: on ? u.cc.t.acc : u.cc.t.surf
+                        Relief { cc: u.cc; pressed: ma.pressed }
                         Rectangle { x: 14; y: 14; width: 36; height: 36; radius: 18; color: op.on ? u.cc.t.acc : u.cc.t.surf
                             Icon { anchors.centerIn: parent; size: 19; name: op.modelData[1]; color: op.on ? u.cc.t.af : u.cc.t.at } }
                         Label { x: 14; y: 60; cc: u.cc; px: 14.5; bold: true; text: u.tr(op.modelData[2], op.modelData[3]) }

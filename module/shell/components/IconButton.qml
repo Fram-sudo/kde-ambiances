@@ -23,6 +23,7 @@ Rectangle {
     scale: ma.pressed ? 0.94 : 1
     Behavior on scale { NumberAnimation { duration: 90 } }
     Behavior on color { ColorAnimation { duration: Motion.fast } }
+    Relief { cc: b.cc; on: b.bg.a > 0.02; tone: b.active ? "accent" : "face"; pressed: ma.pressed }
     Rectangle { anchors.fill: parent; radius: parent.radius; color: b.fg; opacity: ma.containsMouse && !b.active ? 0.08 : 0 }
     Icon { anchors.centerIn: parent; name: b.icon; size: b.iconSize; color: b.danger && ma.containsMouse ? "white" : b.fg }
     MouseArea {

@@ -19,10 +19,12 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: Motion.fast } }
     scale: ma.pressed ? 0.97 : 1
     Behavior on scale { NumberAnimation { duration: 90 } }
+    Relief { cc: b.cc; pressed: ma.pressed }
     readonly property real dot: Math.min(39, height - 12)
     Rectangle { id: d; width: b.dot; height: b.dot; radius: width / 2; color: b.on ? b.cc.t.acc : b.cc.t.surf
         x: b.stacked ? (parent.width - width) / 2 : 11; y: b.stacked ? (parent.height - height - 24) / 2 : (parent.height - height) / 2
         Behavior on color { ColorAnimation { duration: Motion.normal } }
+        Relief { cc: b.cc; on: b.on; tone: "accent" }
         Icon { anchors.centerIn: parent; name: b.icon; size: b.dot * 0.49; color: b.on ? b.cc.t.af : b.cc.t.tx } }
     Column { id: col
         x: b.stacked ? 4 : d.x + d.width + 11; width: parent.width - x - (b.stacked ? 4 : 8); y: b.stacked ? d.y + d.height + 6 : (parent.height - height) / 2; spacing: 1

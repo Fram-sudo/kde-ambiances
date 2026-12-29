@@ -16,6 +16,7 @@ Singleton {
     property alias cityLon: a.cityLon
     property alias cityLabel: a.cityLabel
     property alias accentIntensity: a.accentIntensity
+    property alias relief: a.relief
     property alias city: a.city
     property alias launchers: a.launchers
     property alias store: a.store
@@ -140,6 +141,7 @@ Singleton {
             property string deskTzLabel: ""  // ville affichée à côté de la date
             property bool use12h: false
             property int accentIntensity: 100
+            property string relief: "moyen"    // boutons du centre : leger | moyen | fort
             property string city: ""
             property real cityLat: 0
             property real cityLon: 0

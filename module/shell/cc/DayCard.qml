@@ -49,7 +49,7 @@ Rectangle {
         Label { cc: d.cc; px: 14; bold: true; width: parent.width; text: Day.names(d.sel) + d.cc.tr(" : ", ": ") + (Amb.list.find(a => a.id === Config.dayAmbs[d.sel]) || { name: "" }).name }
         Grid { id: g; width: parent.width; columns: 6; spacing: 9
             Repeater { model: Amb.list
-                delegate: AmbThumb { id: th; required property var modelData; amb: modelData; width: (g.width - 45) / 6; height: 54; radius: 11; ring: d.cc.t.acc; on: Config.dayAmbs[d.sel] === modelData.id
+                delegate: AmbThumb { id: th; cc: d.cc; required property var modelData; amb: modelData; width: (g.width - 45) / 6; height: 54; radius: 11; ring: d.cc.t.acc; on: Config.dayAmbs[d.sel] === modelData.id
                     onClicked: Day.choose(d.sel, modelData.id); onHovered: (o) => { if (o) d.cc.showTip(th, modelData.name); else d.cc.hideTip(th) } } } }
     }
 }

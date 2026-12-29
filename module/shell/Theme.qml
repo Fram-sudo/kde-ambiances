@@ -51,6 +51,12 @@ Singleton {
     readonly property var rims: ({ brillant: [0.55, 0.10, 0.95, 0.26], adouci: [0.22, 0.05, 0.35, 0.09], aucun: [0, 0, 0, 0] })[Config.rim] || [0.55, 0.10, 0.95, 0.26]
     readonly property color edge: Qt.rgba(1, 1, 1, rims[t.light ? 0 : 1])
     readonly property color edgeTop: Qt.rgba(1, 1, 1, rims[t.light ? 2 : 3])
+    // relief des boutons du centre, au choix dans Réglages > Pastilles et dock : l'arête éclairée, le voile, l'ombre
+    readonly property real reliefK: ({ leger: 0.6, fort: 1.45 })[Config.relief] || 1
+    readonly property real clarity: { const c = Qt.color(t.bg), l = x => x <= 0.04 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); return Math.cbrt(0.2126 * l(c.r) + 0.7152 * l(c.g) + 0.0722 * l(c.b)) }
+    readonly property real reliefHi: Math.min(1, (0.1 + clarity * clarity * 0.85) * reliefK)
+    readonly property real reliefVeil: Math.min(1, (0.05 + clarity * 0.4) * reliefK)
+    readonly property vector4d reliefLo: { const c = Qt.color(t.bg), f = 0.02 + 0.12 * clarity; return Qt.vector4d(c.r * f, c.g * f, c.b * f, Math.min(0.85, (0.62 - clarity * 0.4) * reliefK)) }
     readonly property real rp: Math.min(23, t.radius)          // pastilles
     readonly property real rd: Math.min(30, t.radius + 6)      // dock
     readonly property real rc: Math.max(10, t.radius - 6)      // tuiles

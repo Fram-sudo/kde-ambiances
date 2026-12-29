@@ -57,6 +57,7 @@ Item {
         readonly property bool shown: open || st.query !== ""
         width: parent ? parent.width : 0; spacing: st.query ? 0 : box.height > 0 ? 10 : 0
         Rectangle { visible: !st.query; width: parent.width; height: 62; radius: Theme.rc; color: fm.containsMouse ? st.cc.t.surf : st.cc.t.tl
+            Relief { cc: st.cc; pressed: fm.pressed }
             Column { x: 16; width: parent.width - 60; anchors.verticalCenter: parent.verticalCenter; spacing: 2
                 Label { id: ft; cc: st.cc; px: 14; bold: true; width: parent.width }
                 Label { id: fh; cc: st.cc; px: 12.5; muted: true; width: parent.width } }
@@ -88,6 +89,7 @@ Item {
         property string placeholder: ""
         signal done(string v)
         width: 300; height: 40; radius: st.cc.t.radiusTile; color: st.cc.t.surf; border.width: inp.activeFocus ? 2 : 0; border.color: st.cc.t.acc
+        Relief { cc: st.cc; sunk: true }
         TextInput { id: inp; anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; verticalAlignment: TextInput.AlignVCenter
             color: st.cc.t.tx; font.family: st.cc.t.fontBody; font.pixelSize: 14; clip: true; selectByMouse: true
             onEditingFinished: parent.done(text)
@@ -101,6 +103,7 @@ Item {
         x: 16; y: 16; width: 196; spacing: 3
         Rectangle {   // recherche dans tous les réglages
             width: parent.width; height: 40; radius: st.cc.t.radiusTile; color: st.cc.t.surf
+            Relief { cc: st.cc; sunk: true }
             Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 15; color: st.cc.t.mu }
             TextInput { id: q; x: 36; width: parent.width - 46; anchors.verticalCenter: parent.verticalCenter; clip: true; selectByMouse: true
                 color: st.cc.t.tx; font.family: st.cc.t.fontBody; font.pixelSize: 14
@@ -114,6 +117,7 @@ Item {
                 Label { visible: gr.modelData[0] !== ""; leftPadding: 13; topPadding: 9; bottomPadding: 2; cc: st.cc; px: 12.5; bold: true; text: st.cc.fr ? gr.modelData[0] : gr.modelData[1] }
                 Repeater { model: gr.modelData[2]
                     delegate: Rectangle { id: nb; required property var modelData; readonly property bool on: !st.query && st.tab === modelData[0]; width: nav.width; height: 38; radius: st.cc.t.radiusTile; color: on ? st.cc.t.soft : nm.containsMouse ? st.cc.t.surf : "transparent"
+                        Relief { cc: st.cc; on: nb.on; pressed: nm.pressed }
                         Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; name: nb.modelData[3]; size: 18; color: nb.on ? st.cc.t.at : st.cc.t.mu }
                         Label { x: 43; width: parent.width - 50; anchors.verticalCenter: parent.verticalCenter; cc: st.cc; px: 13.5; font.weight: Font.DemiBold; color: nb.on ? st.cc.t.at : st.cc.t.mu; text: st.cc.fr ? nb.modelData[1] : nb.modelData[2] }
                         Rectangle { visible: nb.modelData[0] === "maj" && Upd.dot; width: 8; height: 8; radius: 4; color: st.cc.t.acc; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter }
@@ -194,7 +198,7 @@ Item {
                     Label { anchors.right: parent.right; anchors.rightMargin: 16; y: 16; cc: st.cc; px: 12.5; muted: true; text: Config.dayOn ? st.cc.tr("En pause : l'ambiance suit la journée", "Paused: the ambiance follows the day") : st.cc.tr("Remise à chaque ouverture de session", "Restored at every login") }
                     Grid { id: sg; x: 16; y: 46; width: parent.width - 32; columns: 6; spacing: 9
                         Repeater { model: Amb.list
-                            delegate: AmbThumb { id: sth; required property var modelData; amb: modelData; width: (sg.width - 45) / 6; height: 54; radius: 11; ring: st.cc.t.acc; on: st.defaultAmb === modelData.id
+                            delegate: AmbThumb { id: sth; cc: st.cc; required property var modelData; amb: modelData; width: (sg.width - 45) / 6; height: 54; radius: 11; ring: st.cc.t.acc; on: st.defaultAmb === modelData.id
                                 onClicked: { st.defaultAmb = modelData.id; st.cc.sh("ambiance default " + modelData.id) } onHovered: (o) => { if (o) st.cc.showTip(sth, modelData.name); else st.cc.hideTip(sth) } } } }
                 }
                 DayCard { cc: st.cc; width: parent.width; height: implicitHeight; visible: !st.query || st.words("ambiance suit journée matin après-midi soir nuit soleil automatique heure moment day night sun") }
@@ -217,6 +221,7 @@ Item {
                         Repeater { model: Amb.list.filter(a => a.dark)
                             delegate: Rectangle { id: dk; required property var modelData; readonly property bool on: (Config.darkLight || []).indexOf(modelData.id) >= 0; readonly property var va: on ? Object.assign({}, modelData, modelData.dark) : modelData
                                 width: (parent.width - 40) / 5; height: 128; radius: st.cc.t.radiusTile; color: dma.containsMouse ? st.cc.t.surf : st.cc.t.tl; border.width: on ? 2 : 0; border.color: st.cc.t.acc
+                                Relief { cc: st.cc; pressed: dma.pressed }
                                 RoundArt { x: 3; y: 3; width: parent.width - 6; height: 82; radius: st.cc.t.radiusTile - 3; source: "file://" + st.home + "/.local/share/wallpapers/Ambiances/ambiance-" + dk.modelData.id + ".jpg"
                                     Rectangle { x: 9; y: 42; width: parent.width - 18; height: 32; radius: 10; color: dk.va.bg; Behavior on color { ColorAnimation { duration: Motion.normal } }
                                         Rectangle { x: 10; width: 14; height: 14; radius: 7; color: dk.va.acc; anchors.verticalCenter: parent.verticalCenter } Text { x: 32; text: "Aa"; color: dk.va.tx; font.family: dk.modelData.fontBody; font.pixelSize: 13; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter } } }
@@ -276,6 +281,7 @@ Item {
                     Row { x: 16; y: 46; spacing: 10; width: parent.width - 32
                         Repeater { model: [["vagues", "Vagues", "Waves", "Des rubans de lumière", "Ribbons of light"], ["barres", "Barres", "Bars", "Comme avant, plus fines", "As before, thinner"], ["couronne", "Couronne", "Crown", "Autour de l'heure", "Around the clock"], ["aucun", "Aucun", "None", "Rien ne bouge", "Nothing moves"]]
                             delegate: Rectangle { id: fx; required property var modelData; readonly property bool on: Config.fxStyle === modelData[0]; width: (parent.width - 30) / 4; height: 138; radius: st.cc.t.radiusTile; color: fma.containsMouse ? st.cc.t.surf : st.cc.t.tl; border.width: on ? 2 : 0; border.color: st.cc.t.acc
+                                Relief { cc: st.cc; pressed: fma.pressed }
                                 FxPreview { x: 6; y: 6; width: parent.width - 12; height: 76; style: fx.modelData[0]; color: st.cc.t.at; running: st.visible && st.tab === "fond" && st.cc.expanded }
                                 Label { x: 12; y: 88; cc: st.cc; px: 14; bold: true; text: st.cc.fr ? fx.modelData[1] : fx.modelData[2] } Label { x: 12; y: 108; width: parent.width - 18; cc: st.cc; px: 12; muted: true; text: st.cc.fr ? fx.modelData[3] : fx.modelData[4] }
                                 MouseArea { id: fma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Config.fxStyle = fx.modelData[0] } } } }
@@ -353,6 +359,7 @@ Item {
                     Row { x: 16; y: 46; spacing: 10; width: parent.width - 32
                         Repeater { model: [["deux", "Les deux", "Both", "Halo et vagues ensemble", "Glow and waves together"], ["halo", "Halo", "Glow", "Des lueurs qui gonflent", "Lights that swell"], ["vagues", "Vagues", "Waves", "Montent et descendent", "Rise and fall"], ["vinyle", "Vinyle", "Vinyl", "Un disque sort de la pochette", "A record slides out"], ["lucioles", "Lucioles", "Fireflies", "S'envolent sur les temps forts", "Fly up on strong beats"]]
                             delegate: Rectangle { id: hx; required property var modelData; readonly property bool on: Config.hearFx === modelData[0]; width: (parent.width - 40) / 5; height: 148; radius: st.cc.t.radiusTile; color: hma.containsMouse ? st.cc.t.surf : st.cc.t.tl; border.width: on ? 2 : 0; border.color: st.cc.t.acc
+                                Relief { cc: st.cc; pressed: hma.pressed }
                                 ClippingRectangle { x: 6; y: 6; width: parent.width - 12; height: 72; radius: Math.max(4, hx.radius - 5); color: "transparent"
                                     MusicFx { anchors.fill: parent; pulse: hp; mode: hx.modelData[0]; cols: hpt.cols; cx: width * 0.56; r: height * 0.36; on: hp.running }
                                     Rectangle { visible: hx.modelData[0] === "vinyle"; width: 47; height: 47; radius: 7; x: parent.width * 0.56 - 48; y: 12; color: Qt.rgba(hpt.cols[1][0] / 255, hpt.cols[1][1] / 255, hpt.cols[1][2] / 255, 1) } }
@@ -370,6 +377,11 @@ Item {
                     title: st.cc.tr("Contour", "Outline")
                     hint: st.cc.tr("Le trait clair autour des pastilles, du dock et des panneaux", "The light line around the pills, the dock and the panels")
                     Seg { cc: st.cc; value: Config.rim; options: [["brillant", st.cc.tr("Brillant", "Glossy")], ["adouci", st.cc.tr("Adouci", "Soft")], ["aucun", st.cc.tr("Aucun", "None")]]; onPicked: (v) => Config.rim = v }
+                }
+                Row2 {
+                    title: st.cc.tr("Relief des boutons", "Button relief")
+                    hint: st.cc.tr("Tout ce qui se clique ressort un peu du panneau", "Everything you can click stands out a little")
+                    Seg { cc: st.cc; value: Config.relief; options: [["leger", st.cc.tr("Léger", "Light")], ["moyen", st.cc.tr("Moyen", "Medium")], ["fort", st.cc.tr("Fort", "Strong")]]; onPicked: (v) => Config.relief = v }
                 }
             }
             Column {
@@ -522,6 +534,7 @@ Item {
                                 delegate: Rectangle { id: mt; required property var modelData; readonly property bool auto: !modelData; readonly property bool on: auto ? !Config.prayMethod : Config.prayMethod === modelData.id
                                     readonly property var d: { Pray.day; Config.prayAsr; return Pray.ready && Config.prayOn ? Pray.preview(auto ? Pr.usual(Pray.tz) : modelData.id) : null }
                                     width: mc.width; height: 52; radius: st.cc.t.radiusTile; color: on ? st.cc.t.soft : mtm.containsMouse ? st.cc.t.track : st.cc.t.surf; border.width: on ? 2 : 0; border.color: st.cc.t.acc
+                                    Relief { cc: st.cc; pressed: mtm.pressed }
                                     Column { x: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 170; spacing: 1
                                         Label { width: parent.width; cc: st.cc; px: 14; bold: true; text: mt.auto ? st.cc.tr("Automatique", "Automatic") : st.cc.fr ? mt.modelData.fr : mt.modelData.en }
                                         Label { width: parent.width; cc: st.cc; px: 12; muted: true; text: mt.auto ? st.cc.tr("D'après ta ville : ", "Based on your city: ") + Pr.method(Pr.usual(Pray.tz))[st.cc.fr ? "fr" : "en"] : st.cc.fr ? mt.modelData.dfr : mt.modelData.den } }

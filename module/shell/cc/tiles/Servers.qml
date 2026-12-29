@@ -14,6 +14,7 @@ Item {
     Timer { interval: 15000; repeat: true; running: r.cc.expanded; triggeredOnStart: true; onTriggered: r.check() }
     function save() { const h = ho.text.trim(); if (h) { r.cc.store.servers = list.concat([{ n: nm.text.trim() || h, h: h }]); r.cc.saveData() } nm.text = ""; ho.text = ""; add = false }
     component In: Rectangle { property alias text: i.text; property string ph; signal ok(); width: parent.width; height: 32; radius: 12; color: r.cc.t.surf
+        Relief { cc: r.cc; sunk: true }
         TextInput { id: i; anchors.fill: parent; anchors.leftMargin: 11; anchors.rightMargin: 11; verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true; color: r.cc.t.tx; font.family: r.cc.t.fontBody; font.pixelSize: 13; onAccepted: parent.ok(); Keys.onEscapePressed: r.add = false
             Label { cc: r.cc; muted: true; px: 13; text: parent.parent.ph; visible: !i.text; anchors.verticalCenter: parent.verticalCenter } } }
     TileHead { cc: r.cc; icon: "ssd"; text: r.cc.tr("Serveurs", "Servers") }

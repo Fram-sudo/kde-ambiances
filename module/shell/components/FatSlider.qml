@@ -25,7 +25,9 @@ Rectangle {
     function set(v) { v = Math.max(from, Math.min(to, Math.round(v))); live = v; settle.restart(); moved(v) }
     readonly property real pos: Math.max(0, Math.min(1, (shown - from) / Math.max(1, to - from)))
     readonly property real room: vertical ? height : width
+    Relief { cc: s.cc; sunk: true }
     Rectangle {
+        Relief { cc: s.cc; tone: "accent" }
         color: s.cc.t.acc; radius: s.radius
         width: s.vertical ? parent.width : Math.max(s.pos > 0 ? s.radius * 1.4 : 0, parent.width * s.pos); height: s.vertical ? Math.max(s.pos > 0 ? s.radius * 1.4 : 0, parent.height * s.pos) : parent.height
         anchors.bottom: parent.bottom

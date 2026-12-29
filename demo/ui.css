@@ -413,3 +413,51 @@ h4>svg{width:1.7rem;height:1.7rem;color:var(--at);flex:none}h4{line-height:1.25}
 #ca0.ed{flex-direction:column;align-items:stretch}#ca0.ed>div{display:flex;gap:.7rem}#ca0 textarea{width:100%;height:9rem;resize:none;border:0;outline:0;border-radius:var(--rt);background:var(--t1);box-shadow:inset 0 0 0 .2rem var(--acc);color:var(--tx);font:500 1.45rem/1.5 var(--body);padding:1.1rem 1.4rem}
 #lb0.ask{height:27rem}.ask .lzp{padding-block:1.2rem}.ask .lzg{width:12rem;height:12rem}.ask .lzb.over{font-size:2.2rem;margin:-7.6rem 0 5.2rem}.ask .lzv{margin-top:.4rem;gap:.4rem}.ask .lzg~.lzv{grid-template-columns:repeat(3,1fr)}.ask .lzg~.lzv button{padding:.7rem .4rem;justify-content:center}.ask .lzg~.lzv svg{display:none}
 #lq .gh{display:block;top:50%;bottom:auto;transform:translateY(-50%);line-height:1.2;gap:0}#lq .gh i{display:inline}.ask .lzg~.lzv button svg{display:none}
+/* ---- relief des boutons (proposition) : la lumière vient d'en haut. --hi = l'arête éclairée, --lo = l'ombre, --k = la force */
+:is(.rf1,.rf2,.rf3,.rf4){--k:1;--hi:oklch(from var(--bg) 1 0 0 / calc((.1 + l*l*.85)*var(--k)));--lo:oklch(from var(--bg) calc(l*.25) c h / calc((.62 - l*.4)*var(--k)));--face:color-mix(in srgb,var(--bg) 86%,var(--tx));--alo:color-mix(in oklab,var(--acc) 62%,#000);--ahi:rgb(255 255 255 / calc(.42*var(--k)))}
+.rfk0{--k:.6}.rfk2{--k:1.45}
+.rf1,.rf2,.rf3,.rf4{--B:transparent}
+:is(.rf1,.rf2,.rf3,.rf4) .k-toggles,:is(.rf1,.rf2,.rf3,.rf4) .k-sliders,:is(.rf1,.rf2,.rf3,.rf4) .k-shots{overflow:visible}
+:is(.rf1,.rf2,.rf3,.rf4) :is(.tb,.sq,.chip,.go0,.qk button,.hb button,.kb,.dkc,.stl>button,#rail button){transition:background .15s,box-shadow .12s,transform .09s,translate .09s,color .15s}
+:is(.rf1,.rf2,.rf3,.rf4) .tb:active{transform:none}
+/* 1. Doux : un voile de lumière en haut, une petite ombre en dessous */
+.rf1 :is(.tb,.sq,.chip,.go0,.qk button,.hb button,.kb,.dkc,.k-timer),.rf1.rfr #rail button,.rf1 :is(#rail,.stl) button.on{background-image:linear-gradient(oklch(from var(--bg) 1 0 0 / calc((.05 + l*.4)*var(--k))),transparent 62%);box-shadow:inset 0 .1rem 0 var(--hi),inset 0 0 0 .06rem oklch(from var(--bg) 1 0 0 / calc(.05*var(--k))),0 .1rem .2rem var(--lo),0 .4rem 1rem -.2rem var(--lo)}
+.rf1 :is(.tb,.sq,.chip,.go0,.qk button,.hb button,.kb,.dkc,.k-timer):active,.rf1 #rail button:active{translate:0 .1rem;box-shadow:inset 0 .15rem .35rem var(--lo);background-image:none}
+.rf1 :is(.sq,.chip,.qk button,.hb button).on,.rf1 .go0:not(.b),.rf1 .chip.go,.rf1 .tb.on i,.rf1 :is(.seg u,.s2 button.on){background-image:linear-gradient(rgb(255 255 255 / calc(.24*var(--k))),transparent 70%);box-shadow:inset 0 .1rem 0 var(--ahi),0 .1rem .2rem var(--lo),0 .4rem .9rem -.2rem var(--lo)}
+/* 2. Touche : l'épaisseur d'une touche de clavier, elle s'enfonce ; allumée, elle reste enfoncée */
+.rf2{--h:calc(.34rem*var(--k));--edge:oklch(from var(--face) calc(l*.8 - .06) calc(c*1.7 + .012) h)}
+.rf2 :is(.tb,.sq,.chip,.go0,.qk button,.hb button,.kb,.dkc,.k-timer),.rf2.rfr #rail button,.rf2 :is(#rail,.stl) button.on{box-shadow:inset 0 .1rem 0 var(--hi),0 var(--h) 0 var(--edge),0 calc(var(--h) + .2rem) .6rem var(--lo);translate:0 calc(var(--h)*-.5)}
+.rf2 :is(.tb,.sq,.chip,.qk button,.hb button,.kb,.dkc,.k-timer):not(.on):not(.go),.rf2.rfr #rail button:not(.on),.rf2 .go0.b{background-color:var(--face)}
+.rf2 :is(.tb,.sq,.chip,.qk button,.hb button,.kb,.dkc,.k-timer):not(.on):not(.go):hover,.rf2 .go0.b:hover{background-color:color-mix(in srgb,var(--face) 92%,var(--tx))}
+.rf2 :is(#rail,.stl) button.on{background-color:color-mix(in srgb,var(--bg) 78%,var(--acc))}
+.rf2 .tb.on{background-color:color-mix(in srgb,var(--face) 84%,var(--acc))}
+.rf2 :is(.sq,.chip,.qk button,.hb button).on,.rf2 .go0:not(.b),.rf2 .chip.go{box-shadow:inset 0 .1rem 0 var(--ahi),0 var(--h) 0 var(--alo),0 calc(var(--h) + .2rem) .6rem var(--lo)}
+.rf2 :is(.tb,.sq,.chip,.qk button,.hb button).on{translate:0 calc(var(--h)*.2);box-shadow:inset 0 .1rem .25rem var(--lo),0 calc(var(--h)*.3) 0 var(--edge)}
+.rf2 :is(.sq,.chip,.qk button,.hb button).on{box-shadow:inset 0 .1rem .3rem var(--alo),0 calc(var(--h)*.3) 0 var(--alo)}
+.rf2 :is(.tb,.sq,.chip,.go0,.qk button,.hb button,.kb,.dkc,.k-timer,#rail button,.stl>button):active{translate:0 calc(var(--h)*.5)!important;box-shadow:inset 0 .1rem .3rem var(--lo)!important}
+.rf2 :is(.seg u,.s2 button.on){box-shadow:inset 0 .1rem 0 var(--ahi),0 calc(var(--h)*.7) 0 var(--alo)}.rf2 .seg u{bottom:calc(.5rem + var(--h)*.6)}
+/* 3. Moulé : le bouton sort du panneau, même matière ; allumé, il s'y creuse */
+.rf3 :is(.tb,.sq,.chip,.go0,.qk button,.hb button,.kb,.dkc,.k-timer),.rf3.rfr #rail button{background-image:linear-gradient(145deg,oklch(from var(--bg) 1 0 0 / calc((.03 + l*.35)*var(--k))),transparent 55%,oklch(from var(--bg) 0 0 0 / calc(.07*var(--k))));box-shadow:-.25rem -.25rem .6rem var(--hi),.3rem .35rem .8rem var(--lo)}
+.rf3 :is(.tb,.kb,.dkc,.k-timer):not(.on),.rf3 :is(.sq,.chip,.qk button,.hb button):not(.on):not(.go),.rf3 .go0.b{background-color:color-mix(in srgb,var(--bg) 94%,var(--tx))}
+.rf3 :is(.tb,.sq,.chip,.qk button,.hb button).on,.rf3 :is(#rail,.stl) button.on,.rf3 :is(.tb,.sq,.chip,.go0,.qk button,.hb button,.kb,.dkc,.k-timer,#rail button):active{background-image:none;box-shadow:inset .22rem .25rem .6rem var(--lo),inset -.18rem -.18rem .5rem var(--hi)}
+.rf3 :is(.sq,.chip,.qk button,.hb button).on{box-shadow:inset .2rem .25rem .55rem var(--alo),inset -.15rem -.15rem .4rem var(--ahi)}
+.rf3 .tb:not(.on) i{box-shadow:inset .15rem .18rem .4rem var(--lo),inset -.12rem -.12rem .3rem var(--hi)}.rf3 .tb.on i{box-shadow:0 .15rem .5rem var(--lo),inset 0 .1rem 0 var(--ahi)}
+.rf3 :is(.seg u,.s2 button.on){background-image:linear-gradient(145deg,rgb(255 255 255 / calc(.2*var(--k))),transparent 60%);box-shadow:.15rem .2rem .6rem var(--lo)}
+/* 4. Verre : une goutte de verre posée sur le panneau, bord lumineux et reflet */
+.rf4 :is(.tb,.sq,.chip,.go0,.qk button,.hb button,.kb,.dkc,.k-timer),.rf4.rfr #rail button,.rf4 :is(#rail,.stl) button.on{background-image:linear-gradient(oklch(from var(--bg) 1 0 0 / calc((.1 + l*.5)*var(--k))),oklch(from var(--bg) 1 0 0 / calc((.02 + l*.12)*var(--k))) 48%,transparent 50%,oklch(from var(--bg) 1 0 0 / calc((.05 + l*.2)*var(--k))));box-shadow:inset 0 0 0 .1rem oklch(from var(--bg) 1 0 0 / calc((.1 + l*.5)*var(--k))),inset 0 .14rem .1rem var(--hi),inset 0 -.3rem .7rem -.2rem oklch(from var(--bg) 1 0 0 / calc((.06 + l*.4)*var(--k))),0 .4rem 1.1rem -.2rem var(--lo)}
+.rf4 :is(.sq,.chip,.qk button,.hb button).on,.rf4 .go0:not(.b),.rf4 .chip.go,.rf4 .tb.on i,.rf4 :is(.seg u,.s2 button.on){background-image:linear-gradient(rgb(255 255 255 / calc(.36*var(--k))),rgb(255 255 255 / calc(.08*var(--k))) 48%,transparent 50%,rgb(255 255 255 / calc(.14*var(--k))));box-shadow:inset 0 0 0 .1rem rgb(255 255 255 / calc(.26*var(--k))),0 .3rem .9rem -.1rem color-mix(in srgb,var(--acc) 55%,transparent)}
+.rf4 :is(.tb,.sq,.chip,.go0,.qk button,.hb button,.kb,.dkc,.k-timer,#rail button):active{scale:.97;box-shadow:inset 0 .1rem .4rem var(--lo)}
+/* les rainures : curseurs, interrupteurs, choix multiples, cases. C'est le bouton dedans qui ressort */
+:is(.rf1,.rf2,.rf3,.rf4) :is(.sl,.seg:not(.r1),.s2,.sw:not(.on)>i,.ck:not(.on) i,.inp,.sq1){box-shadow:inset 0 .12rem .35rem var(--lo),inset 0 -.08rem 0 var(--hi)}
+:is(.rf1,.rf2,.rf3,.rf4) .sw.on>i{box-shadow:inset 0 .12rem .35rem var(--alo)}:is(.rf1,.rf2,.rf3,.rf4) .sw>i::after{box-shadow:0 .15rem .4rem rgb(0 0 0 / .4),inset 0 -.12rem .2rem rgb(0 0 0 / .12)}
+:is(.rf1,.rf2,.rf3,.rf4) .sl u{box-shadow:inset 0 .1rem 0 var(--ahi),0 0 .5rem var(--lo);background-image:linear-gradient(rgb(255 255 255 / calc(.16*var(--k))),transparent 40%)}
+:is(.rf1,.rf2,.rf3,.rf4) .sl.v u{background-image:linear-gradient(90deg,rgb(255 255 255 / calc(.18*var(--k))),transparent 45%,rgb(0 0 0 / calc(.08*var(--k))))}
+/* posés sur une image : bandeau d'accueil et musique */
+:is(.rf1,.rf2,.rf3,.rf4) :is(.hero .pw button,.amb .dm){box-shadow:inset 0 .1rem 0 rgb(255 255 255 / calc(.45*var(--k))),inset 0 0 0 .06rem rgb(255 255 255 / .16),0 .3rem .8rem rgb(0 0 0 / calc(.35*var(--k)))}
+:is(.rf1,.rf2,.rf3,.rf4) .amb button:not(.dm):not(.on){box-shadow:inset 0 .1rem 0 rgb(255 255 255 / calc(.6*var(--k))),0 0 0 1px rgba(255,255,255,.35),0 .3rem .7rem rgb(0 0 0 / calc(.45*var(--k)))}
+:is(.rf1,.rf2,.rf3,.rf4) .md .ct .pl{background-image:linear-gradient(#fff,#dcdce4);box-shadow:inset 0 .12rem 0 #fff,0 .3rem .9rem rgb(0 0 0 / calc(.4*var(--k)))}
+.rf2 :is(.hero .pw button,.amb .dm){box-shadow:inset 0 .1rem 0 rgb(255 255 255 / .4),0 var(--h) 0 rgb(0 0 0 / .42)}.rf2 .md .ct .pl{background-image:none;box-shadow:0 var(--h) 0 #a9a9b6,0 .6rem 1rem rgb(0 0 0 / .35)}
+:is(.rf1,.rf2,.rf3,.rf4) :is(.hero .pw button,.amb .dm,.md .ct .pl):active{translate:0 .2rem;box-shadow:inset 0 .15rem .4rem rgb(0 0 0 / .35)}
+/* côte à côte */
+#rfv{position:absolute;z-index:60;left:50%;top:9rem;width:150rem;margin-left:-75rem;border-radius:calc(var(--r) + .6rem);padding:2.2rem;display:none;grid-template-columns:repeat(5,1fr);gap:1.8rem}#rfv.on{display:grid}
+#rfv>section{display:grid;gap:1.3rem;align-content:start;padding:1.6rem;border-radius:var(--rc);min-width:0}#rfv>section.me{background:var(--t1)}#rfv h3{margin:0;font-size:1.8rem}#rfv section>small{color:var(--mu);font-size:1.25rem;line-height:1.4;min-height:5.4rem}#rfv .tb{height:6.4rem;width:100%}#rfv .ro{display:flex;gap:.9rem;align-items:center;justify-content:space-between}#rfv .seg{height:5rem}#rfv .seg button{font-size:1.2rem}#rfv .sw{display:flex}#rfv .sl svg{color:var(--af)}#rfv .go0{margin-top:.4rem;justify-self:start}

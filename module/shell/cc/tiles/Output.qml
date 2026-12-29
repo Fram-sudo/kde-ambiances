@@ -27,8 +27,9 @@ Item {
                 required property var modelData
                 readonly property bool on: modelData === Audio.sink
                 width: 44; height: 40; radius: r.cc.t.radiusTile * 0.7; color: on ? r.cc.t.acc : r.cc.t.surf
+                Relief { cc: r.cc; tone: parent.on ? "accent" : "face"; pressed: oma.pressed }
                 Icon { anchors.centerIn: parent; name: Audio.deviceIcon(modelData); size: 16; color: parent.on ? r.cc.t.af : r.cc.t.tx }
-                MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Audio.setDefaultSink(modelData)
+                MouseArea { id: oma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Audio.setDefaultSink(modelData)
                 }
                 Hint { text: Audio.prettyName(modelData); sub: parent.on ? r.cc.tr("Utilisée en ce moment", "In use") : r.cc.tr("Clique pour l'utiliser", "Click to use it") }
             }
@@ -49,6 +50,7 @@ Item {
             width: lv.width; height: 48; radius: r.cc.t.radiusTile * 0.7
             color: on ? r.cc.t.acc : (dma.containsMouse ? r.cc.t.track : r.cc.t.surf)
             Behavior on color { ColorAnimation { duration: Motion.fast } }
+            Relief { cc: r.cc; tone: parent.on ? "accent" : "face"; pressed: dma.pressed }
             Icon { x: 12; anchors.verticalCenter: parent.verticalCenter; name: Audio.deviceIcon(modelData); size: 17; color: parent.on ? r.cc.t.af : r.cc.t.acc }
             Column {
                 x: 40; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 80
