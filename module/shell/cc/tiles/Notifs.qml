@@ -35,7 +35,7 @@ Item {
             id: row
             required property var modelData
             width: list.width; height: Math.max(54, col.height + 18); radius: r.cc.t.radiusTile * 0.8
-            color: hov.containsMouse ? r.cc.t.track : r.cc.t.surf
+            color: hov.containsMouse ? r.cc.t.btnH : r.cc.t.carte
             Behavior on color { ColorAnimation { duration: Motion.fast } }
             MouseArea {
                 id: hov; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

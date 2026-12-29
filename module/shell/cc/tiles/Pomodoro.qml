@@ -6,7 +6,7 @@ import "../.."
 Item {
     id: r
     property var cc; property var tile
-    readonly property bool pressed: pma.pressed      // toute la tuile est un bouton (relief dans Tile.qml)
+    readonly property bool pressed: pma.pressed      // toute la tuile est un bouton (bord dans Tile.qml)
     readonly property real s: Math.min(width, height)
     Shape { width: r.s; height: r.s; anchors.centerIn: parent; preferredRendererType: Shape.CurveRenderer
         ShapePath { strokeColor: r.cc.t.track; strokeWidth: 8; fillColor: "transparent"; PathAngleArc { centerX: r.s / 2; centerY: r.s / 2; radiusX: r.s / 2 - 5; radiusY: r.s / 2 - 5; startAngle: 0; sweepAngle: 360 } }

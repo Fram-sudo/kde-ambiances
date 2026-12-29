@@ -19,7 +19,6 @@ Item {
         Repeater { model: [["lock", r.cc.tr("Verrouiller", "Lock"), "lock"], ["moon", r.cc.tr("Veille", "Sleep"), "sleep"], ["logout", r.cc.tr("Fermer la session", "Log out"), "logout"], ["restart", r.cc.tr("Redémarrer", "Restart"), "restart"], ["power", r.cc.tr("Éteindre", "Shut down"), "power"]]
             delegate: Rectangle { id: pb; required property var modelData; width: 40; height: 40; radius: 20; color: pm.containsMouse ? "#66ffffff" : "#33ffffff"
                 Behavior on color { ColorAnimation { duration: Motion.fast } }
-                Relief { cc: r.cc; tone: "image"; pressed: pm.pressed }
                 Icon { anchors.centerIn: parent; name: modelData[0]; size: 18; color: "white" }
                 Hint { text: modelData[1] }
                 MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ShellState.leave(modelData[2]) } } } }
@@ -30,7 +29,6 @@ Item {
         White { visible: !Info.hasCity; text: r.cc.tr("Choisis ta ville dans les réglages", "Pick your city in settings"); opacity: 0.85 } }
     Row { anchors.right: parent.right; anchors.rightMargin: 20; anchors.bottom: parent.bottom; anchors.bottomMargin: 18; spacing: 6
         Rectangle { visible: Theme.hasDark; width: dl.width + 48; height: 32; radius: 16; color: dm.containsMouse ? "#66ffffff" : "#33ffffff"
-            Relief { cc: r.cc; tone: "image"; pressed: dm.pressed }
             Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; name: Theme.isDark ? "sun" : "moon"; size: 16; color: "white" }
             White { id: dl; x: 36; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 13; font.weight: Font.Bold; text: Theme.isDark ? r.cc.tr("Clair", "Light") : r.cc.tr("Sombre", "Dark") }
             Hint { text: Theme.isDark ? r.cc.tr("Passer en clair", "Switch to light") : r.cc.tr("Passer en sombre", "Switch to dark"); sub: r.cc.tr("Le fond d'écran ne change pas", "The wallpaper stays the same") }

@@ -10,7 +10,8 @@ Rectangle {
     property string ask: ""                // ligne à confirmer
     signal file()
     readonly property var rows: saves ? Upd.s.saves : Upd.s.versions
-    radius: Theme.rc; color: cc.t.tl; implicitHeight: col.height + 30
+    radius: Theme.rc; color: cc.t.info; implicitHeight: col.height + 30
+    Bord { tone: "info" }
     function when(ms) {
         const d = new Date(ms), n = new Date(), days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5)
         return (days === 0 ? cc.tr("Aujourd'hui", "Today") : days === 1 ? cc.tr("Hier", "Yesterday") : d.toLocaleDateString(Qt.locale(cc.fr ? "fr_FR" : "en_GB"), "d MMMM")) + ", " + Qt.formatTime(d, Config.use12h ? "h:mm AP" : "HH:mm")

@@ -85,7 +85,6 @@ Item {
                     readonly property string tip: main ? (r.playing ? "Pause" : r.cc.tr("Lecture", "Play")) : modelData[1]
                     width: main ? (r.small ? 42 : 50) : 36; height: width; radius: width / 2; anchors.verticalCenter: parent.verticalCenter; color: main ? "white" : bm.containsMouse ? "#30ffffff" : "transparent"; scale: main && bm.containsMouse ? 1.06 : 1
                     Behavior on scale { NumberAnimation { duration: Motion.fast } }
-                    Relief { cc: r.cc; on: main; tone: "image"; pressed: bm.pressed }
                     Icon { anchors.centerIn: parent; name: main ? (r.playing ? "pause" : "playi") : modelData[0]; size: 20; color: main ? "#111111" : "white" }
                     MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: index === 0 ? r.p.previous() : index === 2 ? r.p.next() : r.p.togglePlaying() } } } }
     }

@@ -1,4 +1,5 @@
 import QtQuick
+import ".."
 
 Rectangle {
     id: c
@@ -13,8 +14,10 @@ Rectangle {
     implicitHeight: h
     implicitWidth: row.implicitWidth + h * 0.8
     radius: h / 2
-    color: active ? cc.t.acc : cc.t.surf
-    Relief { cc: c.cc; tone: c.active ? "accent" : "face"; pressed: ma.pressed }
+    color: active ? cc.t.acc : ma.containsMouse ? cc.t.btnH : cc.t.btn
+    scale: ma.pressed ? (Theme.style === "verre" ? 1.04 : 0.97) : 1
+    Behavior on scale { NumberAnimation { duration: 90 } }
+    Bord { tone: c.active ? "accent" : "face" }
     Row {
         id: row
         anchors.centerIn: parent

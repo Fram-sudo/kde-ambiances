@@ -18,9 +18,10 @@ Rectangle {
     readonly property bool bare: !!Tiles.bare[tileId]
     property int listIndex: 0
     radius: Theme.rc
-    color: bare && !cc.edit ? "transparent" : cc.t.tl
+    color: bare && !cc.edit ? "transparent" : cc.edit ? cc.t.tl : bouton ? cc.t.btn : cc.t.info
+    readonly property bool bouton: tileId === "timer"        // toute la tuile se clique
     clip: !bare || cc.edit        // sans fond : l'ombre des boutons peut dépasser un peu
-    Relief { cc: tile.cc; on: tile.tileId === "timer" && !tile.cc.edit; pressed: !!loader.item && !!loader.item.pressed }
+    Bord { on: !tile.cc.edit && !tile.bare && ["hero", "weather", "pray", "photo", "media"].indexOf(tile.tileId) < 0; tone: tile.bouton ? "face" : "info" }
     onTileIdChanged: loader.load()
     Connections { target: tile.cc; function onEverOpenedChanged() { loader.load() } }
 

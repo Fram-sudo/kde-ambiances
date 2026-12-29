@@ -282,7 +282,6 @@ Item {
     width: implicitWidth
     height: implicitHeight
 
-    readonly property bool relief: true      // les boutons ressortent (components/Relief.qml)
     // --------------------------------------------------------------- pages, à gauche
     component RailButton: Item {
         id: rb
@@ -294,11 +293,11 @@ Item {
         property bool dot: false
         signal clicked(var m)
         width: 74; height: 57; anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
-        Rectangle { anchors.fill: parent; radius: ctl.t.radiusTile; color: rb.on ? ctl.t.soft : rma.containsMouse ? ctl.t.surf : "transparent"; Behavior on color { ColorAnimation { duration: Motion.fast } }
-            Relief { cc: ctl; on: rb.on || rma.containsMouse; pressed: rma.pressed } }
+        Rectangle { anchors.fill: parent; radius: ctl.t.radiusTile; color: rb.on ? ctl.t.nav : rma.containsMouse ? ctl.t.btnH : "transparent"; Behavior on color { ColorAnimation { duration: Motion.fast } }
+            Bord { on: rb.on; tone: "nav" } }
         Column { anchors.centerIn: parent; spacing: 6
-            Icon { anchors.horizontalCenter: parent.horizontalCenter; name: rb.icon; size: 21; color: rb.on ? ctl.t.at : rma.containsMouse ? ctl.t.tx : ctl.t.mu }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: rb.text; color: rb.on ? ctl.t.at : rma.containsMouse ? ctl.t.tx : ctl.t.mu; font.family: ctl.t.fontBody; font.pixelSize: 12; font.weight: Font.DemiBold } }
+            Icon { anchors.horizontalCenter: parent.horizontalCenter; name: rb.icon; size: 21; color: rb.on ? ctl.t.navInk : rma.containsMouse ? ctl.t.tx : ctl.t.mu }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; text: rb.text; color: rb.on ? ctl.t.navInk : rma.containsMouse ? ctl.t.tx : ctl.t.mu; font.family: ctl.t.fontBody; font.pixelSize: 12; font.weight: Font.DemiBold } }
         Rectangle { visible: rb.dot; x: 48; y: 8; width: 9; height: 9; radius: 4.5; color: ctl.t.acc }
         MouseArea { id: rma; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton; cursorShape: Qt.PointingHandCursor; onClicked: (m) => rb.clicked(m) }
     }

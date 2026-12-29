@@ -351,7 +351,7 @@ PanelWindow {
             RoundArt { id: th; anchors.fill: parent; radius: pc.s * 0.29; source: pc.k === "file" ? (pc.it.icon === "image" ? "file://" + pc.it.f.path : pc.it.f.thumb ? "file://" + pc.it.f.thumb : "") : "" } } }
     component Tile: Item { id: at; property var it; property int n; readonly property bool on: ln.sel === n && !ln.searching
         width: hf.width / ln.cols; height: 88
-        Rectangle { anchors.fill: parent; anchors.margins: 2; radius: ln.t.radiusTile; color: at.on ? ln.t.soft : "transparent" }
+        Rectangle { anchors.fill: parent; anchors.margins: 2; radius: ln.t.radiusTile; color: at.on ? ln.t.nav : "transparent" }
         AppIcon { anchors.horizontalCenter: parent.horizontalCenter; y: 12; width: 46; height: 46; e: at.it ? at.it.e : null; scale: at.on ? 1.08 : 1; Behavior on scale { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutBack } } }
         Txt { y: 65; x: 6; width: parent.width - 12; horizontalAlignment: Text.AlignHCenter; text: at.it ? at.it.name : ""; font.pixelSize: 13; font.weight: Font.DemiBold }
         Icon { visible: !!at.it && ln.isPinned(at.it.e); x: parent.width - 22; y: 9; name: "pin"; size: 11; color: ln.t.at }
@@ -412,7 +412,8 @@ PanelWindow {
                 Row { spacing: 10; x: 4; visible: ln.recents.length > 0
                     Repeater { model: ln.alive ? ln.recents.slice(0, 3) : []
                         delegate: Rectangle { id: rc; required property var modelData; required property int index; readonly property int n: ln.mine.length + index; readonly property bool on: ln.sel === n; readonly property var it: ln.fileItem(modelData)
-                            width: (hc.width - 28) / 3; height: 76; radius: ln.t.radiusTile; color: on ? ln.t.soft : ln.t.surf
+                            width: (hc.width - 28) / 3; height: 76; radius: ln.t.radiusTile; color: on ? ln.t.nav : ln.t.btn
+                            Bord { tone: rc.on ? "nav" : "face" }
                             Page { x: 11; anchors.verticalCenter: parent.verticalCenter; width: 44; height: 54; f: rc.modelData; icon: rc.it.icon }
                             Column { x: 68; width: parent.width - 80; anchors.verticalCenter: parent.verticalCenter; spacing: 2
                                 Txt { width: parent.width; text: rc.modelData.name; font.weight: Font.Bold; elide: Text.ElideMiddle }
@@ -445,7 +446,8 @@ PanelWindow {
                 readonly property bool on: !!it && ln.sel === modelData.i
                 width: list.width; height: modelData.sec ? 32 : first ? 88 : 56
                 Txt { visible: !!li.modelData.sec; x: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 6; text: li.modelData.sec || ""; font.pixelSize: 12; font.weight: Font.Bold; color: ln.t.mu }
-                Rectangle { visible: !!li.it; anchors.fill: parent; anchors.topMargin: 1; anchors.bottomMargin: li.first ? 5 : 1; radius: li.first ? Theme.rc : ln.t.radiusTile; color: li.first ? (li.on ? Theme.acc : ln.t.surf) : li.on ? ln.t.soft : "transparent"
+                Rectangle { visible: !!li.it; anchors.fill: parent; anchors.topMargin: 1; anchors.bottomMargin: li.first ? 5 : 1; radius: li.first ? Theme.rc : ln.t.radiusTile; color: li.first ? (li.on ? Theme.acc : ln.t.btn) : li.on ? ln.t.nav : "transparent"
+                    Bord { on: li.first || li.on; tone: li.first ? (li.on ? "accent" : "face") : "nav" }
                     Pic { id: pic; x: li.first ? 16 : 11; s: li.first ? 54 : 40; anchors.verticalCenter: parent.verticalCenter; it: li.it; lit: li.first && li.on }
                     Column { x: pic.x + pic.width + (li.first ? 16 : 14); width: parent.width - x - (li.first ? (li.on ? go.width + 26 : 16) : 66); anchors.verticalCenter: parent.verticalCenter; spacing: li.first ? 2 : 0
                         Txt { width: parent.width; maximumLineCount: 1; text: li.it ? li.it.name : ""; font.pixelSize: li.first ? 20 : 15; font.weight: Font.Bold; color: li.first && li.on ? ln.t.af : ln.t.tx }
@@ -503,10 +505,11 @@ PanelWindow {
             Item { width: 1; height: 4 }
             Row { visible: side.type === "timer"; spacing: 6; anchors.horizontalCenter: parent.horizontalCenter
                 Repeater { model: side.type === "timer" ? ln.doable : []
-                    delegate: Rectangle { id: tq; required property var modelData; width: (side.width - 12) / 3; height: 34; radius: ln.t.radiusTile; color: tm.containsMouse ? ln.t.track : ln.t.surf; Txt { anchors.centerIn: parent; text: tq.modelData[1]; font.pixelSize: 13; font.weight: Font.DemiBold }
+                    delegate: Rectangle { id: tq; required property var modelData; width: (side.width - 12) / 3; height: 34; radius: ln.t.radiusTile; color: tm.containsMouse ? ln.t.btnH : ln.t.btn; Bord {} Txt { anchors.centerIn: parent; text: tq.modelData[1]; font.pixelSize: 13; font.weight: Font.DemiBold }
                         MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tq.modelData[2]() } } } }
             Repeater { model: side.type === "timer" ? [] : ln.doable
-                delegate: Rectangle { id: dob; required property var modelData; width: side.width; height: 38; radius: ln.t.radiusTile; color: dm.containsMouse ? ln.t.track : ln.t.surf
+                delegate: Rectangle { id: dob; required property var modelData; width: side.width; height: 38; radius: ln.t.radiusTile; color: dm.containsMouse ? ln.t.btnH : ln.t.btn
+                    Bord {}
                     Icon { x: 13; anchors.verticalCenter: parent.verticalCenter; name: dob.modelData[0]; size: 16; color: ln.t.at }
                     Txt { x: 40; width: parent.width - 50; anchors.verticalCenter: parent.verticalCenter; text: dob.modelData[1]; font.pixelSize: 14; font.weight: Font.DemiBold }
                     MouseArea { id: dm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: dob.modelData[2]() } } }

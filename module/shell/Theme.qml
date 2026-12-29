@@ -27,9 +27,26 @@ Singleton {
     function blend(a, b, k) { const A = Qt.color(a), B = Qt.color(b), h = v => Math.round(v * 255).toString(16).padStart(2, "0"); return "#" + h(A.r * k + B.r * (1 - k)) + h(A.g * k + B.g * (1 - k)) + h(A.b * k + B.b * (1 - k)) }
     function matter(m) {
         const L = !!m.light
-        return Object.assign({}, m, { mu: blend(m.mu, m.tx, 0.88), tl: hx(m.tx, L ? 0.05 : 0.06), surf: hx(m.tx, L ? 0.08 : 0.10),
+        const o = Object.assign({}, m, { mu: blend(m.mu, m.tx, 0.88), tl: hx(m.tx, L ? 0.05 : 0.06), surf: hx(m.tx, L ? 0.08 : 0.10),
             track: hx(m.tx, L ? 0.14 : 0.17), line: hx(m.tx, 0.34), soft: hx(m.acc, L ? 0.15 : 0.20), at: L ? m.acc : blend(m.acc, "#ffffff", 0.88) })
+        return Object.assign(o, robe(o, clair(m.bg)))
     }
+    // le style, au choix dans Réglages > Pastilles et dock. btn = bouton (btnH au survol), card = carte Wi-Fi et compagnie,
+    // on = la même allumée (onInk, onSub : ses textes ; dot, dotInk : son icône), nav = page ou choix en cours,
+    // seg = la case choisie, piste = champ ou rainure, info = cadre qui ne se clique pas, carte = élément d'une liste
+    readonly property string style: ["epure", "trait", "ambiance", "classique"].indexOf(Config.style) >= 0 ? Config.style : "verre"
+    function robe(o, l) {
+        const X = a => hx(o.tx, a), A = a => hx(o.acc, a), W = a => hx("#ffffff", a), ink = blend(o.at, o.tx, 0.5)
+        if (style === "classique") return { btn: o.surf, btnH: o.track, card: o.tl, on: o.tl, onH: o.track, onInk: o.tx, onSub: o.mu, dotOff: o.surf, dot: o.acc, dotInk: o.af, nav: o.soft, navInk: o.at, seg: o.acc, segInk: o.af, piste: o.surf, info: o.tl, carte: o.surf }
+        const c = { onInk: o.tx, onSub: o.mu, dotOff: X(0.09), dot: o.acc, dotInk: o.af, navInk: ink, segInk: ink, piste: X(0.08), info: o.tl, carte: o.tl }
+        if (style === "epure") Object.assign(c, { btn: X(0.07), btnH: X(0.13), on: o.acc, onH: hx(o.acc, 0.9), onInk: o.af, onSub: blend(o.af, o.acc, 0.82), dot: hx(o.af, 0.16), nav: X(0.10), piste: X(0.06), info: X(0), carte: X(0.045) })
+        else if (style === "trait") Object.assign(c, { btn: X(0.012), btnH: X(0.07), on: A(0.13), onH: A(0.2), nav: A(0.13), piste: X(0), info: X(0), carte: X(0) })
+        else if (style === "ambiance") Object.assign(c, { btn: A(0.13), btnH: A(0.22), on: A(0.34), onH: A(0.42), nav: A(0.26), piste: A(0.11), info: A(0.07), carte: A(0.07) })
+        else Object.assign(c, { btn: W((0.06 + l * 0.36) * 0.32), btnH: W((0.06 + l * 0.36) * 0.4), on: A(0.26), onH: A(0.32), nav: W(0.05 + l * l * 0.5) })
+        return Object.assign({ card: c.btn, seg: c.nav }, c)
+    }
+    function clair(bg) { const c = Qt.color(bg), l = x => x <= 0.04 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); return Math.cbrt(0.2126 * l(c.r) + 0.7152 * l(c.g) + 0.0722 * l(c.b)) }
+    readonly property real clarity: clair(t.bg)
     readonly property var t: merged(id, darkIds)
     readonly property bool hasDark: !!Amb.byId(id).dark
     readonly property bool isDark: hasDark && darkIds.indexOf(id) >= 0
@@ -42,21 +59,18 @@ Singleton {
         go(id)
     }
     // la surface des pastilles, rendue opaque (pas de flou derrière une surface au-dessus des fenêtres)
-    readonly property color solid: Qt.tint(t.bg, t.surf)
+    readonly property color solid: Qt.tint(fond, t.surf)
     readonly property bool dark: { const c = Qt.color(t.bg); return 0.299 * c.r + 0.587 * c.g + 0.114 * c.b < 0.5 }
     // verre : couleur de l'ambiance, un peu transparente (le flou vient de KWin)
     readonly property real glassA: !Config.glass ? 1 : t.light ? 0.82 : isDark ? 0.90 : 0.76
-    readonly property color glass: Qt.rgba(Qt.color(t.bg).r, Qt.color(t.bg).g, Qt.color(t.bg).b, glassA)
+    readonly property color fond: style === "ambiance" ? blend(t.bg, t.acc, 0.87) : t.bg      // Ambiance : les panneaux prennent la couleur du fond d'écran
+    readonly property color glass: Qt.rgba(fond.r, fond.g, fond.b, glassA)
     // contour clair, au choix dans Réglages > Ambiances : [ambiance claire, ambiance sombre]
     readonly property var rims: ({ brillant: [0.55, 0.10, 0.95, 0.26], adouci: [0.22, 0.05, 0.35, 0.09], aucun: [0, 0, 0, 0] })[Config.rim] || [0.55, 0.10, 0.95, 0.26]
-    readonly property color edge: Qt.rgba(1, 1, 1, rims[t.light ? 0 : 1])
-    readonly property color edgeTop: Qt.rgba(1, 1, 1, rims[t.light ? 2 : 3])
-    // relief des boutons du centre, au choix dans Réglages > Pastilles et dock : l'arête éclairée, le voile, l'ombre
-    readonly property real reliefK: ({ leger: 0.6, fort: 1.45 })[Config.relief] || 1
-    readonly property real clarity: { const c = Qt.color(t.bg), l = x => x <= 0.04 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); return Math.cbrt(0.2126 * l(c.r) + 0.7152 * l(c.g) + 0.0722 * l(c.b)) }
-    readonly property real reliefHi: Math.min(1, (0.1 + clarity * clarity * 0.85) * reliefK)
-    readonly property real reliefVeil: Math.min(1, (0.05 + clarity * 0.4) * reliefK)
-    readonly property vector4d reliefLo: { const c = Qt.color(t.bg), f = 0.02 + 0.12 * clarity; return Qt.vector4d(c.r * f, c.g * f, c.b * f, Math.min(0.85, (0.62 - clarity * 0.4) * reliefK)) }
+    readonly property color edge: rimOf(rims[t.light ? 0 : 1], 0.2)
+    readonly property color edgeTop: rimOf(rims[t.light ? 2 : 3], 0)
+    function rimOf(a, k) { const x = Qt.color(t.tx), c = Qt.color(t.acc), off = Config.rim === "aucun"
+        return style === "epure" || off ? Qt.rgba(1, 1, 1, 0) : style === "trait" ? Qt.rgba(x.r, x.g, x.b, k) : style === "ambiance" ? Qt.rgba(c.r, c.g, c.b, Math.min(0.6, a * 1.6)) : Qt.rgba(1, 1, 1, a) }
     readonly property real rp: Math.min(23, t.radius)          // pastilles
     readonly property real rd: Math.min(30, t.radius + 6)      // dock
     readonly property real rc: Math.max(10, t.radius - 6)      // tuiles

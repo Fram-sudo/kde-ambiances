@@ -28,8 +28,8 @@ Item {
             model: r.items.slice(0, Math.floor((r.height - 24) / 31) * (r.tile.cs >= 6 ? 2 : 1))
             delegate: Rectangle {
                 required property var modelData
-                width: (parent.width - (parent.columns - 1) * 5) / parent.columns; height: 26; radius: 8; color: ma.containsMouse ? r.cc.t.track : r.cc.t.surf
-                Relief { cc: r.cc; pressed: ma.pressed }
+                width: (parent.width - (parent.columns - 1) * 5) / parent.columns; height: 26; radius: 8; color: ma.containsMouse ? r.cc.t.btnH : r.cc.t.btn
+                Bord {}
                 Label { x: 8; anchors.verticalCenter: parent.verticalCenter; cc: r.cc; px: 13.5; text: modelData.title; width: parent.width - 16 }
                 MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { r.cc.requestClose(); Qt.openUrlExternally(modelData.link) } }
             }

@@ -8,7 +8,8 @@ Rectangle {
     property var cc
     readonly property var i: Ramadan.info
     readonly property int n: i ? i.s - Ramadan.dn : 0
-    radius: Theme.rc; color: cc.t.tl; implicitHeight: Math.max(76, tx.height + 30)
+    radius: Theme.rc; color: cc.t.info; implicitHeight: Math.max(76, tx.height + 30)
+    Bord { tone: "info" }
     Rectangle { x: 16; width: 44; height: 44; radius: 22; color: r.cc.t.soft; anchors.verticalCenter: parent.verticalCenter; Icon { anchors.centerIn: parent; name: "crescent"; size: 21; color: r.cc.t.at } }
     Column { id: tx; x: 74; width: parent.width - x - (bt.visible ? bt.width + 30 : 16); anchors.verticalCenter: parent.verticalCenter; spacing: 3
         Label { cc: r.cc; px: 16; bold: true; width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; text: !r.i ? "" : Ramadan.question === "s" ? r.cc.tr("Le ramadan commence demain ?", "Does Ramadan start tomorrow?") : Ramadan.question === "e" ? r.cc.tr("L'Aïd, c'est demain ?", "Is Eid tomorrow?")

@@ -24,7 +24,8 @@ Item {
         }
     }
     Rectangle {
-        anchors.bottom: parent.bottom; width: parent.width; height: 26; radius: 13; color: r.cc.t.surf
+        anchors.bottom: parent.bottom; width: parent.width; height: 26; radius: 13; color: r.cc.t.piste
+        Bord { tone: "champ" }
         TextInput { id: inp; anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; verticalAlignment: TextInput.AlignVCenter; color: r.cc.t.tx; font.pixelSize: 12; font.family: r.cc.t.fontBody; clip: true
             onAccepted: { if (text.trim()) { r.cc.store.tasks.push({ text: text.trim(), done: false }); r.cc.saveData(); text = "" } }
             Label { cc: r.cc; muted: true; px: 13.5; text: r.cc.tr("Nouvelle tâche…", "New task…"); visible: !inp.text && !inp.activeFocus; anchors.verticalCenter: parent.verticalCenter } }

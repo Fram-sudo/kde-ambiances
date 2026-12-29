@@ -14,7 +14,8 @@ Rectangle {
     property var live: null                // heures pendant qu'on fait glisser
     readonly property var hrs: live || Day.hours
     readonly property bool mine: !Day.sun
-    radius: Theme.rc; color: cc.t.tl; implicitHeight: Config.dayOn ? col.height + 78 : 66
+    radius: Theme.rc; color: cc.t.info; implicitHeight: Config.dayOn ? col.height + 78 : 66
+    Bord { tone: "info" }
     Behavior on implicitHeight { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
     clip: true
     function hm(h) { const m = Math.round(h * 60) % 1440, a = Math.floor(m / 60), p = String(m % 60).padStart(2, "0"); return Config.use12h ? ((a % 12) || 12) + ":" + p + (a < 12 ? " AM" : " PM") : a + ":" + p }

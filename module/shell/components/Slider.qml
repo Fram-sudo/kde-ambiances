@@ -22,10 +22,9 @@ Item {
     function set(v) { v = Math.max(s.from, Math.min(s.to, v)); s.live = v; settle.restart(); s.moved(v) }
     readonly property real pos: (shown - from) / Math.max(1, to - from)
     property real wheelAcc: 0
-    Rectangle { id: track; anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: s.cc.t.track; Relief { cc: s.cc; sunk: true } }
+    Rectangle { id: track; anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: s.cc.t.track; }
     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.max(6, s.pos * parent.width); height: 6; radius: 3; color: s.cc.t.acc }
     Rectangle {
-        Relief { cc: s.cc; tone: "accent" }
         x: s.pos * (parent.width - width); anchors.verticalCenter: parent.verticalCenter
         width: 16; height: 16; radius: 8; color: s.cc.t.acc
         border.width: 3; border.color: s.cc.t.surf

@@ -13,13 +13,13 @@ Rectangle {
     readonly property int cur: options.findIndex(o => o[0] === value)
     implicitHeight: h
     implicitWidth: row.implicitWidth + 7
-    radius: Math.min(cc.t.radiusTile, h / 2); color: cc.t.surf
-    Relief { cc: s.cc; sunk: true }
+    radius: Math.min(cc.t.radiusTile, h / 2); color: cc.t.piste
+    Bord { tone: "champ" }
     Rectangle {
-        Relief { cc: s.cc; tone: "accent" }
+        Bord { tone: "nav" }
         readonly property Item it: s.cur >= 0 && rep.count > s.cur ? rep.itemAt(s.cur) : null
         visible: !!it; x: it ? it.x + 3.5 : 0; y: 3.5; width: it ? it.width : 0; height: parent.height - 7
-        radius: Math.max(4, s.radius - 3); color: s.cc.t.acc
+        radius: Math.max(4, s.radius - 3); color: s.cc.t.seg
         Behavior on x { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutBack; easing.overshoot: 0.8 } }
         Behavior on width { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
     }
@@ -35,7 +35,7 @@ Rectangle {
                     Icon { visible: !!modelData[2]; name: modelData[2] || "circle"; size: 18; color: tx.color; anchors.horizontalCenter: parent.horizontalCenter }
                     Text { id: tx; text: modelData[1]; font.family: s.cc.t.fontBody; font.pixelSize: 13; font.weight: Font.Bold; anchors.horizontalCenter: parent.horizontalCenter
                         width: s.fill ? Math.min(implicitWidth, parent.parent.width - 4) : implicitWidth; elide: Text.ElideRight
-                        color: on ? s.cc.t.af : ma.containsMouse ? s.cc.t.tx : s.cc.t.mu; Behavior on color { ColorAnimation { duration: Motion.fast } } } }
+                        color: on ? s.cc.t.segInk : ma.containsMouse ? s.cc.t.tx : s.cc.t.mu; Behavior on color { ColorAnimation { duration: Motion.fast } } } }
                 MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: s.picked(modelData[0]) }
             } }
     }

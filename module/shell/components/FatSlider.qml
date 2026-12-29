@@ -18,16 +18,15 @@ Rectangle {
     signal moved(real v)
     signal iconClicked()
     implicitHeight: 44
-    radius: cc.t.radiusTile; color: cc.t.surf; clip: true
+    radius: cc.t.radiusTile; color: Theme.style === "trait" ? cc.t.piste : cc.t.surf; clip: true
     property real live: NaN          // valeur qu'on vient de choisir, le temps que le système la confirme
     readonly property real shown: isNaN(live) ? value : live
     Timer { id: settle; interval: 600; onTriggered: s.live = NaN }
     function set(v) { v = Math.max(from, Math.min(to, Math.round(v))); live = v; settle.restart(); moved(v) }
     readonly property real pos: Math.max(0, Math.min(1, (shown - from) / Math.max(1, to - from)))
     readonly property real room: vertical ? height : width
-    Relief { cc: s.cc; sunk: true }
+    Bord { tone: "champ" }
     Rectangle {
-        Relief { cc: s.cc; tone: "accent" }
         color: s.cc.t.acc; radius: s.radius
         width: s.vertical ? parent.width : Math.max(s.pos > 0 ? s.radius * 1.4 : 0, parent.width * s.pos); height: s.vertical ? Math.max(s.pos > 0 ? s.radius * 1.4 : 0, parent.height * s.pos) : parent.height
         anchors.bottom: parent.bottom

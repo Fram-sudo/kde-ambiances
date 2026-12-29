@@ -10,7 +10,8 @@ Rectangle {
     readonly property var s: Upd.s
     readonly property string k: Upd.working ? "run" : r.st === "fail" || r.st === "err" ? r.st : s.next && !later ? "new" : r.st === "back" ? "back" : "ok"
     property bool later: false
-    radius: Theme.rc; color: k === "fail" || k === "err" ? Qt.tint(cc.t.tl, "#26e5484d") : cc.t.tl
+    radius: Theme.rc; color: k === "fail" || k === "err" ? Qt.tint(cc.t.info, "#26e5484d") : cc.t.info
+    Bord { tone: "info" }
     implicitHeight: col.height + 32
     function step() {
         const tr = cc.tr, v = r.v || ""

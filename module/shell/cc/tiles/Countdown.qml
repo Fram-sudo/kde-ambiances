@@ -14,8 +14,8 @@ Item {
         if (m) { let y = m[3] ? +m[3] : t.getFullYear(); if (y < 100) y += 2000; let x = new Date(y, +m[2] - 1, +m[1]); if (!m[3] && x < t) x = new Date(y + 1, +m[2] - 1, +m[1]); d = x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0") }
         r.cc.store.countdown = { d: d, n: nm.text.trim() || cd.n }; r.cc.saveData(); r.edit = false
     }
-    component In: Rectangle { property alias text: i.text; property string ph; signal ok(); width: parent.width; height: 32; radius: 12; color: r.cc.t.surf
-        Relief { cc: r.cc; sunk: true }
+    component In: Rectangle { property alias text: i.text; property string ph; signal ok(); width: parent.width; height: 32; radius: 12; color: r.cc.t.piste
+        Bord { tone: "champ" }
         TextInput { id: i; anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; verticalAlignment: TextInput.AlignVCenter; clip: true; selectByMouse: true; color: r.cc.t.tx; font.family: r.cc.t.fontBody; font.pixelSize: 13; onAccepted: parent.ok()
             Label { cc: r.cc; muted: true; px: 13; text: parent.parent.ph; visible: !i.text; anchors.verticalCenter: parent.verticalCenter } } }
     Column { visible: !r.edit; anchors.centerIn: parent; width: parent.width

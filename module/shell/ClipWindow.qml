@@ -188,7 +188,8 @@ PanelWindow {
     component Txt: Text { color: cw.t.tx; font.family: cw.t.fontBody; font.pixelSize: 14; elide: Text.ElideRight; textFormat: Text.PlainText }
     component Key: Rectangle { property alias text: kt.text; width: Math.max(26, kt.implicitWidth + 16); height: 24; radius: 8; color: cw.t.surf; Txt { id: kt; anchors.centerIn: parent; font.pixelSize: 12; font.weight: Font.Bold; color: cw.t.mu } }
     component Btn: Rectangle { id: bt; property string icon: ""; property string text: ""; property bool strong: false; signal clicked()
-        width: br.width + 28; height: 40; radius: 15; color: strong ? Theme.acc : bm.containsMouse ? cw.t.track : cw.t.surf; opacity: strong && bm.containsMouse ? 0.9 : 1
+        width: br.width + 28; height: 40; radius: 15; color: strong ? Theme.acc : bm.containsMouse ? cw.t.btnH : cw.t.btn; opacity: strong && bm.containsMouse ? 0.9 : 1
+        Bord { tone: bt.strong ? "accent" : "face" }
         Row { id: br; anchors.centerIn: parent; spacing: 8
             Icon { visible: bt.icon !== ""; name: bt.icon || "circle"; size: 15; color: bt.strong ? cw.t.af : cw.t.at; anchors.verticalCenter: parent.verticalCenter }
             Txt { text: bt.text; font.pixelSize: 13; font.weight: Font.Bold; color: bt.strong ? cw.t.af : cw.t.tx; anchors.verticalCenter: parent.verticalCenter } }
@@ -201,7 +202,8 @@ PanelWindow {
         MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: cw.check(tk.it) } }
 
     component PinCard: Rectangle { id: pc; property var it; property int n; readonly property bool on: cw.sel === n
-        height: 62; radius: cw.t.radiusTile; color: on ? cw.t.soft : pm.containsMouse ? cw.t.track : cw.t.surf; border.width: on ? 2 : 0; border.color: Theme.acc
+        height: 62; radius: cw.t.radiusTile; color: on ? cw.t.soft : pm.containsMouse ? cw.t.btnH : cw.t.btn; border.width: on ? 2 : 0; border.color: Theme.acc
+        Bord { on: !pc.on }
         MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: (m) => { cw.sel = pc.n; if (m.modifiers & Qt.ControlModifier) cw.check(pc.it) } onDoubleClicked: cw.pick(pc.it) }
         Icon { visible: !pt.ready; x: 15; anchors.verticalCenter: parent.verticalCenter; name: "pin"; size: 17; color: cw.t.at }
         RoundArt { id: pt; visible: ready; x: 8; anchors.verticalCenter: parent.verticalCenter; width: 58; height: 46; radius: 10; source: pc.it.img ? "file://" + pc.it.path : "" }
@@ -213,7 +215,8 @@ PanelWindow {
     component Card: Rectangle { id: cd; property var it; property int n; readonly property bool on: cw.sel === n
         readonly property bool pic: it.kind === "image" && art.ready
         readonly property var e: cw.entry(it.app)
-        height: 168; radius: Theme.rc; color: on ? cw.t.soft : cm.containsMouse ? cw.t.track : cw.t.surf
+        height: 168; radius: Theme.rc; color: on ? cw.t.soft : cm.containsMouse ? cw.t.btnH : cw.t.carte
+        Bord { on: !cd.on; tone: "info" }
         RoundArt { id: art; anchors.fill: parent; radius: cd.radius; source: cd.it.img ? "file://" + cd.it.path : "" }
         Rectangle { visible: cd.pic; width: parent.width; height: 74; topLeftRadius: cd.radius; topRightRadius: cd.radius; gradient: Gradient { GradientStop { position: 0; color: "#9a000000" } GradientStop { position: 1; color: "transparent" } } }
         MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: (m) => { cw.sel = cd.n; if (m.modifiers & Qt.ControlModifier) cw.check(cd.it) } onDoubleClicked: cw.pick(cd.it) }
@@ -268,7 +271,8 @@ PanelWindow {
         }
         Row { id: chips; x: 22; y: head.height; spacing: 8
             Repeater { model: cw.kinds
-                delegate: Rectangle { id: ch; required property var modelData; required property int index; readonly property bool on: cw.filter === index; width: cr.width + 28; height: 34; radius: 17; color: on ? Theme.acc : chm.containsMouse ? cw.t.track : cw.t.surf
+                delegate: Rectangle { id: ch; required property var modelData; required property int index; readonly property bool on: cw.filter === index; width: cr.width + 28; height: 34; radius: 17; color: on ? Theme.acc : chm.containsMouse ? cw.t.btnH : cw.t.btn
+                    Bord { tone: ch.on ? "accent" : "face" }
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
                     Row { id: cr; anchors.centerIn: parent; spacing: 8
                         Icon { name: ch.modelData[0]; size: 15; color: ch.on ? cw.t.af : cw.t.tx; anchors.verticalCenter: parent.verticalCenter }
