@@ -59,6 +59,8 @@ Singleton {
     function toggle(id) { send({ cmd: "toggle", id: id }) }
     function minimize(id) { send({ cmd: "minimize", id: id }) }
     function close(id) { send({ cmd: "close", id: id }) }
+    function spread(ids) { send({ cmd: "spread", ids: ids }) }      // étale ces fenêtres sur l'écran, pour en choisir une
+    function peek(ids) { send({ cmd: "peek", ids: ids }) }          // ne laisse voir que ces fenêtres ; liste vide : tout revient
     function setDesktop(id) { br.currentDesktop = id; send({ cmd: "desktop", id: id }) }
     function addDesktop() { send({ cmd: "addDesktop" }) }
     function removeDesktop(id) { send({ cmd: "removeDesktop", id: id }) }

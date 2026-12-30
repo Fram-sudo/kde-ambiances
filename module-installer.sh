@@ -95,6 +95,16 @@ Exec=$QS -p $S/shell ipc call clip toggle
 X-KDE-Shortcuts=Meta+V
 NoDisplay=true
 D
+# miniatures des fenêtres dans le dock : KWin n'accepte que les programmes déclarés, par leur chemin exact
+cat > "$A/ambiances-apercus.desktop" <<D
+[Desktop Entry]
+Type=Application
+Name=Ambiances : miniatures des fenêtres
+Exec=$(readlink -f "$(command -v "$QS")")
+X-KDE-Wayland-Interfaces=zkde_screencast_unstable_v1
+NoDisplay=true
+D
+kbuildsycoca6 >/dev/null 2>&1 || true
 rm -f "$A/ambiances-apps.desktop"   # ancien « tous les logiciels », remplacé par le lanceur
 kwriteconfig6 --file kglobalshortcutsrc --group services --group ambiances-apps.desktop --key _launch --delete
 # lanceur unique (Meta seul passe par KWin, voir plus bas) ; le pont le transmet à la coque sans délai

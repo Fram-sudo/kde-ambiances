@@ -32,12 +32,6 @@ PopupWindow {
     function winEntries(it) {
         return it.windows.map(w => ({ win: w, label: w.title || w.caption || (it.entry ? it.entry.name : it.key), active: !!Bridge.active && Bridge.active.id === w.id }))
     }
-    // clic sur une appli qui a plusieurs fenêtres : la liste, pour choisir
-    function openWindows(item, it) {
-        app = it
-        const name = it.entry ? it.entry.name : (it.cls || it.key)
-        show(item, [{ sec: name + " · " + Config.tr(it.windows.length + " fenêtres", it.windows.length + " windows") }].concat(winEntries(it)), true)
-    }
     function show(item, e, wideList) {
         wide = !!wideList
         entries = e

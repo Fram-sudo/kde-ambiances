@@ -351,6 +351,17 @@ Item {
                     hint: st.cc.tr("Réduites : tout s'ouvre d'un coup", "Reduced: everything opens at once")
                     Seg { cc: st.cc; value: Config.reduceMotion; options: [[false, st.cc.tr("Normales", "Normal")], [true, st.cc.tr("Réduites", "Reduced")]]; onPicked: (v) => Config.reduceMotion = v }
                 }
+                Row2 {
+                    id: vit
+                    property real f: -1          // réglage de KDE : on le lit, on n'y touche que si la personne choisit
+                    readonly property bool seen: st.visible && (st.tab === "barre" || !!st.query)
+                    onSeenChanged: if (seen) st.cc.helper("anim", o => { if (o) vit.f = o.f })
+                    Component.onCompleted: if (seen) st.cc.helper("anim", o => { if (o) vit.f = o.f })
+                    title: st.cc.tr("Vitesse des fenêtres", "Window speed")
+                    hint: f < 0 || [0.25, 0.5, 1].indexOf(f) >= 0 ? st.cc.tr("Ouvrir, fermer, réduire. Mets la même sur tes PC pour retrouver le même bureau", "Opening, closing, minimizing. Pick the same on all your PCs to get the same feel")
+                        : st.cc.tr("Réglée autrement dans la Configuration du système", "Set to something else in System Settings")
+                    Seg { cc: st.cc; value: vit.f; options: [[0.25, st.cc.tr("Vive", "Quick")], [0.5, st.cc.tr("Normale", "Normal")], [1, st.cc.tr("Posée", "Relaxed")]]; onPicked: (v) => { vit.f = v; st.cc.helper("anim-set " + v) } }
+                }
                 Card {   // musique, au survol de la pastille du milieu
                     height: 210; visible: !st.query || st.words("musique pastille survol halo vagues vinyle lucioles animation pochette music pill hover vinyl fireflies cover")
                     Pulse { id: hp; running: parent.visible && st.visible && st.tab === "barre" && st.cc.expanded; levels: hpl.levels; live: hpl.live && Media.playing }

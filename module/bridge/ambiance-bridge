@@ -254,6 +254,13 @@ def run_command(cmd):
                         ' const f = w.frameGeometry, x = Math.max(0, f.x - g.x), y = Math.max(0, f.y - g.y), r = Math.min(g.width, f.x - g.x + f.width), b = Math.min(g.height, f.y - g.y + f.height);'
                         ' if (r - x > 20 && b - y > 20) l.unshift({x: x, y: y, w: r - x, h: b - y, title: String(w.caption || ""), active: w === workspace.activeWindow}); }'
                         ' callDBus("%s", "%s", "fr.framana.Ambiances.Bridge", "cursor", JSON.stringify({output: o.name, w: g.width, h: g.height, wins: l}));' % (BUS_NAME, OBJ), "ambiances-layout")
+    elif c in ("spread", "peek"):   # deux effets de KWin, ceux de la barre des tâches de Plasma
+        path, iface, m = (("/org/kde/KWin/Effect/WindowView1", "org.kde.KWin.Effect.WindowView1", "activate") if c == "spread"
+                          else ("/org/kde/KWin/HighlightWindow", "org.kde.KWin.HighlightWindow", "highlightWindows"))
+        try:
+            kwin_call(path, iface, m, ([str(i) for i in cmd.get("ids", [])],), "(as)")
+        except GLib.Error as e:
+            log(c, e.message)
     elif c == "resync":
         load_watcher()
     return False

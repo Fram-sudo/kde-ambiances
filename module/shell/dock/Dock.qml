@@ -148,9 +148,10 @@ PanelWindow {
     Item { id: bulge; x: Math.max(pill.x, dock.mouseX - 90); width: Math.min(180, pill.width); y: dock.baseY - dock.tile * dock.maxS - dock.rise(dock.maxS) - 6; height: dock.height - y }
     Item { id: pillZone; x: pill.x - 6; y: pill.y - 6; width: pill.width + 12; height: dock.height - y }
 
-    DockMenu { id: menu; onVisibleChanged: dock.menuOpen = visible || picker.visible; onPickApps: picker.openOn(pill) }
-    AppPicker { id: picker; onVisibleChanged: dock.menuOpen = visible || menu.visible }
-    Connections { target: ShellState; function onHideAllRequested() { menu.visible = false; picker.visible = false; dock.linger = false } }
+    DockMenu { id: menu; onVisibleChanged: dock.menuOpen = visible || picker.visible || wins.visible; onPickApps: picker.openOn(pill) }
+    AppPicker { id: picker; onVisibleChanged: dock.menuOpen = visible || menu.visible || wins.visible }
+    WinList { id: wins; property string key: ""; app: key ? dock.byKey[key] || null : null; onVisibleChanged: dock.menuOpen = visible || menu.visible || picker.visible; onLaunch: (e) => dock.launch(e) }
+    Connections { target: ShellState; function onHideAllRequested() { menu.visible = false; picker.visible = false; wins.visible = false; dock.linger = false } }
 
     MouseArea {   // bande invisible tout en bas : y toucher fait remonter le dock
         id: edge
@@ -267,7 +268,7 @@ PanelWindow {
                             ShellState.ccOpen = false
                             if (ev.button === Qt.MiddleButton || !slot.running) { if (it.entry) { dock.launch(it.entry); bounce.restart() } return }
                             if (it.windows.length === 1) { Bridge.toggle(it.windows[0].id); return }
-                            menu.openWindows(perch, it)      // plusieurs fenêtres : la liste, pour choisir
+                            wins.key = slot.modelData; wins.openOn(perch)      // plusieurs fenêtres : la liste, pour choisir
                         }
                     }
                     property real hop: 0                  // petit rebond quand on lance une appli

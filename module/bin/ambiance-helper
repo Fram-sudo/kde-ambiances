@@ -464,6 +464,33 @@ def night_set(on):
     out({"ok": True})
 
 
+def anim():
+    """Vitesse des animations de KDE (fenêtres, menus) : 1 = d'origine, 0.25 = quatre fois plus vite."""
+    v = run("kreadconfig6", "--file", "kdeglobals", "--group", "KDE", "--key", "AnimationDurationFactor", "--default", "1").strip()
+    try:
+        out({"f": float(v)})
+    except ValueError:
+        out({"f": 1})
+
+
+def anim_set(f):
+    v = max(0.0, min(4.0, float(f)))
+    save = os.path.expanduser("~/.local/share/ambiances/sauvegarde/vitesse")
+    if not os.path.exists(save):    # celle d'avant, pour la rendre si le thème est retiré (vide : pas réglée par la personne)
+        conf, old, sec = os.path.expanduser("~/.config/kdeglobals"), "", ""
+        for l in read(conf).splitlines():
+            if l.startswith("["):
+                sec = l.strip()
+            elif sec == "[KDE]" and l.startswith("AnimationDurationFactor="):
+                old = l.split("=", 1)[1].strip()
+        os.makedirs(os.path.dirname(save), exist_ok=True)
+        with open(save, "w") as h:
+            h.write(old)
+    run("kwriteconfig6", "--notify", "--file", "kdeglobals", "--group", "KDE", "--key", "AnimationDurationFactor", f"{v:g}")
+    gdbus("org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure")
+    out({"ok": True, "f": v})
+
+
 def profile():
     p = _systeme().profile_now()
     out({"profile": p, "available": bool(p)})
@@ -1757,7 +1784,7 @@ CMDS = {
     "screentime": screentime, "keys": keys, "keys-set": keys_set, "lock-state": lock_state,
     "inhib": inhibitors,
     "sensors": sensors, "procs": procs, "kill": kill, "renice": renice, "usage": usage, "updates": updates, "upgrade": upgrade, "sys": sysinfo, "ping": ping,
-    "devices": devices, "battery": battery, "wifi": wifi, "bt": bt, "night": night, "night-set": night_set, "profile": profile,
+    "devices": devices, "battery": battery, "wifi": wifi, "bt": bt, "night": night, "night-set": night_set, "anim": anim, "anim-set": anim_set, "profile": profile,
     "ddc-get": ddc_get, "ddc-contrast": ddc_contrast, "screens-lum": screens_lum, "lum-set": lum_set, "steam": steam, "obs": obs,
     "gamemode": gamemode, "gamemode-set": gamemode_set, "mangohud": mangohud, "mangohud-set": mangohud_set,
     "phone": phone, "phone-ring": phone_ring, "clipboard": clipboard, "pick": pick, "ics": ics, "state": state, "cc-open": cc_open, "lang-set": lambda l: (os.makedirs(CONF, exist_ok=True), open(os.path.join(CONF, "lang"), "w").write(l), out({"ok": True})),
