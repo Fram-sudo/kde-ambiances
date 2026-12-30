@@ -93,8 +93,9 @@ Glass {
     }
     component View: Item {   // un état : il apparaît en fondu, légèrement agrandi
         property string k
+        property bool zoom: true         // faux quand la vue a son propre fond : agrandie, elle laisserait voir la pastille autour
         readonly property bool on: is.mode === k
-        anchors.fill: parent; opacity: on ? 1 : 0; scale: on ? 1 : 0.95; visible: opacity > 0.01
+        anchors.fill: parent; opacity: on ? 1 : 0; scale: on || !zoom ? 1 : 0.95; visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: on ? 220 : 110 } }
         Behavior on scale { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
     }
@@ -200,7 +201,7 @@ Glass {
                 Txt { anchors.right: parent.right; anchors.rightMargin: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 10; color: "white"; text: Info.cur ? Info.cur.t + " °C" : ""; font.weight: Font.Bold } }
         } }
     // ---- rappel de prière : le ciel de l'heure de la prière, son nom, l'heure
-    View { id: prayV; k: "pray"
+    View { id: prayV; k: "pray"; zoom: false
         readonly property var n: Pray.note
         ClippingRectangle { anchors.fill: parent; radius: is.radius; color: "transparent"
             SkyScene { anchors.fill: parent; pulse: beat; on: prayV.visible; hour: prayV.n ? prayV.n.hour : 12; rise: Pray.day ? Pray.day.sun : 0; set: Pray.day ? Pray.day.t[3] : 0; want: Pray.auto ? Info.scene : [0.25, 0, 0, 0, 0, 0.05] } }
@@ -215,10 +216,11 @@ Glass {
             Txt { width: parent.width; color: "white"; style: Text.Raised; styleColor: "#50000000"; font.weight: Font.DemiBold; text: !prayV.n ? "" : Pray.playing ? Config.tr("Clique pour couper l'adhan", "Click to stop the adhan") : prayV.n.sub ? prayV.n.sub : prayV.n.before ? Config.tr("À ", "At ") + prayV.n.time + ", " + prayV.n.city : prayV.n.till ? prayV.n.till : Config.tr("C'est l'heure, à ", "It's time, in ") + prayV.n.city } }
         Text { id: pt; anchors.right: parent.right; anchors.rightMargin: 21; anchors.verticalCenter: parent.verticalCenter; color: "white"; style: Text.Raised; styleColor: "#50000000"; text: prayV.n ? prayV.n.time : ""; font.family: is.t.fontDisplay; font.pixelSize: Config.use12h ? 24 : 33; font.weight: Font.Bold } }
     // ---- survol sans musique : le ciel du jour prend toute la pastille
-    View { id: peekV; k: "peek"
+    View { id: peekV; k: "peek"; zoom: false
         component Sky: Txt { color: "white"; style: Text.Raised; styleColor: "#50000000"; font.weight: Font.DemiBold }
         ClippingRectangle { anchors.fill: parent; radius: is.radius; color: "transparent"
-            SkyScene { width: is.sizes.peek[0]; height: is.sizes.peek[1]; anchors.centerIn: parent; q: 13; pulse: beat; on: peekV.visible } }
+            SkyScene { width: is.sizes.peek[0]; height: is.sizes.peek[1]; anchors.centerIn: parent; q: 13; pulse: beat; on: peekV.visible
+                scale: Math.max(1, is.width / width, is.height / height) } }     // la pastille dépasse un peu sa taille avant de se poser : le ciel suit
         Item { x: (is.width - width) / 2; width: is.sizes.peek[0]; height: is.sizes.peek[1]
             Column { x: 22; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; width: parent.width * 0.52; spacing: 0
                 Text { text: is.hhmm; color: "white"; style: Text.Raised; styleColor: "#50000000"; font.family: is.t.fontDisplay; font.pixelSize: Config.use12h ? 42 : 54; font.weight: Font.Bold }
